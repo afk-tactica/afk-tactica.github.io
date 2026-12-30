@@ -58,9 +58,16 @@ const HELP = {
   gear: [L('武器', 'Weapon'), () => [
     [pill('+15', 'g'), L('武器の+', 'Weapon level'), L('専用装備の強化です。M+から使えるので、M+以上を選ぶと出ます。ゲームの数字に近い、下の段階を選んでください。+17なら+15です。', 'The EX weapon level. It appears from M+, where weapons unlock. Pick the step just below your number, so +17 is +15.')],
     [pill('4', 'g'), L('精錬', 'Refine'), L('+25にした後の段階です。+25を選ぶと出ます。', 'The steps after +25. It appears once you pick +25.')],
-    [`<svg width="96" height="54" viewBox="0 0 100 56" aria-hidden="true">${starRow(20, 14)}<g transform="translate(0 26)">${starRow(29, 14)}</g></svg>`, L('カードの星', 'Stars on the card'), L('+5ごとに1つ増えます。+25で6つになり、精錬で金色、精錬4で虹色に変わります。', 'One star for every +5, six at +25. They turn gold with refining and rainbow at refine 4.')],
+    [`<svg width="96" height="54" viewBox="0 0 100 56" aria-hidden="true">${starRow(20, 14)}<g transform="translate(0 26)">${starRow(29, 14)}</g></svg>`, L('カードの星', 'Stars on the card'), L('ゲームのカードと同じ数です。+0で1つ、+5ごとに増えて、+25で6つ。精錬で金色、精錬4で虹色に変わります。', 'Same as the cards in the game. One at +0, one more for every +5, six at +25. They turn gold with refining and rainbow at refine 4.')],
     ['', '', L('空けておくと、武器の差はないものとして計算します。+25より下の差は記録がないので、仮の値です。', 'If you leave it blank, the weapon makes no difference in the estimate. There is no record for levels below +25, so those gaps are provisional.')]]],
+  scan: [L('スクショで登録', 'Add from screenshots'), () => [
+    [glyph('camera'), L('使える画面', 'Which screens'), L('ゲームの「英雄の殿堂」のように、英雄のカードがきれいに並ぶ画面です。切り抜かずに、カード全体が写るように撮ってください。', 'Your hero list in the game, or any screen with hero cards in rows. Do not crop, and keep each card fully visible.')],
+    [glyph('chart'), L('読めるもの', 'What it reads'), L('英雄、ランク（カードの枠）、武器の+（星の数）です。武器は+5きざみで読みます。精錬1〜3は星が同じ金色なので、どれかは自分で選んでください。アクセサリは読みません。', 'Hero, rank (the card frame) and weapon level (the stars). Weapons are read in steps of 5. Refine 1 to 3 share the same gold stars, so pick the exact one yourself. Accessories are not read.')],
+    [glyph('tap'), L('確認', 'Checking'), L('自信がないカードは黄色で上に出ます。どのカードも、タップすると直せます。', 'Cards it is not sure about are shown on top in yellow. Tap any card to correct it.')],
+    [glyph('box'), L('今の入力', 'What you have now'), L('反映する前に、読んだ内容に替えるか、今の入力を残してない英雄だけ足すかを選べます。写っていない英雄とアクセサリは変わりません。', 'Before anything changes, choose to use what was read or to keep yours and add only missing heroes. Heroes not in the images and accessories stay as they are.')],
+    ['', '', L('画像はこの端末の中だけで読み、どこにも送りません。名前を直した英雄は、小さな顔だけをこの端末に覚えて、次から読めるようにします。', 'Images are read on this device only and never sent. When you correct a name, only a small face is remembered on this device so it can be read next time.')]]],
   roster: [L('英雄育成', 'My heroes'), () => [
+    [glyph('camera'), L('スクショでまとめて登録', 'From screenshots'), L('ゲームの英雄の一覧を撮った画像から、ランクと武器を一度に入れられます。', 'Fills in ranks and weapons from pictures of your hero list in the game.')],
     [glyph('tap'), L('ランクを選択', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、使える編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
     ['<b class="gl num">5</b>', L('編成できるまで', 'Until you can build'), L('勝敗の記録がある5人がそろうと、編成が出ます。上から順に入れるのが近道です。', 'A team appears once you own five heroes with a battle record together. Going down the list is the quickest way.')],
     [glyph('text'), L('テキスト入力', 'As text'), L('一番下から、名前とランクの文字や表計算の表を貼れます。', 'At the bottom you can paste names and ranks, or cells from a spreadsheet.')],

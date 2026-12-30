@@ -420,3 +420,17 @@ ul.in { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-s
 .abs small { padding: 2px 7px; border-radius: 99px; background: #eef1f8; color: var(--ink, #1c2033); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .hint { margin: -6px 0 -4px; font-size: 13px; color: var(--muted); }
 .spin { display: inline-block; width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; border: 3px solid rgb(74 42 0 / .25); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; will-change: transform; } @keyframes spin { to { transform: rotate(1turn); } } .go[aria-busy] { opacity: 1; }
+
+/* スクショで登録 */
+.scanin { width: 100%; min-height: 54px; background: #e2f6ed; border-color: #9fdcc3; color: #0d6a48; }
+.how { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; } .how li { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); } .how svg { flex: none; color: var(--leaf); } .how b { color: var(--leaf); margin-right: 4px; }
+.found { display: flex; align-items: baseline; gap: 6px; } .found > b { font-size: 28px; line-height: 1; } .found > span { margin-left: auto; padding: 3px 12px; border-radius: 14px; background: #ffe6a8; color: #6b4700; font-size: 14px; font-weight: 700; }
+.gots { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; }
+.got { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 3px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); text-align: center; }
+.got img { width: 58px; height: 84px; border-radius: 6px; } .got b { font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; } .got > span { font-size: 13px; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; white-space: nowrap; } .got small { display: block; font-size: 11px; font-weight: 600; color: var(--green); }
+.got.ask1 { border: 2px solid var(--gold); } .got.ask1::after { content: "?"; position: absolute; top: -7px; right: -5px; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #1c2033; font: 700 15px/24px var(--head); } .got[aria-expanded=true] { box-shadow: 0 0 0 2px var(--green); }
+.fix { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; border: 2px solid var(--green); border-radius: 16px; background: var(--card); } .fix > .row { align-items: flex-start; gap: 12px; } .fix > .row > img { flex: none; width: 84px; height: 121px; border-radius: 8px; } .fix .grow { display: grid; gap: 8px; min-width: 0; }
+.fix select { min-height: 44px; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); font: 600 16px/1.3 var(--head); color: var(--ink); }
+.chip.pick { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; font-size: 13px; } .chip.pick .medal { width: 28px; height: 32px; } .chip.pick .fb { display: none; }
+.kinds { display: flex; gap: 6px; } .kinds img { width: 58px; height: 84px; border-radius: 6px; }
+.stick { position: sticky; bottom: 0; display: grid; gap: 8px; margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 14px); }

@@ -49,11 +49,11 @@ document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="
   <linearGradient id="rk-p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7df3ff"/><stop offset=".3" stop-color="#a78bff"/><stop offset=".6" stop-color="#ff8ad6"/><stop offset="1" stop-color="#ffd76e"/></linearGradient>
   <clipPath id="kcp"><rect width="100" height="138" rx="16"/></clipPath></defs></svg>`);
 const star = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * .52 : r; return (x + q * Math.cos(a)).toFixed(1) + ',' + (y + q * Math.sin(a)).toFixed(1); }).join(' ');
-/* 星。+5ごとに1つ増え、+25で6つ、精錬1〜3で金、精錬4で虹色になる */
+/* 星。ゲームと同じ数で、+0で1つ、+5ごとに1つ増え、+25で6つ、精錬1〜3で金、精錬4で虹色になる */
 const STAR4 = ['#7df3ff', '#9fb4ff', '#c49bff', '#ff9be0', '#ffb39b', '#ffe07a'];
 function starRow(e, y = 106) {
-  if (e === null || e === undefined || e < 5) return '';
-  const n = e >= 25 ? 6 : e / 5;
+  if (e === null || e === undefined) return '';
+  const n = e >= 25 ? 6 : Math.floor(e / 5) + 1;
   return Array.from({ length: n }, (_, i) => { const c = e >= 29 ? STAR4[i] : e > 25 ? '#ffc83d' : '#ffffff'; return `<polygon points="${star(50 + (i - (n - 1) / 2) * 13.500, y, 5)}" fill="${c}" stroke="${c}" stroke-width="1.800" stroke-linejoin="round"/>`; }).join('');
 }
 /* r は { k, e, c }。c はそろえたアクセサリの種類。ないときは、育成なしの印を出す。

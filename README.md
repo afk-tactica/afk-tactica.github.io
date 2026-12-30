@@ -62,6 +62,7 @@ Androidでは、Chromeで入れた内容をホーム画面のアプリでもそ�
 | `js/help.js` | i のボタンで出る説明 |
 | `js/shot.js` | スクリーンショットの読み取り |
 | `js/faces.js` | 英雄のアイコンと、顔の取り込み |
+| `js/scan.js` | 自分の英雄の一覧のスクリーンショットから、育成をまとめて読む（端末の中だけで読む） |
 | `faces/` | 英雄の顔 |
 | `art/` | タイトルの帯の絵。`art/title.js` がもとの絵で、ページでは読み込まない |
 | `fonts/` | 文字の書体 LINE Seed JP（SIL Open Font License 1.1、`fonts/OFL.txt`）。画面に出る字だけに絞ったもの |
