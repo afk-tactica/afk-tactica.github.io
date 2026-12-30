@@ -44,15 +44,19 @@ const OFTEN = (() => {
 })();
 
 /* ---------- 育成 ---------- */
-/* k は -2 未所持、-1 S+未満、0 S+、1〜4 P1〜P4。e は専用装備 0〜25、26〜29 は精錬1〜4 */
-const points = r => 4.5 * Math.max(0, r.k) + (r.e > 25 ? .5 * (r.e - 25) : 0);
+/* k は -9 未所持、-4 L+以下、-3 M、-2 M+、-1 S、0 S+、1〜4 P1〜P4。e は専用装備 0〜25、26〜29 は精錬1〜4。
+   P1つ4.5点と精錬1つ0.5点は、元のレポートの説明から。S+より下の点は記録がないので、このアプリで置いた仮の値。
+   M+で専用装備、S+でスキル強化が開くので、そこの差を大きめにしている */
+const BELOW = { '-4': -30, '-3': -18, '-2': -9, '-1': -5 };
+const points = r => (r.k < 0 ? BELOW[r.k] ?? -30 : 4.5 * r.k) + (r.e > 25 ? .5 * (r.e - 25) : 0);
 const PER_POINT = .062;   // 1点の差で動く勝率（ロジット）。元のレポートの説明から換算
-const usable = r => !!r && r.k >= 0;
+const NONE = -9, usable = r => !!r && r.k > NONE;
 const upAdj = diff => 2.5 * Math.tanh(diff * PER_POINT / 2.5);
-/* 自分の主力の平均。相手の育成の基準に使う */
-function baseline(roster) {
-  const v = KEYHEROES.filter(h => usable(roster[h])).map(h => points(roster[h])).sort((a, b) => b - a).slice(0, 15);
-  return v.length ? 5 * v.reduce((a, b) => a + b, 0) / v.length : 60;
+/* 自分の主力の平均。n 編成なら上から 5n 体。相手も同じくらい育てた英雄をそろえてくる、と見る */
+function baseline(roster, n) {
+  const v = KEYHEROES.filter(h => usable(roster[h])).map(h => points(roster[h])).sort((a, b) => b - a);
+  v.length = Math.min(v.length, 5 * Math.max(1, Math.min(n, Math.floor(v.length / 5))));   // 英雄が足りないときは、そろう編成の数だけで見る
+  return v.length ? 5 * v.reduce((a, b) => a + b, 0) / v.length : 0;
 }
 
 /* ---------- 相手の型を見分ける ---------- */
@@ -91,10 +95,11 @@ const OTHER_ART = -.3;   // 型の記録にないアーティファクトを使�
 function atLeast(ps, need) { let d = [1]; for (const p of ps) { const e = Array(d.length + 1).fill(0); d.forEach((v, i) => { e[i] += v * (1 - p); e[i + 1] += v * p; }); d = e; } return d.slice(Math.max(0, need)).reduce((a, b) => a + b, 0); }
 
 function build({ roster, foes, level = 0, only }) {
-  const n = foes.length, need = Math.floor(n / 2) + 1, base = baseline(roster) + level;
+  const n = foes.length, need = Math.floor(n / 2) + 1, base = baseline(roster, n) + level;
   const kinds = foes.map(f => classify(f));
   const idx = {}; let bits = 0;
-  const pool = LINES.filter(x => x.team.every(h => usable(roster[h])) && (!only || only(x))).map(x => {
+  const low = (base - level) / 5 - 25;   // 主力よりずっと育成の浅い英雄は、持っていても候補に入れない
+  const pool = LINES.filter(x => x.team.every(h => usable(roster[h]) && points(roster[h]) >= low) && (!only || only(x))).map(x => {
     let a = 0, b = 0;
     for (const h of x.team) { const i = idx[h] ??= bits++; if (i < 30) a |= 1 << i; else b |= 1 << (i - 30); }
     const diff = x.team.reduce((s, h) => s + points(roster[h]), 0) - base, arts = artOptions(x.g), top = arts[0]?.d || 0;
@@ -146,7 +151,7 @@ function arrange(cs, kinds, need) {
 }
 /* まだ入力していない英雄のうち、入れると案が良くなりそうなもの */
 function missing({ roster, foes, level = 0, plans }) {
-  const kinds = [...new Set(foes.map(f => classify(f)))], base = baseline(roster) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []);
+  const kinds = [...new Set(foes.map(f => classify(f)))], base = baseline(roster, foes.length) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []);
   const floor = plans[0] ? Math.min(...plans[0].teams.map(t => t.p)) : 0, out = {};
   for (const x of LINES) {
     const un = x.team.filter(h => !roster[h]);
@@ -216,22 +221,25 @@ function place(mapId, team) {
 }
 
 /* ---------- 育成の文字の読み書き ---------- */
-const RANKS = [[-2, '未所持'], [-1, 'S+未満'], [0, 'S+'], [1, 'P1'], [2, 'P2'], [3, 'P3'], [4, 'P4']];
+const RANKS = [[NONE, '未所持'], [-4, 'L+以下'], [-3, 'M'], [-2, 'M+'], [-1, 'S'], [0, 'S+'], [1, 'P1'], [2, 'P2'], [3, 'P3'], [4, 'P4']];
 const GEARS = [[0, 'なし'], [5, '+5'], [10, '+10'], [15, '+15'], [20, '+20'], [25, '+25'], [26, '精錬1'], [27, '精錬2'], [28, '精錬3'], [29, '精錬4']];
-const heroName = h => h === 'Twins' ? 'エリア＆ライラ' : piece(h).name;
-const cleanRoster = o => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: GEARS.some(x => x[0] === r.e) ? r.e : 0 }]));
-const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${RANKS.find(x => x[0] === r.k)[1]} ${r.e ? GEARS.find(x => x[0] === r.e)[1].replace(/^\+/, 'EX') : '未解放'}`).join('、');
+const heroName = h => h === 'Twins' ? L('エリア＆ライラ', 'Elijah & Lailah') : piece(h).name;
+/* 前の版は -2 が未所持、-1 がS+未満のまとめだった */
+const cleanRoster = (o, v) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && typeof r === 'object').map(([h, r]) => [h, v === 2 ? r : { ...r, k: { '-2': NONE, '-1': -4 }[r.k] ?? r.k }]).filter(([, r]) => RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: GEARS.some(x => x[0] === r.e) ? r.e : 0 }]));
+const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}`).join(L('、', ', '));
 function readRoster(text) {
-  const names = [['エリア＆ライラ', 'Twins'], ['双子', 'Twins'], ['Elijah & Lailah', 'Twins'], ['Elijah ＆ Lailah', 'Twins'], ['エリア', 'Twins'], ['ライラ', 'Twins'], ['Grezhul', 'Grizzle'], ['ウォルク', 'Walker'], ...Object.entries(ALIASES).filter(([, id]) => !id.startsWith('spirit'))]
-    .concat(Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).flatMap(p => [[p.name, p.id], [p.id, p.id]])).map(([n, id]) => [n.normalize('NFKC').replace(/＆/g, '&').toLowerCase(), id]).sort((a, b) => b[0].length - a[0].length);
+  const names = [['エリア＆ライラ', 'Twins'], ['双子', 'Twins'], ['Elijah & Lailah', 'Twins'], ['Elijah ＆ Lailah', 'Twins'], ['エリア', 'Twins'], ['ライラ', 'Twins'], ['Grezhul', 'Grizzle'], ['Grizzle', 'Grizzle'], ['ウォルク', 'Walker'], ...Object.entries(ALIASES).filter(([, id]) => !id.startsWith('spirit'))]
+    .concat(Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).flatMap(p => [[p.ja, p.id], [p.id, p.id]])).map(([n, id]) => [n.normalize('NFKC').replace(/＆/g, '&').toLowerCase(), id]).sort((a, b) => b[0].length - a[0].length);
   const out = {};
-  for (const part of text.normalize('NFKC').replace(/＆/g, '&').split(/[\n、;]/)) {
+  for (const part of text.normalize('NFKC').replace(/＆/g, '&').split(/[\n、;,]/)) {
     const low = part.toLowerCase(), head = low.split('\t')[0], hit = names.find(([n]) => /^[a-z]/.test(n) ? new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(head) : head.includes(n));
     if (!hit) continue;
     const rest = low.includes('\t') ? low.slice(head.length) : low.replace(hit[0], ' ').replace(/\([^)]*\)/, ' ');
-    const p = rest.match(/p\s*([1-4])(?!\d)/), k = /未所持|未入手/.test(rest) ? -2 : p ? +p[1] : /s\+未満/.test(rest) ? -1 : /s\+/.test(rest) ? 0 : /(^|[\s\t])(s|[lmear]\+?)([\s\t]|$)/.test(rest) ? -1 : null;
+    const p = rest.match(/p\s*([1-4])(?!\d)/), w = rest.match(/(?:^|[\s\t])(s|m|l|e|a|r)(\+?)(?=$|[\s\t、,])/);
+    const k = /未所持|未入手|なし$|(^|\s)none/.test(rest) ? NONE : p ? +p[1] : /s\+未満|l\+以下|レジェンド|エピック|エリート/.test(rest) ? -4 : /ミラクル\+/.test(rest) ? 0 : /ミラクル/.test(rest) ? -1 : /ミシック\+/.test(rest) ? -2 : /ミシック/.test(rest) ? -3
+      : w ? { 's+': 0, s: -1, 'm+': -2, m: -3 }[w[1] + w[2]] ?? -4 : null;
     if (k === null) continue;
-    const f = rest.match(/精錬\s*([1-4])/), x = rest.match(/ex\s*\+?(\d+)/) || rest.replace(/s\+/, '').match(/\+(\d+)/);
+    const f = rest.match(/(?:精錬|(?:^|\s)(?:r|refine)\s*)\s*([1-4])/), x = rest.match(/ex\s*\+?(\d+)/) || rest.replace(/s\+/, '').match(/\+(\d+)/);
     out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : 0 };
   }
   return out;

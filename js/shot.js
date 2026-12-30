@@ -83,20 +83,19 @@ function shotRank(x) {
   return { list: [...known, ...rest], sure: known.length && best[known[0]] < .35 ? known[0] : '' };
 }
 function drawShot(v) {
-  if (v.busy) return '<p class="busy" role="status">画像を読んでいます。</p>';
-  return `<p class="small">敵を${v.foes.length}体見つけました。姿を見て、それぞれの英雄を選んでください。${v.foes.some(x => x.auto) ? '前に選んだ姿と似ているものは、先に選んであります。' : ''}</p>
-    ${v.foes.map((x, i) => { const { list } = shotRank(x), show = x.all ? list : list.slice(0, 6); if (x.h && !show.includes(x.h)) show.unshift(x.h);
-      return `<div class="seen"><img src="${x.img}" alt="敵${i + 1}体目"><div><p class="small muted">${x.fac || '勢力は読めませんでした'}</p><div class="five">${show.map(h => `<button type="button" class="chip" style="--c:${heroColor(h)}" data-a="shotpick" data-v="${i}|${esc(h)}" aria-pressed="${x.h === h}">${esc(heroName(h))}</button>`).join('')}<button type="button" class="chip" data-a="shotall" data-v="${i}">${x.all ? (x.fac ? 'ほかの勢力も見る' : '閉じる') : 'ほか'}</button></div></div></div>`; }).join('')}
-    <button type="button" class="btn main" data-a="shotdone">この相手で決定</button>
-    <p class="muted small">画像はこの端末の中だけで読み、保存も送信もしません。選んだ答えの色の特徴だけを覚えて、次からの候補に使います。</p>`;
+  if (v.busy) return `<p class="busy" role="status">${L('画像を読んでいます', 'Reading the image')}</p>`;
+  return `${v.foes.map((x, i) => { const { list } = shotRank(x), show = x.all ? list : list.slice(0, 6); if (x.h && !show.includes(x.h)) show.unshift(x.h);
+      return `<div class="seen"><img src="${x.img}" alt="${L('敵', 'Enemy')} ${i + 1}"><div>${x.fac ? `<p class="small fac"><i style="--c:${FACTIONS[x.fac]}"></i>${facName(x.fac)}</p>` : ''}<div class="offs">${show.map(h => `<button type="button" class="chip" data-a="shotpick" data-v="${i}|${esc(h)}" aria-pressed="${x.h === h}">${esc(heroName(h))}</button>`).join('')}<button type="button" class="chip" data-a="shotall" data-v="${i}" aria-label="${x.all && !x.fac ? L('閉じる', 'Close') : L('ほかの英雄', 'More heroes')}">${x.all && !x.fac ? svg('close', 16) : svg('more', 16)}</button></div></div></div>`; }).join('')}
+    <button type="button" class="btn main" data-a="shotdone">${svg('check', 20)}${L('決定', 'Done')}</button>
+    <p class="muted small">${L('画像は端末の中だけで読み、保存も送信もしません。', 'The image is read on this device only, never saved or sent.')}</p>`;
 }
 async function startShot(file, i) {
-  open('スクショから読む', drawShot, { busy: true, i }, 'full');
+  open(L('敵の英雄を選ぶ', 'Choose the enemy heroes'), drawShot, { busy: true, i }, 'full');
   const mine = view;
   let r = null;
   try { r = await readShot(file); } catch { /* 読めない画像 */ }
   if (view !== mine) return;
-  if (!r || !r.foes.length) { foeSheet(i); return toast('英雄の札が見つかりませんでした。英雄が立ち止まっている配置画面を、切り抜かずに使ってください'); }
+  if (!r || !r.foes.length) { foeSheet(i); return toast(L('英雄の札が見つかりませんでした。英雄が立ち止まっている配置画面を、切り抜かずに使ってください', 'No heroes found. Use an uncropped placement screen with heroes standing still')); }
   for (const x of r.foes) { const { sure } = shotRank(x); if (sure) { x.h = sure; x.auto = true; } }
   Object.assign(view, { busy: false, foes: r.foes }); drawSheet();
 }
@@ -106,10 +105,10 @@ Object.assign(autoAct, {
   shotall: i => { const x = view.foes[+i]; if (!x.all) x.all = true; else { if (x.fac) x.fac = ''; else x.all = false; } drawKeep(); },
   shotdone: () => {
     const got = view.foes.filter(x => x.h), team = [...new Set(got.map(x => x.h))].slice(0, 5), i = view.i;
-    if (!team.length) return toast('英雄を1体以上選んでください');
+    if (!team.length) return toast(L('英雄を1体以上選んでください', 'Choose at least one hero'));
     for (const x of got) if (!x.auto) db.looks.push({ h: x.h, v: x.look });
     db.looks = db.looks.slice(-200); db.auto.foes[i] = team; result = null; store(); close();
-    toast(`相手を${team.length}体入れました`);
+    toast(L(`相手を${team.length}体入れました`, `${team.length} enemies added`));
   },
 });
 document.addEventListener('change', e => { if (e.target.id === 'shotfile' && e.target.files[0]) startShot(e.target.files[0], view.i); });

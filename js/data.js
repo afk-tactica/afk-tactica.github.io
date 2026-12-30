@@ -235,6 +235,7 @@ const SPLIT = {
   'エイドリアン': 'エイド|リアン', 'シンドバッド': 'シンド|バッド', 'フェルガルド': 'フェル|ガルド',
   'アンダンドラ': 'アンダ|ンドラ', 'ヴェパリアン': 'ヴェパ|リアン', 'グレイブボーンの幻霊': 'グレイブ|の幻霊',
   '物質の楔': '物質|の楔', '耀光の幻霊': '耀光|の幻霊', '蛮血の幻霊': '蛮血|の幻霊', '緑裔の幻霊': '緑裔|の幻霊',
+  'Granny Dahnie': 'Granny|Dahnie', 'Plague Creeper': 'Plague|Creeper', 'Crystal Beetle': 'Crystal|Beetle', 'Wedge of Matter': 'Matter|Wedge', 'Wedge of Power': 'Power|Wedge', Florabelle: 'Flora|belle',
   Tidesurge: 'Tide|surge', Healwind: 'Heal|wind', Candleflame: 'Candle|flame', Coreforge: 'Core|forge',
   Meteorfall: 'Meteor|fall', Bladesummon: 'Blade|summon', Bladestorm: 'Blade|storm', Hurricane: 'Hurri|cane',
   Soulbound: 'Soul|bound', Soulshock: 'Soul|shock', Thundermight: 'Thunder|might', Enlightening: 'Enlight|ening',
