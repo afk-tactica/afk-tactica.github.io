@@ -100,53 +100,96 @@ function atLeast(ps, need) { let d = [1]; for (const p of ps) { const e = Array(
 const grownFoe = (team, grow) => !!grow && team.some(h => usable(grow[h]));
 const foeSum = (team, grow, avg) => Array.from({ length: 5 }, (_, i) => usable(grow?.[team[i]]) ? points(grow[team[i]]) : avg).reduce((a, b) => a + b, 0);
 
-/* grow は試合ごとの相手の育成 */
-function build({ roster, foes, grow = [], level = 0, only }) {
+/* 相手1人分。型と育成の点 */
+const rival = (foes, grow, avg) => ({ kinds: foes.map(f => classify(f)), sums: foes.map((f, i) => foeSum(f, grow[i], avg)) });
+/* grow は試合ごとの相手の育成。foes2 と grow2 は続けて戦う2人目の相手で、そのときは同じ編成と並びで両方に勝つ見込みが高い順にする。
+   2人との勝ち負けは別々に決まると見て、勝つ見込みを掛ける */
+function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, only }) {
   const n = foes.length, need = Math.floor(n / 2) + 1, base = baseline(roster, n) + level;
-  const kinds = foes.map(f => classify(f)), sums = foes.map((f, i) => foeSum(f, grow[i], base / 5)), set = foes.map((f, i) => !!kinds[i] || grownFoe(f, grow[i]));
+  const sides = [rival(foes, grow, base / 5), ...(foes2 ? [rival(foes2, grow2, base / 5)] : [])], two = sides.length > 1;
+  const { kinds } = sides[0], set = foes.map((f, i) => !!kinds[i] || grownFoe(f, grow[i]) || two && (!!sides[1].kinds[i] || grownFoe(foes2[i], grow2[i])));
   const idx = {}; let bits = 0;
   const low = (base - level) / 5 - 25;   // 主力よりずっと育成の浅い英雄は、持っていても候補に入れない
   const pool = LINES.filter(x => x.team.every(h => usable(roster[h]) && points(roster[h]) >= low) && (!only || only(x))).map(x => {
     let a = 0, b = 0;
     for (const h of x.team) { const i = idx[h] ??= bits++; if (i < 30) a |= 1 << i; else b |= 1 << (i - 30); }
     const sum = x.team.reduce((s, h) => s + points(roster[h]), 0), arts = artOptions(x.g), top = arts[0]?.d || 0;
-    return { x, a, b, sum, arts, ps: kinds.map((k, i) => chance(x, top, sum - sums[i], k).p) };
+    return { x, a, b, sum, arts, ps: sides.map(s => s.kinds.map((k, i) => chance(x, top, sum - s.sums[i], k).p)) };
   });
-  if (!pool.length) return { plans: [], kinds, set, pool: 0 };
-  /* 試合ごとに候補を選び、英雄が重ならない組を、見込みの高い順に残していく。
-     先の試合ほど候補が使えなくなるので、残りの見込みは上限で見積もる */
-  const width = n === 1 ? 40 : n === 3 ? 2000 : 1500;
-  const best = kinds.map((_, i) => Math.max(...pool.map(c => c.ps[i])));
-  let beam = [{ a: 0, b: 0, t: [], ps: [] }];
+  if (!pool.length) return { plans: [], kinds, kinds2: sides[1]?.kinds, set, pool: 0 };
+  const width = n === 1 ? 40 : n === 3 ? 2000 : two ? 500 : 1500, arr = t => arrange(t.map(j => pool[j]), sides, need);
+  let done = search(pool, sides.map((_, k) => k), n, need, width, set).slice(0, 300);
+  if (two) {
+    /* 1人ずつに向けた一番の組も出発点に入れ、最後まで残す。片方に向けた組より悪くならないようにするため */
+    const own = sides.flatMap((s, k) => search(pool, [k], n, need, 1500, s.kinds.map((x, i) => !!x || grownFoe([foes, foes2][k][i], [grow, grow2][k][i]))).slice(0, 300).map(t => ({ t, v: arrange(t.map(j => pool[j]), [s], need).v })).sort((x, y) => y.v - x.v).slice(0, 12).map(o => o.t));
+    done = [...own, ...polish([...done.slice(0, 24), ...own], done, pool, [0, 1], n, need).slice(0, 300)];
+  }
+  done = done.map(t => ({ ...arr(t), t })).sort((x, y) => y.v - x.v);
+  /* 2人が相手のときは、第1〜第5の順番を入れ替えるだけで両方の見込みが変わる。上の案だけ、アーティファクトも決めた上で確かめる */
+  if (two) done = done.slice(0, 30).map(d => { for (let up = true; up;) { up = false; for (let i = 0; i < d.t.length; i++) for (let j = i + 1; j < d.t.length; j++) { const t = [...d.t]; [t[i], t[j]] = [t[j], t[i]]; const e = arr(t); if (e.v > d.v + 1e-9) { d = { ...e, t }; up = true; } } } return d; }).sort((x, y) => y.v - x.v);
+  /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
+  const plans = [];
+  for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
+  return { plans, kinds, kinds2: sides[1]?.kinds, set, need, pool: pool.length, base };
+}
+/* 試合ごとに候補を選び、英雄が重ならない組を、見込みの高い順に残していく。
+   先の試合ほど候補が使えなくなるので、残りの見込みは上限で見積もる。use は見る相手の番号（2人なら [0, 1]） */
+function search(pool, use, n, need, width, set) {
+  const best = use.map(k => Array.from({ length: n }, (_, i) => Math.max(...pool.map(c => c.ps[k][i]))));
+  let beam = [{ a: 0, b: 0, t: [], ps: use.map(() => []) }];
   for (let i = 0; i < n; i++) {
-    const free = i > 0 && !set[i] && !set[i - 1], rest = best.slice(i + 1), next = [];
+    const free = i > 0 && !set[i] && !set[i - 1], next = [];
     beam.forEach((s, si) => {
       /* 残りの試合も含めて need 勝以上する見込みは、この試合の勝率の1次式になる */
-      const lose = atLeast([...s.ps, ...rest], need), win = atLeast([...s.ps, ...rest], need - 1), sum = s.ps.reduce((x, y) => x + y, 0);
+      const w = use.map((k, u) => { const r = [...s.ps[u], ...best[u].slice(i + 1)], lose = atLeast(r, need); return [k, lose, atLeast(r, need - 1) - lose, s.ps[u].reduce((x, y) => x + y, 0)]; });
       for (let j = free ? s.t[i - 1] + 1 : 0; j < pool.length; j++) {   // 相手が決まっていない試合どうしは、並べ替えただけの組を省く
         const c = pool[j];
-        if (!(s.a & c.a) && !(s.b & c.b)) next.push([lose + (win - lose) * c.ps[i] + (sum + c.ps[i]) * .02, si, j]);
+        if (s.a & c.a || s.b & c.b) continue;
+        let v = 1, sum = 0;
+        for (const [k, lose, gap, m] of w) { v *= lose + gap * c.ps[k][i]; sum += m + c.ps[k][i]; }
+        next.push([v + sum * .02 / use.length, si, j]);
       }
     });
     if (!next.length) break;
     next.sort((x, y) => y[0] - x[0]);
-    beam = next.slice(0, width).map(([, si, j]) => ({ a: beam[si].a | pool[j].a, b: beam[si].b | pool[j].b, t: [...beam[si].t, j], ps: [...beam[si].ps, pool[j].ps[i]] }));
+    beam = next.slice(0, width).map(([, si, j]) => ({ a: beam[si].a | pool[j].a, b: beam[si].b | pool[j].b, t: [...beam[si].t, j], ps: use.map((k, u) => [...beam[si].ps[u], pool[j].ps[k][i]]) }));
   }
-  const done = beam.slice(0, 300).map(s => arrange(s.t.map(j => pool[j]), kinds, sums, need)).sort((x, y) => y.v - x.v);
-  /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
-  const plans = [];
-  for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
-  return { plans, kinds, set, need, pool: pool.length, base };
+  return beam.map(s => s.t);
 }
-/* 同じアーティファクトを2編成で使わないように割り当てる */
-function arrange(cs, kinds, sums, need) {
+/* 2人が相手のときの仕上げ。1編成ずつの差し替えと、順番の入れ替えで良くなるところまで直す。
+   1人ずつに向けた組も出発点に入れるので、片方に向けた組より悪くなりにくい */
+function polish(seeds, rest, pool, use, n, need) {
+  const part = .02 / use.length, score = t => { let v = 1, sum = 0; for (const k of use) { const p = t.map((j, i) => pool[j].ps[k][i]); v *= atLeast(p, need); for (const x of p) sum += x; } return v + sum * part; };
+  const out = new Map(), add = t => out.has(t.join()) || out.set(t.join(), { t, v: t.length < n ? score(t) - 1 : score(t) });
+  for (let t of seeds) {
+    add(t); if (t.length < n) continue;
+    let v = score(t);
+    for (let up = true, turn = 0; up && turn < 8; turn++) {
+      up = false;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const u = [...t]; [u[i], u[j]] = [u[j], u[i]]; const w = score(u); if (w > v + 1e-9) { t = u; v = w; up = true; } }
+      for (let i = 0; i < n; i++) {
+        let a = 0, b = 0, sum = 0, at = -1; t.forEach((j, x) => { if (x !== i) { a |= pool[j].a; b |= pool[j].b; for (const k of use) sum += pool[j].ps[k][x]; } });
+        const w = use.map(k => { const p = t.filter((_, x) => x !== i).map((j, x) => pool[j].ps[k][x < i ? x : x + 1]), lose = atLeast(p, need); return [k, lose, atLeast(p, need - 1) - lose]; });
+        for (let j = 0; j < pool.length; j++) { const c = pool[j]; if (c.a & a || c.b & b) continue; let x = 1, m = sum; for (const [k, lose, gap] of w) { x *= lose + gap * c.ps[k][i]; m += c.ps[k][i]; } x += m * part; if (x > v + 1e-9) { v = x; at = j; } }
+        if (at >= 0) { t = t.map((j, x) => x === i ? at : j); up = true; }
+      }
+      add(t);
+    }
+  }
+  rest.forEach(add);
+  return [...out.values()].sort((x, y) => y.v - x.v).map(o => o.t);
+}
+/* 同じアーティファクトを2編成で使わないように割り当てる。相手が2人のときは、編成ごとの2人目との見込みを b に、1人ずつに勝つ見込みを wins に入れる */
+function arrange(cs, sides, need) {
   let best = null;
   const all = ARTIFACTS;
   const go = (i, used, pick) => {
     if (i === cs.length) {
-      const teams = cs.map((c, k) => ({ x: c.x, diff: c.sum - sums[k], art: pick[k], ...chance(c.x, pick[k].d, c.sum - sums[k], kinds[k]) }));
-      const ps = teams.map(t => t.p), all = cs.length < need ? 0 : atLeast(ps, need), v = all + ps.reduce((a, b) => a + b, 0) * .02;
-      if (!best || v > best.v) best = { teams, v, all };
+      const vs = (s, c, k) => chance(c.x, pick[k].d, c.sum - s.sums[k], s.kinds[k]), [one, two] = sides;
+      const teams = cs.map((c, k) => ({ x: c.x, diff: c.sum - one.sums[k], art: pick[k], ...vs(one, c, k), ...(two && { b: vs(two, c, k) }) }));
+      const ps = [teams.map(t => t.p), ...(two ? [teams.map(t => t.b.p)] : [])], wins = ps.map(p => cs.length < need ? 0 : atLeast(p, need));
+      const all = wins.reduce((a, b) => a * b, 1), v = all + ps.flat().reduce((a, b) => a + b, 0) * .02 / ps.length;
+      if (!best || v > best.v) best = { teams, v, all, wins };
       return;
     }
     const opts = cs[i].arts.filter(a => !used.includes(a.n));
@@ -157,14 +200,14 @@ function arrange(cs, kinds, sums, need) {
   return best;
 }
 /* まだ入力していない英雄のうち、入れると案が良くなりそうなもの */
-function missing({ roster, foes, grow = [], level = 0, plans }) {
-  const base = baseline(roster, foes.length) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []), games = foes.map((f, i) => [classify(f), foeSum(f, grow[i], avg)]);
-  const floor = plans[0] ? Math.min(...plans[0].teams.map(t => t.p)) : 0, out = {};
+function missing({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, plans }) {
+  const base = baseline(roster, foes.length) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []), sides = [rival(foes, grow, avg), ...(foes2 ? [rival(foes2, grow2, avg)] : [])], mid = f => sides.reduce((n, s) => n + f(s), 0) / sides.length;
+  const floor = plans[0] ? Math.min(...plans[0].teams.map(t => t.b ? (t.p + t.b.p) / 2 : t.p)) : 0, out = {};
   for (const x of LINES) {
     const un = x.team.filter(h => !roster[h]);
     if (!un.length || un.length > 2 || x.team.some(h => roster[h] && !usable(roster[h]))) continue;
     const sum = x.team.reduce((s, h) => s + (roster[h] ? points(roster[h]) : avg), 0), top = artOptions(x.g)[0]?.d || 0;
-    const p = Math.max(...games.map(([k, s]) => chance(x, top, sum - s, k).p)) - (un.length - 1) * .05 - x.team.filter(h => now.has(h)).length * .01;
+    const p = Math.max(...foes.map((_, i) => mid(s => chance(x, top, sum - s.sums[i], s.kinds[i]).p))) - (un.length - 1) * .05 - x.team.filter(h => now.has(h)).length * .01;
     if (p <= floor) continue;
     for (const h of un) if (!out[h] || p > out[h].p) out[h] = { h, p, with: x.team.filter(y => y !== h), x };
   }

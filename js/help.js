@@ -8,7 +8,7 @@ const HELP = {
   build: [L('編成', 'Build'), () => [
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
-    [cluster(5), L('頂上リーグ', 'Supreme League'), L('5編成を組みます。3勝以上する見込みが高い順です。', 'Five teams, ordered by the chance to win three or more.')],
+    [cluster(5), L('頂上リーグ', 'Supreme League'), L('5編成を組みます。3勝以上する見込みが高い順です。2人と続けて戦うときは「2連戦」を選びます。', 'Five teams, ordered by the chance to win three or more. Pick "Two in a row" when you fight two opponents back to back.')],
     [cluster(0), L('その他', 'Other'), L('1〜5編成を選び、マップも1戦ずつ変えられます。ギルド対決と神像紛争は、ボタンでマップまでそろいます。', 'Pick one to five teams and a map for each. Guild Duel and the Statue event fill in the maps for you.')],
     ['', '', L('同じ英雄と同じアーティファクトは、1度に1編成だけで使います。', 'Each hero and each artifact is used in only one team at a time.')]]],
   fight: [L('マップと対戦相手', 'Map and enemy'), () => [
@@ -16,6 +16,13 @@ const HELP = {
     [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも編成できます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
     [glyph('trash'), L('リセット', 'Reset'), L('入れた相手を、育成ごと消します。1試合ずつでも、全部まとめてでも消せます。押した直後なら元に戻せます。', 'Clears the enemies and their levels, for one match or all of them. You can undo right after.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
+  peak: [L('頂上リーグの相手', 'Supreme League enemies'), () => [
+    [glyph('sword'), L('相手は予想', 'A guess'), L('相手の編成が見えるのは、自分の編成が確定した後です。前の戦いなどから予想して入れます。予想が外れると、勝率も変わります。', 'You see the enemy teams only after yours are locked. Enter what you expect, for example from their last matches. If the guess is wrong, the win rates change too.')],
+    [glyph('person'), L('予選とスイス', 'Qualifiers, Swiss'), L('大勢とランダムに戦うので、「1戦」で相手を空のまま編成します。平均的な相手に3勝しやすい5編成になります。', 'You meet many random players, so pick "One match" and leave the enemies empty. You get five teams likely to win three or more against an average player.')],
+    ['<i class="ab big">A</i><i class="ab b big">B</i>', L('2連戦', 'Two in a row'), L('決勝トーナメントのベスト48のように、1度の編成で2人と続けて戦うとき用です。2人目がまだ分からないときは、空のままで編成できます。空の相手は、平均的な相手として計算します。', 'For rounds like the top 48, where one lineup faces two players in a row. If you do not know the second yet, leave it empty. Empty slots count as an average enemy.')],
+    [ring(.42, '', 'good'), L('両方に勝つ見込み', 'Chance to beat both'), L('編成も順番も変えずに2人と戦う前提で、それぞれに3勝以上する見込みを掛けています。', 'Assumes the same teams in the same order. It multiplies the chances to win three or more against each.')],
+    ['<div class="abs"><small>'+L('A向き', 'Best vs A')+'</small></div>', L('得意な相手', 'Better matchup'), L('AとBの勝率の差が20ポイント以上ある編成に付きます。', 'Shown when the win rates against A and B differ by 20 points or more.')],
+    ['', '', L('1戦ごとの勝敗の集計から出した見込みです。2連戦そのものの記録ではありません。', 'An estimate from records of single matches. There are no records of two in a row.')]]],
   level: [L('相手の育成', 'Enemy level'), () => [
     ['<b class="gl">＝</b>', L('同格', 'Same'), L('自分の主力と同じくらいの育成と見て計算します。', 'Assumes the enemy is invested about as much as your best heroes.')],
     ['<b class="gl">▲</b>', L('格上、格下', 'High, Low'), L('相手の育成が上なら格上、下なら格下を選びます。勝率が変わります。', 'Pick High if they are ahead of you, Low if behind. The win rates change.')],

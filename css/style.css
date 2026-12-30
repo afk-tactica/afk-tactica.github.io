@@ -402,3 +402,17 @@ ul.in { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-s
 .team h2 { font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; } .team .row small { display: block; font-size: 12px; } .team .row > .art { flex: none; font-size: 15px; }
 .dock.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
 .btn.small { font-size: 14px; letter-spacing: -.02em; padding: 6px 8px; }
+/* 2連戦 */
+.ab { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 6px 3px 6px 3px; background: #c03a4c; color: #fff; font: 700 12px/1 var(--head); font-style: normal; }
+.ab.b { background: #6a4bc0; }
+.ab.big { width: 26px; height: 26px; font-size: 15px; margin: 0 2px; }
+.pairup { display: grid; min-width: 0; } .pairup > div { position: relative; display: grid; min-width: 0; } .pairup > div + div { border-top: 1px dashed var(--line); }
+.pairup .vs { padding: 9px 12px; gap: 6px; } .pairup > div > .wipe { position: absolute; top: 0; right: 0; }
+.clears { justify-content: flex-end; margin: -20px -8px -14px; }
+.sum.duo { gap: 14px; } .both { display: grid; justify-items: center; gap: 4px; } .both > b { font: 700 14px/1.3 var(--head); white-space: nowrap; }
+.each { display: grid; gap: 12px; flex: 1; min-width: 0; } .one { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
+.one > span { display: flex; align-items: center; gap: 5px; font-size: 13px; } .one > b { font-size: 21px; line-height: 1.1; } .one .pips { grid-column: 1 / -1; height: 33px; gap: 5px; } .one .pips i { flex: 1; width: auto; max-width: 26px; }
+.one .good, .abs .good b { color: #14805a; } .one .even, .abs .even b { color: #9a6200; } .one .bad, .abs .bad b { color: #c03a4c; } .one .pips i { color: inherit; }
+.abs { flex: none; display: grid; gap: 5px; justify-items: end; } .abs > span { display: flex; align-items: center; gap: 6px; } .abs b { min-width: 48px; text-align: right; font-size: 20px; line-height: 1.1; }
+.abs small { padding: 2px 7px; border-radius: 99px; background: #eef1f8; color: var(--ink, #1c2033); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.hint { margin: -6px 0 -4px; font-size: 13px; color: var(--muted); }
