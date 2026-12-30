@@ -33,7 +33,7 @@ function tourNow() {
   }
   if (page === 'auto' && s === 'foe') return { id: s, at: $('.fight .vs'), t: L('相手も入れられます', 'Add the enemy too'), x: L('その相手に強い編成に変わります', 'Teams change to beat them'), go: L('完了', 'Done'), shade: true };
   if (page === 'auto') return s === 'five' && lack()?.length === 0 ? { id: 'run', at: $('[data-a=runauto]'), t: L('タップして編成', 'Tap to build'), x: '', shade: true }
-    : { id: 'heroes', at: $('.top [data-v=roster]'), t: L('育成の登録から始めよう', 'Start with your heroes'), x: L('手持ちに合わせて編成します', 'Teams will fit what you own'), go: L('登録する', 'Add heroes'), shade: true };
+    : { id: 'heroes', at: $('.top [data-v=roster]'), t: L('育成の登録から始めよう', 'Start with your heroes'), x: L('手持ちに合わせて編成します', 'Teams will fit what you own'), go: L('登録する', 'Add'), shade: true };
   if (s === 'heroes' || s === 'rank') return { id: 'rank', at: $('.hrs .hr'), t: L('ランクを選ぶ', 'Pick a rank'), x: L('持っていなければ「なし」', 'Choose None if you do not own it'), go: Object.keys(db.roster).length ? L('次へ', 'Next') : '', shade: true };
   const m = lack();
   if (m && !m.length) return { id: 'five', at: $('.dock [data-a=gobuild]'), t: L('編成できます', 'Ready to build'), x: L('足すほど、良い編成が出ます', 'More heroes, better teams'), key: 'ok' };
