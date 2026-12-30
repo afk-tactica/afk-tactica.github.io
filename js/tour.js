@@ -22,7 +22,7 @@ function lack() {
 function tourNow() {
   const s = db.tour, page = tab;
   if (s === 'done' || page === 'board' || page === 'list' || page === 'shared') return null;
-  if (s === 'home') return { id: s, t: L('先にホーム画面へ追加', 'Add to Home Screen first'), x: L('共有ボタンから追加し、そのアイコンで開いてください。Safariで入れた内容は引き継がれません。', 'Use Share, then open it from the new icon. Data entered in Safari does not carry over.'), icon: 'share', go: L('このまま使う', 'Continue here'), shade: true };
+  if (s === 'home') return { id: s, t: L('先にホーム画面へ追加', 'Add to home screen first'), x: L('ブラウザのメニューから追加し、そのアイコンで開いてください。ブラウザで入れた内容は引き継がれません。', 'Add it from the browser menu, then open it from the new icon. Data entered in the browser does not carry over.'), icon: 'info', go: L('このまま使う', 'Continue here'), shade: true };
   if (page === 'auto' && s === 'team') {
     if (result?.busy) return null;
     const team = $('#result .team .head');

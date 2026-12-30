@@ -332,7 +332,7 @@ function boardPage() {
     <div class="acts">${b('save', saved ? 'check' : 'mark', saved ? L('保存済み', 'Saved') : L('保存', 'Save'), saved ? ' disabled' : '')}${b('export', 'share', L('書き出し', 'Export'), ' data-v=""')}${b('more', 'more', L('その他', 'More'))}</div>${owned() ? '' : `<div class="stack" style="margin-top:12px">${firstNote()}</div>`}`;
 }
 
-const homeNote = () => ios && !installed ? `<p class="notice row">${svg('share', 26)}<span>${L('先に、共有から<b>ホーム画面に追加</b>してください。Safariで入れた内容は引き継がれません。', 'First, use Share, then <b>Add to Home Screen</b>. Data entered in Safari does not carry over.')}</span></p>` : '';
+const homeNote = () => ios && !installed ? `<p class="notice row">${svg('info', 26)}<span>${L('先に<b>ホーム画面に追加</b>して、そのアイコンから開いてください。ブラウザで入れた内容は引き継がれません。', 'First, <b>add this page to your home screen</b> and open it from the icon. Data entered in the browser does not carry over.')}</span></p>` : '';
 
 /* ---------- 下から出る画面 ---------- */
 let view = null;   // { draw, ... } 今開いている画面の状態

@@ -118,15 +118,17 @@ function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, o
   });
   if (!pool.length) return { plans: [], kinds, kinds2: sides[1]?.kinds, set, pool: 0 };
   const width = n === 1 ? 40 : n === 3 ? 2000 : two ? 500 : 1500, arr = t => arrange(t.map(j => pool[j]), sides, need);
-  let done = search(pool, sides.map((_, k) => k), n, need, width, set).slice(0, 300);
+  const all = search(pool, sides.map((_, k) => k), n, need, width, set); let done = all.slice(0, 300);
+  /* 4編成以上で相手が決まっていると、候補を順に絞るだけでは一番良い組を取りこぼす。3編成までは同じ結果になるので、そのまま使う */
+  const hard = two || n > 3 && set.some(x => x), order = hard ? (x, y) => y.all - x.all || y.v - x.v : (x, y) => y.v - x.v;
   if (two) {
     /* 1人ずつに向けた一番の組も出発点に入れ、最後まで残す。片方に向けた組より悪くならないようにするため */
     const own = sides.flatMap((s, k) => search(pool, [k], n, need, 1500, s.kinds.map((x, i) => !!x || grownFoe([foes, foes2][k][i], [grow, grow2][k][i]))).slice(0, 300).map(t => ({ t, v: arrange(t.map(j => pool[j]), [s], need).v })).sort((x, y) => y.v - x.v).slice(0, 12).map(o => o.t));
     done = [...own, ...polish([...done.slice(0, 24), ...own], done, pool, [0, 1], n, need).slice(0, 300)];
-  }
-  done = done.map(t => ({ ...arr(t), t })).sort((x, y) => y.v - x.v);
-  /* 2人が相手のときは、第1〜第5の順番を入れ替えるだけで両方の見込みが変わる。上の案だけ、アーティファクトも決めた上で確かめる */
-  if (two) done = done.slice(0, 30).map(d => { for (let up = true; up;) { up = false; for (let i = 0; i < d.t.length; i++) for (let j = i + 1; j < d.t.length; j++) { const t = [...d.t]; [t[i], t[j]] = [t[j], t[i]]; const e = arr(t); if (e.v > d.v + 1e-9) { d = { ...e, t }; up = true; } } } return d; }).sort((x, y) => y.v - x.v);
+  } else if (hard) done = [...new Map([...done, ...polish(all.filter((_, i) => i < 40 || i % 12 === 0), [], pool, [0], n, need)].map(t => [t.join(), t])).values()];   // 前からの候補は全部残すので、見込みは下がらない
+  done = done.map(t => ({ ...arr(t), t })).sort(order);
+  /* 順番を入れ替えるだけで見込みが変わることがある。上の案だけ、アーティファクトも決めた上で確かめる */
+  if (hard) done = done.slice(0, 30).map(d => { for (let up = true; up;) { up = false; for (let i = 0; i < d.t.length; i++) for (let j = i + 1; j < d.t.length; j++) { const t = [...d.t]; [t[i], t[j]] = [t[j], t[i]]; const e = arr(t); if (e.all > d.all + 1e-9 || e.all === d.all && e.v > d.v + 1e-9) { d = { ...e, t }; up = true; } } } return d; }).sort(order);
   /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
   const plans = [];
   for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
@@ -156,8 +158,8 @@ function search(pool, use, n, need, width, set) {
   }
   return beam.map(s => s.t);
 }
-/* 2人が相手のときの仕上げ。1編成ずつの差し替えと、順番の入れ替えで良くなるところまで直す。
-   1人ずつに向けた組も出発点に入れるので、片方に向けた組より悪くなりにくい */
+/* 相手が決まっているときの仕上げ。1編成ずつの差し替えと、順番の入れ替えで良くなるところまで直す。
+   2人が相手のときは、1人ずつに向けた組も出発点に入れるので、片方に向けた組より悪くなりにくい */
 function polish(seeds, rest, pool, use, n, need) {
   const part = .02 / use.length, score = t => { let v = 1, sum = 0; for (const k of use) { const p = t.map((j, i) => pool[j].ps[k][i]); v *= atLeast(p, need); for (const x of p) sum += x; } return v + sum * part; };
   const out = new Map(), add = t => out.has(t.join()) || out.set(t.join(), { t, v: t.length < n ? score(t) - 1 : score(t) });

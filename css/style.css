@@ -416,3 +416,4 @@ ul.in { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-s
 .abs { flex: none; display: grid; gap: 5px; justify-items: end; } .abs > span { display: flex; align-items: center; gap: 6px; } .abs b { min-width: 48px; text-align: right; font-size: 20px; line-height: 1.1; }
 .abs small { padding: 2px 7px; border-radius: 99px; background: #eef1f8; color: var(--ink, #1c2033); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .hint { margin: -6px 0 -4px; font-size: 13px; color: var(--muted); }
+.spin { display: inline-block; width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; border: 3px solid rgb(74 42 0 / .25); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; will-change: transform; } @keyframes spin { to { transform: rotate(1turn); } } .go[aria-busy] { opacity: 1; }

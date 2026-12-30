@@ -17,6 +17,7 @@ const cleanAuto = a => {
 };
 const isTwo = () => db.auto.mode === 'peak' && db.auto.two;
 /* 今の遊び方で使う、相手の番号 */
+const a5 = () => db.auto.n > 3;   // 組み合わせが多く、計算に時間がかかる
 const foeAt = side => { const a = db.auto, one = [...Array(a.n).keys()], b = one.map(i => i + SECOND); return side === 'A' ? one : side === 'B' ? b : isTwo() ? [...one, ...b] : one; };
 const mark = k => `<i class="ab${k === 'B' ? ' b' : ''}">${k}</i>`;
 const AB = k => L(`相手${k}`, `Enemy ${k}`), foeName = i => isTwo() ? AB(i < SECOND ? 'A' : 'B') : db.auto.mode === 'peak' ? L('相手の予想', 'Expected enemy') : L('対戦相手', 'Enemy');
@@ -56,7 +57,7 @@ function runAuto() {
 }
 const autoSoon = jump => {
   result = { busy: true }; cards = {}; render();
-  setTimeout(() => { try { runAuto(); } catch { result = { fail: true }; } render(); if (jump) $('#result')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
+  setTimeout(() => { try { runAuto(); } catch { result = { fail: true }; } render(); if (jump) $('#result')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);   // 先に「計算中」を描いてから計算する
 };
 
 const menuBtn = () => `<button type="button" class="btn icon" data-a="menu" aria-label="${L('メニュー', 'Menu')}">${svg('menu', 24)}</button>`;
@@ -78,12 +79,12 @@ function autoPage() {
     <div class="cap"><b>${a.mode === 'peak' ? L('マップと相手の予想', 'Map and expected enemy') : L('マップと対戦相手', 'Map and enemy')}</b>${info(a.mode === 'peak' ? 'peak' : 'fight')}${two ? '' : filled() > 1 ? `<button type="button" class="wipe all" data-a="foewipe" data-v="all">${svg('trash', 15)}${L('すべてリセット', 'Reset all')}</button>` : ''}</div>${two && any ? `<div class="row clears">${['A', 'B'].filter(k => filled(k)).map(k => `<button type="button" class="wipe" data-a="foewipe" data-v="${k}">${svg('trash', 15)}${L(`相手${k}をリセット`, `Reset enemy ${k}`)}</button>`).join('')}</div>` : ''}
     <div class="fights">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
     ${any ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
-    <button type="button" class="btn main go" data-a="runauto">${result && !result.busy ? L('再編成', 'Rebuild') : L('自動編成', 'Build teams')}</button>
+    <button type="button" class="btn main go" data-a="runauto"${result?.busy ? ' disabled aria-busy="true"' : ''}>${result?.busy ? `<i class="spin" aria-hidden="true"></i>${L('計算中', 'Calculating')}` : result ? L('再編成', 'Rebuild') : L('自動編成', 'Build teams')}</button>
     ${a.off.length ? `<div class="offs">${a.off.map(h => `<button type="button" class="chip" data-a="unoff" data-v="${esc(h)}" aria-label="${esc(heroName(h))} ${L('を戻す', 'bring back')}"><s>${esc(heroName(h))}</s> ${svg('undo', 15)}</button>`).join('')}</div>` : ''}
     <div id="result" class="stack in">${result ? resultPart() : ''}</div></div>`;
 }
 function resultPart() {
-  if (result.busy) return `<p class="busy" role="status">${L('編成中', 'Building')}</p>`;
+  if (result.busy) return `<p class="busy" role="status">${a5() ? L('良い組み合わせを探しています。数秒かかることがあります', 'Looking for the best mix. It can take a few seconds') : L('編成中', 'Building')}</p>`;
   if (result.fail) return `<p class="busy">${L('計算が止まりました。もう一度押してください。', 'Something stopped. Please try again.')}</p>`;
   const a = db.auto, p = result.plans[result.show], got = p ? p.teams.length : 0;
   const more = (result.need2.length ? result.need2.map(m => [m.h, m.with.slice(0, 2)]) : got < a.n ? KEYHEROES.filter(h => !db.roster[h]).map(h => [h, []]) : []).slice(0, 4);

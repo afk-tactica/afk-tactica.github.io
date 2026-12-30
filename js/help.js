@@ -119,9 +119,9 @@ const HELP = {
     ['', '', `${L('角の丸は勢力です。', 'The small circle shows the faction.')}<span class="jobs two">${facRow()}</span>`]]],
   backup: [L('バックアップ', 'Backup'), () => [
     [glyph('share'), L('書き出し', 'Export'), L('編成、育成、自作のマップ、足した顔を1つのファイルにします。', 'Puts teams, heroes, custom maps and added faces in one file.')],
-    [glyph('box'), L('読み込む', 'Import'), L('育成が今の入力と違うときは、どちらを残すか選べます。同じ編成は新しいほうを残します。iPhoneとAndroidの間でも移せます。', 'If heroes differ from what you entered, you choose which to keep. For the same team, the newer one is kept. Works between iPhone and Android too.')],
+    [glyph('box'), L('読み込む', 'Import'), L('育成が今の入力と違うときは、どちらを残すか選べます。同じ編成は新しいほうを残します。別の機種にも移せます。', 'If heroes differ from what you entered, you choose which to keep. For the same team, the newer one is kept. It also works between different kinds of phones.')],
     [glyph('fresh'), L('アプリの更新', 'App updates'), L('更新しても、入れた内容はそのまま残ります。更新の直前の内容も1回分控えてあり、戻せます。', 'Updates keep everything you entered. The data from just before the last update is also kept, so you can go back.')],
-    [glyph('info'), L('消える場合', 'When data is lost'), L('ブラウザの履歴とデータを消したとき。iPhoneのSafariでは、7日ほど開かないと消えることがあります。ホーム画面に追加して使ってください。', 'When you clear your browser data. Safari on iPhone may also clear it after about 7 days without a visit, so add the app to your Home Screen.')]]],
+    [glyph('info'), L('消える場合', 'When data is lost'), L('ブラウザの履歴とデータを消したとき。ブラウザによっては、しばらく開かないと消えることもあります。ホーム画面に追加して使ってください。', 'When you clear your browser data. Some browsers also clear it if you do not visit for a while, so add the app to your home screen.')]]],
 };
 function showTip(k) {
   const el = document.querySelector('#tip'), [title, rows] = HELP[k];
