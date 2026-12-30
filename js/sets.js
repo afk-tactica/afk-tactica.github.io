@@ -135,7 +135,7 @@ const setAct = {
   move: () => moveSheet(view.id),
   domove: () => {
     const f = formOf(view.self), before = JSON.stringify(db.saved), to = seat(view, f);
-    Object.assign(f, to);
+    Object.assign(f, to); delete f.modeWas;
     if (!store()) { db.saved = JSON.parse(before); return; }
     if (db.draft.id === f.id) { Object.assign(db.draft, to); store(); }
     listMode = f.mode; close(); toast(L(`${place4(f)}に移しました`, `Moved to ${place4(f)}`));

@@ -4,8 +4,8 @@
 'use strict';
 const FACEKEY = 'afk-board.faces', FW = 104, FH = 119;
 let faces = {};
-const cleanFaces = o => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, u]) => (h === 'Twins' || Object.hasOwn(PIECE, h)) && typeof u === 'string' && u.length < 6e4 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(u)));
-function loadFaces() { try { faces = cleanFaces(JSON.parse(localStorage.getItem(FACEKEY) || '{}')); } catch { /* 読めないときは記号のまま */ } }
+const cleanFaces = o => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, u]) => /^[A-Za-z][\w&'. -]{0,39}$/.test(h) && typeof u === 'string' && u.length < 6e4 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(u)));
+function loadFaces() { try { faces = cleanFaces(byHero(JSON.parse(localStorage.getItem(FACEKEY) || '{}'))); } catch { /* 読めないときは記号のまま */ } }
 function keepFaces(next) {
   try { localStorage.setItem(FACEKEY, JSON.stringify(next)); faces = next; return true; }
   catch { toast(L('保存できませんでした。端末の空きが足りないようです', 'Could not save. The device may be out of space')); return false; }

@@ -381,3 +381,7 @@ body { background: repeating-linear-gradient(135deg, rgb(255 255 255 / .5) 0 3px
 .top .brand { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: max(17px, env(safe-area-inset-left)); color: #ffe3a1; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .06em; text-shadow: 0 1px 4px rgb(6 16 40 / .9); }
 .logo { display: inline-block; margin-right: 7px; padding: 0 7px; border: solid var(--gilt); border-width: 0 3px 3px 0; border-radius: 5px; background: #2f9360; }
 .top h1:has(.logo)::first-letter { margin: 0; padding: 0; border: 0; background: none; }
+/* 新しい版の案内 */
+#newer { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--tabs) + 12px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); min-height: 46px; padding: 8px 18px; border: 0; border-radius: 23px; background: #17364a; color: #ffe3a1; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px rgb(12 24 40 / .35); } #newer[hidden] { display: none; } body:has(.dock) #newer { bottom: calc(var(--tabs) + 104px); }
+/* 遊び方が5つ以上になったら3列に折り返す */
+.seg.modes:has(> :nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }

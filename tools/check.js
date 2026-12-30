@@ -1,0 +1,31 @@
+/* 公開する前の確認。使い方は node tools/check.js（足した目印を記録するときは node tools/check.js save）
+   端末に残っている内容は、英雄やマップの目印（id）で結び付いている。目印が消えると、その内容が画面に出なくなる。
+   ids.json は、これまでに公開した目印の一覧。そこから消えたものがあれば止める。 */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), at = f => path.join(__dirname, '..', f), read = f => fs.readFileSync(at(f), 'utf8');
+const scripts = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), bad = [], need = (ok, msg) => { if (!ok) bad.push(msg); };
+/* 画面の部品は、何を頼まれても何もしない代わりの物にする */
+const dummy = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : dummy, set: () => true, apply: () => dummy, construct: () => dummy });
+const box = vm.createContext({ console, URL, document: dummy, window: dummy, navigator: dummy, matchMedia: dummy, addEventListener: dummy, setTimeout: dummy, clearTimeout: dummy });
+/* app.js は画面を描き始めるので読まない */
+const code = scripts.filter(f => f !== 'js/app.js').map(f => read(f).replace("'use strict';", '')).join('\n');
+const D = vm.runInContext(`(() => { ${code}
+  return { VERSION, RENAMED, MODES, PRESETS, WEEKS, MAPS, ARTIFACTS, CHARM: Object.keys(CHARM), PICS: [...PICS].map(h => [h, picOf(h)]), used: [...new Set(LINES.flatMap(x => x.team).concat(GROUPS.flatMap(g => [...g.core, ...Object.keys(g.flex)])))],
+    ids: { hero: Object.values(HEROES).flat().concat(SPIRITS).map(h => h[0]), map: MAPS.map(m => m.id), art: ARTIFACTS, mode: Object.keys(MODES), charm: Object.keys(CMARK) } }; })()`, box);
+const FILE = at('tools/ids.json'), old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, maps = new Set(D.ids.map), heroes = new Set([...D.ids.hero, 'Twins']);
+for (const [kind, list] of Object.entries(old)) for (const id of list) {
+  let now = id; for (let i = 0; i < 9 && D.RENAMED[kind]?.[now]; i++) now = D.RENAMED[kind][now];
+  if (kind !== 'art') need(D.ids[kind].includes(now), `${kind} の ${id} が消えています。名前を変えたなら data.js の RENAMED に書き、使わないマップなら消さずに old: true を付けてください`);
+}
+for (const [kind, list] of Object.entries(D.ids)) need(new Set(list).size === list.length, `${kind} に同じ目印が2つあります`);
+need(+read('sw.js').match(/afk-board-(\d+)/)[1] === D.VERSION, 'data.js の VERSION と sw.js の番号が違います');
+for (const w of D.WEEKS) { need(w.maps.length === 3 && w.maps.every(m => maps.has(m)), `WEEKS の ${w.from} に、ないマップがあります`); need(new Date(w.from + 'T00:00:00Z').getUTCDay() === 1, `WEEKS の ${w.from} が月曜ではありません`); }
+for (const [k, [, n, m]] of Object.entries(D.MODES)) { need(n >= 0 && n <= 5, `MODES の ${k} は5編成までです`); if (m) need(m.length === n && m.every(x => maps.has(x)), `MODES の ${k} のマップが、数と合わないか、ありません`); }
+for (const [k, [, m]] of Object.entries(D.PRESETS)) need(m.length <= 5 && m.every(x => maps.has(x)), `PRESETS の ${k} に、ないマップがあります`);
+for (const h of D.used) need(heroes.has(h), `meta.js の ${h} が英雄の一覧にありません`);
+for (const h of D.CHARM) need(heroes.has(h), `charms.js の ${h} が英雄の一覧にありません`);
+for (const [h, f] of D.PICS) { need(heroes.has(h), `faces.js の PICS の ${h} が英雄の一覧にありません`); need(f && fs.existsSync(at(f)), `${h} の顔の画像 ${f} がありません`); }
+const files = read('sw.js'); for (const f of scripts) need(files.includes(`'${f}'`), `sw.js の FILES に ${f} がありません`);
+if (bad.length) { console.log(bad.map(x => '× ' + x).join('\n')); process.exit(1); }
+if (process.argv[2] === 'save') fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(Object.entries(D.ids).map(([k, v]) => [k, [...new Set([...(old[k] || []), ...v])]])), null, 1) + '\n');
+console.log(`○ 版 ${D.VERSION}、英雄 ${D.ids.hero.length}、マップ ${maps.size}、遊び方 ${D.ids.mode.length}。公開できます`);
