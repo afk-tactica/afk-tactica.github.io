@@ -55,7 +55,7 @@ const HELP = {
     ['', '', L('空けておくと、武器の差はないものとして計算します。+25より下の差は記録がないので、仮の値です。', 'If you leave it blank, the weapon makes no difference in the estimate. There is no record for levels below +25, so those gaps are provisional.')]]],
   roster: [L('英雄育成', 'My heroes'), () => [
     [glyph('tap'), L('ランクを選択', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、使える編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
-    ['<b class="gl num">5</b>', L('5体から使える', 'Five to start'), L('5体入れると、下のボタンから編成できます。', 'With five heroes, the button below starts building.')],
+    ['<b class="gl num">5</b>', L('編成できるまで', 'Until you can build'), L('勝敗の記録がある5人がそろうと、編成が出ます。上から順に入れるのが近道です。', 'A team appears once you own five heroes with a battle record together. Going down the list is the quickest way.')],
     [glyph('text'), L('テキスト入力', 'As text'), L('一番下から、名前とランクの文字や表計算の表を貼れます。', 'At the bottom you can paste names and ranks, or cells from a spreadsheet.')],
     [glyph('box'), L('保存', 'Saving'), L('選ぶたびに、この端末の中に保存します。外には送りません。', 'Every tap is saved on this device. Nothing is sent anywhere.')]]],
   board: [L('マップ', 'Board'), () => [

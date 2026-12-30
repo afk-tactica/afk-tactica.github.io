@@ -7,8 +7,8 @@ const scripts = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map(m
 /* 画面の部品は、何を頼まれても何もしない代わりの物にする */
 const dummy = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : dummy, set: () => true, apply: () => dummy, construct: () => dummy });
 const box = vm.createContext({ console, URL, document: dummy, window: dummy, navigator: dummy, matchMedia: dummy, addEventListener: dummy, setTimeout: dummy, clearTimeout: dummy });
-/* app.js は画面を描き始めるので読まない */
-const code = scripts.filter(f => f !== 'js/app.js').map(f => read(f).replace("'use strict';", '')).join('\n');
+/* app.js と tour.js は画面を描き始めるので読まない */
+const code = scripts.filter(f => !['js/app.js', 'js/tour.js'].includes(f)).map(f => read(f).replace("'use strict';", '')).join('\n');
 const D = vm.runInContext(`(() => { ${code}
   return { VERSION, RENAMED, MODES, PRESETS, WEEKS, MAPS, ARTIFACTS, CHARM: Object.keys(CHARM), PICS: [...PICS].map(h => [h, picOf(h)]), used: [...new Set(LINES.flatMap(x => x.team).concat(GROUPS.flatMap(g => [...g.core, ...Object.keys(g.flex)])))],
     ids: { hero: Object.values(HEROES).flat().concat(SPIRITS).map(h => h[0]), map: MAPS.map(m => m.id), art: ARTIFACTS, mode: Object.keys(MODES), charm: Object.keys(CMARK) } }; })()`, box);
