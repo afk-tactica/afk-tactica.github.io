@@ -48,7 +48,9 @@ const OFTEN = (() => {
    P1つ4.5点と精錬1つ0.5点は、元のレポートの説明から。S+より下の点は記録がないので、このアプリで置いた仮の値。
    M+で専用装備、S+でスキル強化が開くので、そこの差を大きめにしている */
 const BELOW = { '-4': -30, '-3': -18, '-2': -9, '-1': -5 };
-const points = r => (r.k < 0 ? BELOW[r.k] ?? -30 : 4.5 * r.k) + (r.e > 25 ? .5 * (r.e - 25) : 0);
+/* 武器の+も、+25より下は記録がないので仮の値。+5、+10、+15 で効果が増えるので、そこの差を大きめにしている。null は未入力 */
+const WEAPON = { 0: -6, 5: -4, 10: -2, 15: -1, 20: -.5, 25: 0 };
+const points = r => (r.k < 0 ? BELOW[r.k] ?? -30 : 4.5 * r.k) + (r.e > 25 ? .5 * (r.e - 25) : r.k >= -2 && r.e !== null ? WEAPON[r.e] ?? 0 : 0);
 const PER_POINT = .062;   // 1点の差で動く勝率（ロジット）。元のレポートの説明から換算
 const NONE = -9, usable = r => !!r && r.k > NONE;
 const upAdj = diff => 2.5 * Math.tanh(diff * PER_POINT / 2.5);
@@ -225,8 +227,8 @@ const RANKS = [[NONE, '未所持'], [-4, 'L+以下'], [-3, 'M'], [-2, 'M+'], [-1
 const GEARS = [[0, 'なし'], [5, '+5'], [10, '+10'], [15, '+15'], [20, '+20'], [25, '+25'], [26, '精錬1'], [27, '精錬2'], [28, '精錬3'], [29, '精錬4']];
 const heroName = h => h === 'Twins' ? L('エリア＆ライラ', 'Elijah & Lailah') : piece(h).name;
 /* 前の版は -2 が未所持、-1 がS+未満のまとめだった */
-const cleanRoster = (o, v) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && typeof r === 'object').map(([h, r]) => [h, v === 2 ? r : { ...r, k: { '-2': NONE, '-1': -4 }[r.k] ?? r.k }]).filter(([, r]) => RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: GEARS.some(x => x[0] === r.e) ? r.e : 0 }]));
-const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}`).join(L('、', ', '));
+const cleanRoster = (o, v) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && typeof r === 'object').map(([h, r]) => [h, v >= 2 ? r : { ...r, k: { '-2': NONE, '-1': -4 }[r.k] ?? r.k }]).filter(([, r]) => RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: r.k >= -2 && GEARS.some(x => x[0] === r.e) && (r.e || v === 3) ? r.e : null }]));
+const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e !== null ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}`).join(L('、', ', '));
 function readRoster(text) {
   const names = [['エリア＆ライラ', 'Twins'], ['双子', 'Twins'], ['Elijah & Lailah', 'Twins'], ['Elijah ＆ Lailah', 'Twins'], ['エリア', 'Twins'], ['ライラ', 'Twins'], ['Grezhul', 'Grizzle'], ['Grizzle', 'Grizzle'], ['ウォルク', 'Walker'], ...Object.entries(ALIASES).filter(([, id]) => !id.startsWith('spirit'))]
     .concat(Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).flatMap(p => [[p.ja, p.id], [p.id, p.id]])).map(([n, id]) => [n.normalize('NFKC').replace(/＆/g, '&').toLowerCase(), id]).sort((a, b) => b[0].length - a[0].length);
@@ -240,7 +242,8 @@ function readRoster(text) {
       : w ? { 's+': 0, s: -1, 'm+': -2, m: -3 }[w[1] + w[2]] ?? -4 : null;
     if (k === null) continue;
     const f = rest.match(/(?:精錬|(?:^|\s)(?:r|refine)\s*)\s*([1-4])/), x = rest.match(/ex\s*\+?(\d+)/) || rest.replace(/s\+/, '').match(/\+(\d+)/);
-    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : 0 };
+    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : null };
+    if (k < -2) out[hit[1]].e = null;
   }
   return out;
 }

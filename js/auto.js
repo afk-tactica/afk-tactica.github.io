@@ -53,25 +53,27 @@ const autoSoon = jump => {
 };
 
 const menuBtn = () => `<button type="button" class="btn icon" data-a="menu" aria-label="${L('メニュー', 'Menu')}">${svg('menu', 24)}</button>`;
-const headBar = (title, side = '') => `<header class="top"><div class="row"><h1 class="grow">${title}</h1>${side}${menuBtn()}</div></header>`;
+const headBar = (title, help = '', side = '') => `<header class="top"><div class="row"><h1 class="grow">${title}${help ? info(help, title) : ''}</h1>${side}${menuBtn()}</div></header>`;
 function autoPage() {
   const a = db.auto, maps = autoMaps(), any = a.foes.slice(0, a.n).some(t => t.length), other = a.mode === 'other';
   if (!owned()) return `${headBar(L('編成ボード', 'Team Board'))}<div class="stack welcome">
     <h2>${L('手持ちの英雄で、<br>勝てる編成を。', 'Winning teams<br>from the heroes you own.')}</h2>
-    <ol>${[['person', L('ランク', 'Rank')], ['chart', L('組む', 'Build')], ['board', L('並べる', 'Place')]].map(([i, t]) => `<li><i class="medal big">${svg(i, 30)}</i><b>${t}</b></li>`).join('')}</ol>
-    <button type="button" class="btn main go" data-a="tab" data-v="roster">${L('はじめる', 'Start')}</button>
+    <ol>${[['person', L('育成', 'Heroes')], ['chart', L('組む', 'Build')], ['board', L('並べる', 'Place')]].map(([i, t]) => `<li><i class="medal big">${svg(i, 30)}</i><b>${t}</b></li>`).join('')}</ol>
+    <button type="button" class="btn main go" data-a="tab" data-v="roster">${L('まず育成を入れる', 'Add your heroes first')}</button>
+    <p class="small mid">${L('手持ちに合う編成が出ます。5体から組めます。', 'Teams will fit what you own. Five heroes are enough to start.')}</p>
     <button type="button" class="btn text" data-a="tab" data-v="board">${L('盤面だけ使う', 'Just use the board')}</button>
     <p class="muted small mid">${L('非公式のファンツール', 'Unofficial fan tool')}</p></div>`;
   const fight = i => {
     const t = a.foes[i], m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${a.mode === 'hall' ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('盤面を変える', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
       <button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('相手の英雄を選ぶ', 'Choose enemy heroes')}`)}"><b>${svg('sword', 18)}${L('相手', 'Enemy')}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? medal(t[j]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button></div>`; };
-  return `${headBar(L('組む', 'Build'), `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('自分の育成', 'My heroes')}">${svg('person', 20)}<span class="num">${owned()}</span></button>`)}<div class="stack">
+  return `${headBar(L('組む', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('自分の育成', 'My heroes')}">${svg('person', 20)}<span class="num">${owned()}</span></button>`)}<div class="stack">
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${a.mode === k}">${cluster(n)}${t}</button>`).join('')}</div>
     ${other ? `<div class="row wrap"><div class="step"><button type="button" class="btn icon" data-a="acount" data-v="${a.n - 1}"${a.n < 2 ? ' disabled' : ''} aria-label="${L('編成を減らす', 'Fewer teams')}">−</button><b class="num" aria-live="polite">${a.n}</b><button type="button" class="btn icon" data-a="acount" data-v="${a.n + 1}"${a.n > 4 ? ' disabled' : ''} aria-label="${L('編成を増やす', 'More teams')}">＋</button></div>
       ${Object.entries(PRESETS).map(([k, [t, m]]) => `<button type="button" class="chip" data-a="preset" data-v="${k}" aria-pressed="${m.length === a.n && m.every((x, i) => x === maps[i])}">${t}</button>`).join('')}</div>` : ''}
+    <div class="cap"><b>${L('盤面と相手', 'Map and enemy')}</b>${info('fight')}</div>
     <div class="fights">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
-    ${any ? `<div class="row"><span class="small muted">${L('相手の育成', 'Enemy level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
+    ${any ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
     <button type="button" class="btn main go" data-a="runauto">${result && !result.busy ? L('もう一度組む', 'Rebuild') : L('編成を組む', 'Build teams')}</button>
     ${a.off.length ? `<div class="offs">${a.off.map(h => `<button type="button" class="chip" data-a="unoff" data-v="${esc(h)}" aria-label="${esc(heroName(h))} ${L('を戻す', 'bring back')}"><s>${esc(heroName(h))}</s> ${svg('undo', 15)}</button>`).join('')}</div>` : ''}
     <div id="result" class="stack in">${result ? resultPart() : ''}</div></div>`;
@@ -81,24 +83,23 @@ function resultPart() {
   if (result.fail) return `<p class="busy">${L('計算が止まりました。もう一度押してください。', 'Something stopped. Please try again.')}</p>`;
   const a = db.auto, p = result.plans[result.show], got = p ? p.teams.length : 0;
   const more = (result.need2.length ? result.need2.map(m => [m.h, m.with.slice(0, 2)]) : got < a.n ? KEYHEROES.filter(h => !db.roster[h]).map(h => [h, []]) : []).slice(0, 4);
-  const ask = more.length ? `<section class="ask"><h2>${L('この英雄も持ってる？', 'Do you own these too?')}</h2>${more.map(([h, w]) => heroRow(h, w)).join('')}</section>` : '';
+  const ask = more.length ? `<section class="ask"><h2 class="cap">${L('この英雄も持ってる？', 'Do you own these too?')}${info('ask')}</h2>${more.map(([h, w]) => heroRow(h, w)).join('')}</section>` : '';
   if (!p) return `<p class="notice">${L('5人そろう編成がまだありません。英雄を足してください。', 'No full team of five yet. Please add more heroes.')}</p>${ask}`;
   return `${result.plans.length > 1 ? `<div class="seg slim">${result.plans.map((x, i) => `<button type="button" data-a="plan" data-v="${i}" aria-pressed="${i === result.show}">${L('案', 'Plan ')}${i + 1}</button>`).join('')}</div>` : ''}
-    ${a.n > 1 && got === a.n ? `<div class="sum">${ring(p.all, L('勝ち越す見込み', 'Chance to win the match'))}<div><b>${L(`${result.need}勝以上`, `${result.need}+ wins`)}</b><div class="pips">${p.teams.map(t => `<i class="${tone(t.p)}" style="height:${Math.round(14 + t.p * 40)}px"></i>`).join('')}</div></div></div>` : ''}
+    ${a.n > 1 && got === a.n ? `<div class="sum">${ring(p.all, L('勝ち越す見込み', 'Chance to win the match'))}<div><b class="cap">${L(`${result.need}勝以上`, `${result.need}+ wins`)}${info('match')}</b><div class="pips">${p.teams.map(t => `<i class="${tone(t.p)}" style="height:${Math.round(14 + t.p * 40)}px"></i>`).join('')}</div></div></div>` : ''}
     ${got < a.n ? `<p class="notice">${L(`英雄が足りず、${got}編成までです。`, `Not enough heroes: ${got} of ${a.n} teams.`)}</p>` : ''}
     ${p.teams.map((t, i) => teamCard(t, i)).join('')}
-    ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('まとめて保存', 'Save all')}</button>` : ''}
-    <button type="button" class="btn text" data-a="about">${svg('info', 18)}${L('勝率の見方', 'About the win rates')}</button>${ask}`;
+    ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('まとめて保存', 'Save all')}</button>` : ''}${ask}`;
 }
 let cards = {};   // 盤面を開いている編成
 function teamCard(t, i) {
   const g = GROUP[t.x.g], n = t.x.w + t.x.l, a = db.auto, k = result.kinds[i], m = mapOf(t.map), f = { ...newDraft(t.map), ally: t.at, art: t.art.n };
   const cut = Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4), on = cards[i] ?? a.n === 1;
   return `<section class="team"><div class="head"><button type="button" class="thumb" data-a="showmap" data-v="${i}" aria-expanded="${on}" aria-label="${esc(`${nth(i)} ${L('並べ方', 'Placement')}`)}">${boardSVG(f, { mini: true })}${a.n > 1 ? `<b class="no num">${i + 1}</b>` : ''}</button>
-      <div class="grow"><p class="art">${t.art.n}</p>${n ? wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five')) : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${k && t.v ? `<div class="row small">${svg('sword', 16)}<span class="grow">${wl(t.v[0], t.v[1], L('この相手との記録', 'Record against this enemy'))}</span></div>` : ''}</div>
+      <div class="grow"><p class="art cap">${t.art.n}${info('team')}</p>${n ? wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five')) : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${k && t.v ? `<div class="row small">${svg('sword', 16)}<span class="grow">${wl(t.v[0], t.v[1], L('この相手との記録', 'Record against this enemy'))}</span></div>` : ''}</div>
       ${ring(t.p, L('勝率の見込み', 'Estimated win rate'))}</div>
     <div class="five">${t.x.team.map(h => face(h, 'off', `${heroName(h)} ${L('を外して組み直す', 'remove and rebuild')}`)).join('')}</div>
-    ${on ? boardSVG(f, { top: cut, noArt: true }) : ''}
+    ${on ? `<div class="cap"><b>${L('並べ方', 'Placement')}</b>${info('place')}</div>${boardSVG(f, { top: cut, noArt: true })}` : ''}
     <div class="two"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 18)}${on ? L('閉じる', 'Hide') : L('並べ方', 'Placement')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 18)}${L('動かす・保存', 'Edit, save')}</button></div></section>`;
 }
 const formFrom = (t, i) => {
@@ -135,7 +136,8 @@ function heroRow(h, w = []) {
   const r = db.roster[h], n = heroName(h), up = r && r.k > 0;
   return `<div class="hr${r ? ' done' : ''}" data-h="${esc(h)}" data-w="${esc(w.join('|'))}"><div class="who">${medal(h)}<b>${esc(n)}</b>${w.length ? `<span class="with" aria-label="${esc(w.map(heroName).join(' '))}">${svg('plus', 14)}${w.map(medal).join('')}</span>` : ''}</div>
     ${radios(`rank:${h}`, `${n} ${L('のランク', 'rank')}`, PICKS, r ? (up ? 'p' : r.k) : '')}
-    ${up ? `<div class="more"><b class="small">P</b>${radios(`para:${h}`, `${n} P`, [1, 2, 3, 4].map(x => [x, x]), r.k)}<b class="small">${L('精錬', 'Refine')}</b>${radios(`gear:${h}`, `${n} ${L('専用装備の精錬', 'EX weapon refine')}`, [[0, 0], ...[1, 2, 3, 4].map(x => [25 + x, x])], r.e > 25 ? r.e : 0)}</div>` : ''}</div>`;
+    ${up ? `<div class="more"><b>P</b>${radios(`para:${h}`, `${n} P`, [1, 2, 3, 4].map(x => [x, x]), r.k)}</div>` : ''}
+    ${r && r.k >= -2 ? `<div class="more"><b>${L('武器', 'EX')}</b>${radios(`gear:${h}`, `${n} ${L('武器の+', 'weapon level')}`, [0, 5, 10, 15, 20, 25].map(x => [x, '+' + x]), r.e > 25 ? 25 : r.e)}</div>${r.e >= 25 ? `<div class="more"><b>${L('精錬', 'Refine')}</b>${radios(`fine:${h}`, `${n} ${L('精錬', 'refine')}`, [0, 1, 2, 3, 4].map(x => [25 + x, x]), r.e)}</div>` : ''}` : ''}</div>`;
 }
 const bar = () => {
   const a = KEYHEROES.slice(0, FIRST), n = a.filter(h => db.roster[h]).length, left = 5 - owned();
@@ -144,8 +146,8 @@ const bar = () => {
 function rosterPage() {
   const a = KEYHEROES.slice(0, FIRST), b = KEYHEROES.slice(FIRST), c = Object.keys(db.roster).filter(h => !KEYHEROES.includes(h));
   const rest = (k, t, x, on) => x.length ? `<details class="box" data-k="${k}"${on ? ' open' : ''}><summary>${t}<span class="muted num">${x.length}</span></summary><div class="hrs">${x.map(h => heroRow(h)).join('')}</div></details>` : '';
-  return `${headBar(L('自分の育成', 'My heroes'), `<button type="button" class="btn icon" data-a="ranks" aria-label="${L('ランクの見方', 'About ranks')}">${svg('info', 24)}</button>`)}
-    <div class="stack">${homeNote()}<div class="hrs">${a.map(h => heroRow(h)).join('')}</div>
+  return `${headBar(L('自分の育成', 'My heroes'), 'roster')}
+    <div class="stack">${homeNote()}<div class="legend"><span class="cap"><b>${L('ランク', 'Rank')}</b>${info('rank')}</span><span class="cap"><b>${L('武器', 'Weapon')}</b>${info('gear')}</span></div><div class="hrs">${a.map(h => heroRow(h)).join('')}</div>
     ${rest('rest', L('ほかの英雄', 'More heroes'), b, restOpen ?? b.some(h => db.roster[h]))}
     ${rest('none', L('計算に使わない英雄', 'Not used in the estimate'), c, false)}
     <button type="button" class="btn text" data-a="rostertext">${svg('text', 18)}${L('文字でまとめて入れる', 'Enter as text')}</button></div>
@@ -154,36 +156,37 @@ function rosterPage() {
 let restOpen;
 document.addEventListener('toggle', e => { if (e.target.dataset?.k === 'rest') restOpen = e.target.open; }, true);
 function setHero(h, k, e) {
-  db.roster[h] = { k, e: k < 0 ? 0 : e ?? db.roster[h]?.e ?? 0 }; db.rosterAt = Date.now(); store();
+  db.roster[h] = { k, e: k < -2 ? null : e !== undefined ? e : db.roster[h]?.e ?? null }; db.rosterAt = Date.now(); store();
 }
 const rosterSheet = () => open(L('文字で入れる', 'Enter as text'), () => `
   <textarea id="rtext" rows="7" aria-label="${L('名前とランク', 'Names and ranks')}" placeholder="${L('ローランド S、フリーレン M+、アルナ M', 'Rolan S, Frieren M+, Alna M')}"></textarea>
   <button type="button" class="btn main" data-a="readroster">${L('読み込む', 'Read')}</button>
   <p class="small muted">${L('表計算の表も、そのまま貼れます。', 'You can also paste cells from a spreadsheet.')}</p>
-  ${Object.keys(db.roster).length ? `<label class="field">${L('今の育成', 'Current heroes')}<textarea readonly id="ftext" rows="5">${esc(rosterText(db.roster))}</textarea></label><button type="button" class="btn" data-a="copytext">${svg('text', 18)}${L('コピー', 'Copy')}</button><button type="button" class="btn danger" data-a="wiperoster">${svg('trash', 18)}${L('育成をすべて消す', 'Clear all heroes')}</button>` : ''}`);
-const rankSheet = () => open(L('ランクの見方', 'About ranks'), () => `
-  <div class="ranks">${[['-4', '〜L+', L('レジェンド+まで', 'Up to Legendary+')], ['-3', 'M', L('ミシック', 'Mythic')], ['-2', 'M+', L('ミシック+', 'Mythic+')], ['-1', 'S', L('ミラクル', 'Supreme')], ['0', 'S+', L('ミラクル+', 'Supreme+')], ['p', 'P', L('その先の P1〜P4', 'Paragon, P1 to P4')]].map(([k, t, n]) => `<b data-r="${k}">${t}</b><span>${n}</span>`).join('')}</div>
-  <p class="small muted">${L('持っていない英雄は「なし」か、そのままで大丈夫です。', 'For heroes you do not own, pick None or leave them blank.')}</p>`);
+  ${Object.keys(db.roster).length ? `<label class="field">${L('今の育成', 'Current heroes')}<textarea readonly id="ftext" rows="5">${esc(rosterText(db.roster))}</textarea></label><button type="button" class="btn" data-a="copytext">${svg('text', 18)}${L('コピー', 'Copy')}</button><button type="button" class="btn danger" data-a="wiperoster">${svg('trash', 18)}${L('育成をすべて消す', 'Clear all heroes')}</button>` : ''}`, { help: 'rtext' });
+/* 育成がまだの人への案内 */
+const firstNote = () => `<button type="button" class="first" data-a="goto" data-v="roster"><i class="medal" style="--c:#b06a24">${svg('person', 20)}</i><span><b>${L('まず育成を入れよう', 'Add your heroes first')}</b><small>${L('手持ちに合う編成が出ます', 'Then teams fit what you own')}</small></span></button>`;
 
 /* ---------- メニュー ---------- */
+let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `
-  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), '']].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
+  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div></nav>`, {}, 'side');
 const aboutSheet = () => open(L('勝率の見方', 'About the win rates'), () => L(`
   <p>シーズン8 頂上リーグ ${META_INFO.games.toLocaleString()}戦の集計（<a href="${META_INFO.url}" target="_blank" rel="noopener">AFK Stargazer</a>、${META_INFO.updated}）から出した見込みです。</p>
   <p>元の記録は、育成がとても進んだ人どうしの対戦が中心です。S+より下の差は記録がなく、仮の値で計算しています。編成を選ぶ順番の目安に使ってください。</p>
-  <p>アクセサリと並べ方の差は入っていません。専用装備は精錬だけを見ています。</p>
+  <p>アクセサリと並べ方の差は入っていません。武器は、+25より下の差が仮の値です。</p>
   <h3>このアプリ</h3>
   <p class="small">個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。ゲームの画像は使っていません。入力した内容は、この端末の外に送りません。</p>`, `
   <p>Estimates come from ${META_INFO.games.toLocaleString()} Season 8 Supreme League battles counted by <a href="${META_INFO.url}" target="_blank" rel="noopener">AFK Stargazer</a> (${META_INFO.updated}).</p>
   <p>Those battles are mostly between highly invested players. There is no record for ranks below S+, so their gaps use provisional values. Treat the numbers as a guide to which team to try first.</p>
-  <p>Accessories and placement are not counted. For EX weapons, only refinement is.</p>
+  <p>Accessories and placement are not counted. Weapon gaps below +25 are provisional.</p>
   <h3>This app</h3>
   <p class="small">An unofficial fan tool, not connected with the makers of AFK Journey. It uses no game images, and nothing you enter leaves this device.</p>`));
 
 /* ---------- 押したとき ---------- */
 const autoAct = {
-  menu: menuSheet, about: aboutSheet, ranks: rankSheet,
+  menu: menuSheet, about: aboutSheet, help: showTip, tipclose: () => $('#tip').close(), install: async () => { const p = install; install = null; close(); await p?.prompt(); },
   showmap: i => { cards[i] = !(cards[i] ?? db.auto.n === 1); render(); },
   goto: v => { tab = v; sel = null; close(); scrollTo(0, 0); },
   lang: v => { if (v === LANG) return; try { localStorage.setItem('afk-board.lang', v); } catch { return; } location.reload(); },
@@ -223,11 +226,11 @@ const autoAct = {
 };
 document.addEventListener('change', e => {
   const s = e.target, [kind, h] = (s.type === 'radio' ? s.name : '').split(/:(.*)/s);
-  if (!h || !['rank', 'para', 'gear'].includes(kind)) return;
+  if (!h || !['rank', 'para', 'gear', 'fine'].includes(kind)) return;
   const old = db.roster[h];
   if (kind === 'rank') setHero(h, s.value === 'p' ? (old?.k > 0 ? old.k : 1) : +s.value);
   else if (kind === 'para') setHero(h, +s.value);
-  else setHero(h, old.k, +s.value || Math.min(25, old.e));
+  else setHero(h, old.k, +s.value);
   if (tab !== 'auto') result = null;
   /* 画面が動かないよう、この行だけ描き直す */
   const row = s.closest('.hr'), v = s.value;
