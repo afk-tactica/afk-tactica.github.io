@@ -246,6 +246,7 @@ const autoAct = {
   counter: () => { const t = teamOf(db.draft.foe); if (!t.length) return toast(L('先に赤いマスへ相手を置いてください', 'Place enemies on the red tiles first')); Object.assign(db.auto, { mode: 'arena', n: 1, map: db.draft.map }); db.auto.foes[0] = t; db.auto.grow[0] = {}; store(); close(); show('auto'); if (owned()) autoSoon(true); else render(); },
   rostertext: rosterSheet,
   readroster: () => {
+    if (/^\s*\{/.test($('#rtext').value)) return restoreText($('#rtext').value);   // ファイルの中身をそのまま貼ったとき
     const r = readRoster($('#rtext').value), n = Object.keys(r).length;
     if (!n) return toast(L('名前とランクが見つかりませんでした', 'No names and ranks found'));
     for (const h in r) if (r[h].c === null) r[h].c = db.roster[h]?.c ?? null;

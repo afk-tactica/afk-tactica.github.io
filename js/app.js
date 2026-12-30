@@ -524,19 +524,41 @@ const backupSheet = () => open(L('バックアップ', 'Backup'), () => `
   <div class="stats">${[['mark', db.saved.length, L('編成', 'Teams')], ['person', Object.keys(db.roster).length, L('英雄', 'Heroes')], ['board', db.maps.length, L('自作のマップ', 'Custom maps')]].map(([i, n, t]) => `<div>${svg(i, 26)}<b class="num">${n}</b><small>${t}</small></div>`).join('')}</div>
   <p class="small">${L('データはこの端末の中だけにあります。機種変更の前に書き出してください。', 'Your data lives only on this device. Export it before you change phones.')}${db.backupAt ? `<br><span class="muted">${L('前回', 'Last')} ${new Date(db.backupAt).toLocaleDateString(L('ja-JP', 'en-US'))}</span>` : ''}</p>
   <div class="two"><button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length || Object.keys(faces).length ? '' : ' disabled'}>${svg('share', 18)}${L('書き出し', 'Export')}</button><button type="button" class="btn" data-a="restore">${svg('box', 18)}${L('読み込む', 'Import')}</button></div>
-  <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+  <input type="file" id="file" hidden>
   <p class="muted small">${L('読み込んでも、今ある編成は消えません。', 'Importing keeps the teams you already have.')}</p>${before() ? `<button type="button" class="btn" data-a="swapback">${svg('undo', 18)}${L('更新前の内容に戻す', 'Go back to before the update')}</button>` : ''}`, { help: 'backup' });
 async function doBackup() {
   const file = new File([JSON.stringify({ app: 'afk-board', version: 1, by: VERSION, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, kept: db.kept, faces }, null, 1)], `${'AFK-Tactica'}_${today()}.json`, { type: 'application/json' });
   if (await give(file)) { db.backupAt = Date.now(); store(); if (view) drawSheet(); toast(L('書き出しました', 'Exported')); }
 }
 async function restore(file) {
+  let text;
+  try { text = await file.text(); } catch { return toast(L('ファイルを開けませんでした。もう一度選んでください', 'Could not open the file. Please choose it again')); }
+  restoreText(text);
+}
+/* 自分で選んだファイルなので、新しさでは決めない。端末と違う育成があるときだけ、どちらを残すか聞く */
+let waiting = null;
+function restoreText(text) {
   let raw;
-  try { raw = JSON.parse(await file.text()); if (raw.app !== 'afk-board') throw 0; } catch { return toast(L('AFK Tacticaのファイルではないようです', 'This is not an AFK Tactica file')); }
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, '').trim()); if (raw.app !== 'afk-board') throw 0; } catch { return toast(L('AFK Tacticaのファイルではないようです', 'This is not an AFK Tactica file')); }
   raw = carry(raw);
-  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt, db.kept]), c = clean(raw), grown = cleanRoster(raw.roster, raw.rosterV), take = Object.keys(grown).length && (!Object.keys(db.roster).length || +raw.rosterAt > db.rosterAt);
-  const rest = leftover(raw, take ? grown : raw.roster, c.saved), held = new Set(rest.saved.map(f => f.id));
-  db.kept = { roster: take ? rest.roster : db.kept.roster, saved: [...db.kept.saved.filter(f => !held.has(f.id)), ...rest.saved] };
+  const grown = cleanRoster(raw.roster, raw.rosterV), differ = Object.keys(grown).filter(h => db.roster[h] && !sameGrow(blend(h, grown[h]), db.roster[h]));
+  if (!differ.length) return bringIn(raw, grown);
+  waiting = { raw, grown };
+  open(L('育成の読み込み', 'Import heroes'), () => `
+    <p>${L(`ファイルに${Object.keys(grown).length}体の育成があります。うち${differ.length}体は、今の入力と違います。`, `The file has ${Object.keys(grown).length} heroes. ${differ.length} of them differ from what you entered.`)}</p>
+    <div class="faces">${differ.slice(0, 12).map(h => tagged(h, blend(h, grown[h]))).join('')}</div>${differ.length > 12 ? `<p class="muted small">${L(`ほか${differ.length - 12}体`, `and ${differ.length - 12} more`)}</p>` : ''}
+    <button type="button" class="btn main" data-a="bringin" data-v="file">${L('ファイルの内容に替える', 'Use the file')}</button>
+    <button type="button" class="btn" data-a="bringin" data-v="mine">${L('今の入力を残し、ない英雄だけ足す', 'Keep mine, add the missing')}</button>
+    <p class="muted small">${L('ファイルにない英雄は、どちらでもそのまま残ります。', 'Heroes not in the file stay either way.')}</p>`);
+}
+/* ファイルで空いているアクセサリと武器は、今の入力を残す */
+const blend = (h, r) => { const o = db.roster[h]; return o ? { ...r, e: r.e ?? (r.k >= -2 ? o.e : null), c: r.c ?? (r.k === NONE ? null : o.c) } : r; };
+const sameGrow = (a, b) => ['k', 'e', 'c'].every(x => (a[x] ?? null) === (b[x] ?? null));
+function bringIn(raw, grown, mine) {
+  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt, db.kept]), c = clean(raw), got = Object.keys(grown);
+  const put = Object.fromEntries(got.filter(h => !db.roster[h] || (!mine && !sameGrow(blend(h, grown[h]), db.roster[h]))).map(h => [h, blend(h, grown[h])])), nPut = Object.keys(put).length;
+  const rest = leftover(raw, grown, c.saved), held = new Set(rest.saved.map(f => f.id));
+  db.kept = { roster: mine ? { ...rest.roster, ...db.kept.roster } : { ...db.kept.roster, ...rest.roster }, saved: [...db.kept.saved.filter(f => !held.has(f.id)), ...rest.saved] };
   let add = 0, upd = 0;
   for (const m of c.maps) { const i = db.maps.findIndex(x => x.id === m.id); if (i < 0) db.maps.push(m); }
   for (const f of c.saved) {
@@ -550,13 +572,16 @@ async function restore(file) {
   }
   tidy(db.saved);
   const pics = cleanFaces(raw.faces), nPics = Object.keys(pics).length;
-  if (take) { db.roster = grown; db.rosterAt = +raw.rosterAt || Date.now(); result = null; }
+  if (nPut) { Object.assign(db.roster, put); db.rosterAt = Date.now(); result = null; }
   if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt, db.kept] = JSON.parse(keep); return; }
   const gotPics = nPics && keepFaces({ ...faces, ...pics });
-  if (view) drawSheet(); else render();
-  if (gotPics && !add && !upd && !take) return toast(L(`${nPics}体の顔を読み込みました`, `${nPics} faces imported`));
-  if (take && !add && !upd && !gotPics) return toast(L(`${Object.keys(grown).length}体の育成を読み込みました`, `${Object.keys(grown).length} heroes imported`));
-  toast((add || upd ? L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`) : L('新しい編成はありませんでした', 'No new teams')) + (take ? L('。育成も読み込みました', '. Heroes imported') : '') + (gotPics ? L('。顔も読み込みました', '. Faces imported') : ''));
+  render(); if (view) drawSheet();
+  const done = [
+    nPut && (mine ? L(`${nPut}体の育成を足しました`, `${nPut} heroes added`) : L(`${got.length}体の育成を読み込みました`, `${got.length} heroes imported`)),
+    (add || upd) && L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`),
+    gotPics && L(`${nPics}体の顔を読み込みました`, `${nPics} faces imported`),
+  ].filter(Boolean);
+  toast(done.length ? done.join(L('。', '. ')) : got.length || c.saved.length || nPics ? L('ファイルの内容は、もう全部入っています', 'Everything in the file is already here') : L('ファイルに育成も編成も入っていませんでした', 'The file has no heroes or teams'));
 }
 
 /* ---------- 押したとき ---------- */
@@ -593,7 +618,7 @@ const act = {
   more: moreSheet, textsheet: textSheet, dotext: doText,
   fresh: () => { sel = null; change(d => Object.assign(d, newDraft(d.map))); close(); toast(L('新しい編成です', 'New team'), true); },
   clear: v => { sel = null; change(d => { d.foe = {}; d.foeArt = ''; if (v === 'all') { d.ally = {}; d.art = ''; } }); close(); toast(L('クリアしました', 'Cleared'), true); },
-  backup: backupSheet, dobackup: doBackup, restore: () => $('#file').click(), swapback: swapBefore, reload: () => location.reload(),
+  backup: backupSheet, dobackup: doBackup, restore: () => $('#file').click(), bringin: v => { const w = waiting; waiting = null; if (!w) return; backupSheet(); bringIn(w.raw, w.grown, v === 'mine'); }, swapback: swapBefore, reload: () => location.reload(),
   newmap: () => editMap({ id: 'my-' + uid(), name: '', ally: [], foe: [] }),
   editmap: () => editMap(mapOf(db.draft.map)),
   brush: v => { keepMapForm(); view.brush = v; drawKeep(); },
@@ -622,7 +647,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-t]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapTile(t.dataset.t); } });
 document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = view.foe ? foeHits(view) : pickHits(view); } });
-document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) { restore(e.target.files[0]); e.target.value = ''; } });
+document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) restore(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
 $('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
 load(); loadFaces();
