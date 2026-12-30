@@ -1,5 +1,5 @@
 /* 電波がないときも開けるように、ページを控えておく。つながるときは必ず新しいほうを使う。 */
-const CACHE = 'afk-board-31';
+const CACHE = 'afk-board-32';
 const FILES = ['./', 'css/style.css', 'js/lang.js', 'js/data.js', 'js/ids.js', 'js/meta.js', 'js/brain.js', 'js/charms.js', 'js/card.js', 'art/title.webp', 'fonts/seed-400.woff2', 'fonts/seed-700.woff2', 'fonts/seed-800.woff2', 'js/auto.js', 'js/help.js', 'js/shot.js', 'js/faces.js', 'js/sets.js', 'js/share.js', 'js/keep.js', 'js/app.js', 'js/tour.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('afk-board-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

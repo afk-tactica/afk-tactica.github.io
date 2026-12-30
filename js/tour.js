@@ -111,6 +111,8 @@ document.addEventListener('click', e => {
   if (a === 'gobuild' || a === 'runauto' && owned()) { if (db.tour === 'add') setTour('done'); else if (db.tour === 'five') setTour('team'); }
   tourSoon();
 });
+/* 暗い所を押した人は、別の英雄から入れたい人。一覧を触れるようにする */
+tourBox.firstChild.addEventListener('click', () => { if (tab === 'roster') setTour('five'); });
 document.addEventListener('change', e => { if ((db.tour === 'heroes' || db.tour === 'rank') && tab === 'roster' && e.target.name?.startsWith('rank:')) setTour('five'); });
 new MutationObserver(() => { if (db.tour !== 'done') tourSoon(); }).observe(app, { childList: true, subtree: true });
 for (const t of ['scroll', 'resize']) addEventListener(t, () => { if (!tourBox.hidden) tourSoon(); }, { passive: true });
