@@ -36,6 +36,7 @@ const SVGS = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   check: '<path d="m4.5 12.5 5 5 10-11"/>',
   undo: '<path d="M8 4 4 8l4 4"/><path d="M4 8h10a6 6 0 0 1 0 12H8"/>',
+  back: '<path d="M15 4.5 7.5 12l7.5 7.5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const svg = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGS[n]}</svg>`;

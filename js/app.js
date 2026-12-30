@@ -251,8 +251,18 @@ function change(fn) {
   fn(db.draft);
   store(); render();
 }
+/* 画面を替える。盤面はタブを持たず、開いた画面に戻る。スマホの「戻る」でも戻れるように、盤面だけ履歴に足す */
+let from = 'auto', fromY = 0;
+history.scrollRestoration = 'manual'; history.replaceState(null, '');
+function show(v, y = 0) {
+  const was = tab;
+  if (v === 'board' && was !== 'board') { from = was; fromY = scrollY; history.pushState({ board: 1 }, ''); }
+  tab = v; sel = null; render(); scrollTo(0, y);
+  if (was === 'board' && v !== 'board' && history.state?.board) history.back();
+}
+addEventListener('popstate', () => { if (tab === 'board' && !history.state?.board) { close(); show(from, fromY); } });
 function render() {
-  document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === (tab === 'board' ? from : tab) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   app.innerHTML = { board: boardPage, auto: autoPage, roster: rosterPage, list: listPage }[tab]();
 }
 
@@ -271,7 +281,7 @@ function boardPage() {
       <button type="button" class="btn" data-a="art" data-v="ally">${d.art || L('アーティファクト', 'Artifact')}</button></div>`;
   }
   const saved = s && !dirty, b = (a, i, t, x = '') => `<button type="button" class="btn${a === 'save' ? ' main' : ''}" data-a="${a}"${x}>${svg(i)}<span>${t}</span></button>`;
-  return `<header class="top slim"><div class="row"><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('盤面を選ぶ', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
+  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('盤面を選ぶ', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
     <button type="button" class="btn icon" data-a="undo" aria-label="${L('1つ戻す', 'Undo')}"${undo.length ? '' : ' disabled'}>${UNDO}</button>${menuBtn()}</div></header>
     ${boardSVG(d, { tap: true, sel })}
     <div class="strip">${strip}</div>
@@ -284,7 +294,7 @@ function listPage() {
   return `${headBar(L('保存', 'Saved'), 'list')}<div class="stack">${homeNote()}
     ${items.length ? `<ul class="cards">${items.map(f => { const c = record(f); return `<li><button type="button" class="card" data-a="open" data-v="${f.id}">${boardSVG(f, { mini: true })}
       <div><h2>${esc(titleOf(f))}</h2><span class="medals">${[...new Set(slots(mapOf(f.map), 'ally').map(t => f.ally[t]).filter(id => id && !isSpirit(id)).map(id => PAIRS[id] || id))].slice(0, 6).map(id => PIECE[id] || id === 'Twins' ? medal(id) : hexa([...piece(id).name].slice(0, 2).join(''), piece(id).color)).join('')}</span>${c.w + c.l ? wl(c.w, c.l, L('勝敗', 'Record')) : ''}</div></button></li>`; }).join('')}</ul>`
-      : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('まだありません', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="tab" data-v="auto">${L('編成を組む', 'Build teams')}</button></div>`}${owned() ? '' : firstNote()}</div>`;
+      : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('まだありません', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="tab" data-v="auto">${L('編成を組む', 'Build teams')}</button></div>`}<button type="button" class="btn" data-a="tab" data-v="board">${svg('plus', 18)}${L('自分で並べる', 'Place by hand')}</button>${owned() ? '' : firstNote()}</div>`;
 }
 
 /* ---------- 下から出る画面 ---------- */
@@ -529,7 +539,7 @@ function tapTile(v) {
 }
 const act = {
   ...autoAct,
-  tab: v => { tab = v; sel = null; render(); scrollTo(0, 0); },
+  tab: v => show(v), back: () => show(from, fromY),
   close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other') db.auto.maps[mapSlot] = v; else db.auto.map = v; result = null; store(); close(); }, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
   undo: () => { const s = undo.pop(); if (!s) return; db.draft = JSON.parse(s); if (db.draft.id && !savedOf(db.draft)) db.draft.id = null; sel = null; store(); $('#toast').classList.remove('on'); render(); },
@@ -541,7 +551,7 @@ const act = {
   dosave: v => doSave(v === 'new'),
   battle: () => { const s = savedOf(db.draft); if (s && same(s, db.draft)) openForm(s.id, true); else { saveSheet('battle'); toast(L('先に編成を保存します', 'Save the team first')); } },
   open: v => openForm(v),
-  edit: () => { const f = formOf(view.id); sel = null; change(d => Object.assign(d, core(f))); tab = 'board'; close(); scrollTo(0, 0); toast(L('盤面に開きました', 'Opened on the board'), true); },
+  edit: () => { const f = formOf(view.id); sel = null; change(d => Object.assign(d, core(f))); show('board'); close(); toast(L('盤面に開きました', 'Opened on the board'), true); },
   adding: () => { view.adding = true; drawKeep(); $('#bt').scrollIntoView({ block: 'start' }); sheet.scrollTop -= 60; },
   noadd: () => { Object.assign(view, { adding: false, res: '', who: '', memo: '', date: '' }); drawKeep(); },
   res: v => { keepBattle(); view.res = v; drawKeep(); },
@@ -591,7 +601,7 @@ document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) { restore(e.target.files[0]); e.target.value = ''; } });
 
 if (LANG === 'en') document.title = 'Team Board';
-$('#tabs').innerHTML = [['auto', 'hex', L('組む', 'Build')], ['board', 'board', L('盤面', 'Board')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
+$('#tabs').innerHTML = [['auto', 'hex', L('組む', 'Build')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
 load();
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

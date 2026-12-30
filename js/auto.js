@@ -61,7 +61,7 @@ function autoPage() {
     <ol>${[['person', L('育成', 'Heroes')], ['chart', L('組む', 'Build')], ['board', L('並べる', 'Place')]].map(([i, t]) => `<li><i class="medal big">${svg(i, 30)}</i><b>${t}</b></li>`).join('')}</ol>
     <button type="button" class="btn main go" data-a="tab" data-v="roster">${L('まず育成を入れる', 'Add your heroes first')}</button>
     <p class="small mid">${L('手持ちに合う編成が出ます。5体から組めます。', 'Teams will fit what you own. Five heroes are enough to start.')}</p>
-    <button type="button" class="btn text" data-a="tab" data-v="board">${L('盤面だけ使う', 'Just use the board')}</button>
+    <button type="button" class="btn text" data-a="tab" data-v="board">${svg('board', 18)}${L('自分で並べる', 'Place by hand')}</button>
     <p class="muted small mid">${L('非公式のファンツール', 'Unofficial fan tool')}</p></div>`;
   const fight = i => {
     const t = a.foes[i], m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
@@ -170,7 +170,7 @@ const firstNote = () => `<button type="button" class="first" data-a="goto" data-
 let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `
-  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
+  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('自分で並べる', 'Place by hand'), ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div></nav>`, {}, 'side');
 const aboutSheet = () => open(L('勝率の見方', 'About the win rates'), () => L(`
   <p>シーズン8 頂上リーグ ${META_INFO.games.toLocaleString()}戦の集計（<a href="${META_INFO.url}" target="_blank" rel="noopener">AFK Stargazer</a>、${META_INFO.updated}）から出した見込みです。</p>
@@ -188,7 +188,7 @@ const aboutSheet = () => open(L('勝率の見方', 'About the win rates'), () =>
 const autoAct = {
   menu: menuSheet, about: aboutSheet, help: showTip, tipclose: () => $('#tip').close(), install: async () => { const p = install; install = null; close(); await p?.prompt(); },
   showmap: i => { cards[i] = !(cards[i] ?? db.auto.n === 1); render(); },
-  goto: v => { tab = v; sel = null; close(); scrollTo(0, 0); },
+  goto: v => { show(v); close(); },
   lang: v => { if (v === LANG) return; try { localStorage.setItem('afk-board.lang', v); } catch { return; } location.reload(); },
   acount: v => { if (v < 1 || v > 5) return; db.auto.count = db.auto.n = +v; result = null; store(); render(); },
   preset: k => { const m = PRESETS[k][1], a = db.auto; a.count = a.n = m.length; a.maps = [...m, ...a.maps.slice(m.length)]; result = null; store(); render(); },
@@ -196,7 +196,7 @@ const autoAct = {
   mode: v => { const a = db.auto; a.mode = v; a.n = MODES[v][1] || a.count; result = null; store(); render(); },
   lv: v => { db.auto.lv = +v; store(); if (result && !result.busy) autoSoon(); else render(); },
   runauto: () => autoSoon(true),
-  gobuild: () => { tab = 'auto'; scrollTo(0, 0); autoSoon(true); },
+  gobuild: () => { show('auto'); autoSoon(true); },
   plan: v => { result.show = +v; render(); },
   off: h => { db.auto.off.push(h); store(); autoSoon(); toast(L(`${heroName(h)}を外して組み直します`, `Rebuilding without ${heroName(h)}`)); },
   unoff: h => { db.auto.off = db.auto.off.filter(x => x !== h); store(); if (result) autoSoon(); else render(); },
@@ -207,14 +207,14 @@ const autoAct = {
     if (i >= 0) t.splice(i, 1); else if (t.length >= 5) return toast(L('相手は5体までです', 'Five heroes at most')); else t.push(h);
     result = null; store(); drawKeep();
   },
-  toboard: i => { const t = result.plans[result.show].teams[+i], f = formFrom(t, +i); sel = null; change(d => Object.assign(d, f)); tab = 'board'; render(); scrollTo(0, 0); toast(L('並べ方は目安です。ゲームで確かめてください', 'Placement is a guide. Please check it in the game'), true); },
+  toboard: i => { const t = result.plans[result.show].teams[+i], f = formFrom(t, +i); sel = null; change(d => Object.assign(d, f)); show('board'); toast(L('並べ方は目安です。ゲームで確かめてください', 'Placement is a guide. Please check it in the game'), true); },
   keepall: () => {
     const before = db.saved.length, day = md(today()), now = Date.now();
     result.plans[result.show].teams.forEach((t, i) => { const f = formFrom(t, i); db.saved.push({ ...core(f), id: uid(), name: `${day} ${f.name}`, battles: [], updatedAt: now - i }); });
     if (!store()) { db.saved.length = before; return; }
-    tab = 'list'; render(); scrollTo(0, 0); toast(L('保存しました', 'Saved'));
+    show('list'); toast(L('保存しました', 'Saved'));
   },
-  counter: () => { const t = teamOf(db.draft.foe); if (!t.length) return toast(L('先に赤いマスへ相手を置いてください', 'Place enemies on the red tiles first')); Object.assign(db.auto, { mode: 'arena', n: 1, map: db.draft.map }); db.auto.foes[0] = t; store(); close(); tab = 'auto'; scrollTo(0, 0); if (owned()) autoSoon(true); else render(); },
+  counter: () => { const t = teamOf(db.draft.foe); if (!t.length) return toast(L('先に赤いマスへ相手を置いてください', 'Place enemies on the red tiles first')); Object.assign(db.auto, { mode: 'arena', n: 1, map: db.draft.map }); db.auto.foes[0] = t; store(); close(); show('auto'); if (owned()) autoSoon(true); else render(); },
   rostertext: rosterSheet,
   readroster: () => {
     const r = readRoster($('#rtext').value), n = Object.keys(r).length;

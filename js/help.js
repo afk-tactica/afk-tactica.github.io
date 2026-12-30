@@ -60,6 +60,7 @@ const HELP = {
     ['<b class="gl">●</b>', L('名前の横の丸', 'Dot by the name'), L('保存した後に変えたところがある印です。', 'You have changes that are not saved.')]]],
   list: [L('保存した編成', 'Saved teams'), () => [
     [glyph('tap'), L('タップ', 'Tap'), L('盤面、メモ、対戦の記録を見られます。勝ち負けもそこで記録します。', 'Opens the board, the note and the battle record. You add wins and losses there.')],
+    [glyph('plus'), L('自分で並べる', 'Place by hand'), L('空の盤面から、自分で英雄を置けます。ゲームで使っている並びを残すときに使います。', 'Put heroes on the board yourself, for example to keep a layout you use in the game.')],
     [wl(7, 3, ''), L('帯', 'Bar'), L('自分で記録した勝ちと負けの数です。', 'The wins and losses you recorded.')]]],
   foe: [L('相手の英雄', 'Enemy heroes'), () => [
     [glyph('tap'), L('選ぶ', 'Choose'), L('タップで入れて、もう一度タップで外します。5体までです。', 'Tap to add, tap again to remove. Up to five.')],
@@ -79,7 +80,7 @@ const HELP = {
     [glyph('mark'), L('上書きと、別の編成', 'Overwrite or new'), L('上書きしても、これまでの勝敗は残ります。', 'Overwriting keeps the battles you recorded.')]]],
   share: [L('書き出し', 'Export'), () => [
     [glyph('share'), L('画像', 'Image'), L('配置図を1枚の画像にして、送るか保存します。', 'Makes one picture of the placement to send or save.')],
-    [glyph('text'), L('文字', 'Text'), L('コピーした文字は、盤面の「その他」の「文字から並べる」で戻せます。', 'Paste the copied text into More, then Place from text, to get the board back.')]]],
+    [glyph('text'), L('文字', 'Text'), L('コピーした文字は、「自分で並べる」を開いて、「その他」の「文字から並べる」に貼ると戻せます。', 'Open Place by hand, then More, then Place from text, and paste the copied text there.')]]],
   text: [L('文字から並べる', 'Place from text'), () => [
     [glyph('text'), L('番号と名前', 'Number and name'), L('1行に1つずつ、マスの番号と英雄の名前を書きます。盤面の名前がなければ、今の盤面に置きます。', 'One per line, tile number then hero name. Without a map name, the current map is used.')]]],
   rtext: [L('文字で入れる', 'Enter as text'), () => [
