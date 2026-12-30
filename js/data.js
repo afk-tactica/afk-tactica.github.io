@@ -2,7 +2,7 @@
 'use strict';
 
 /* アプリの版。直して公開するたびに1つ増やし、sw.js の番号と同じにする（tools/check.js が確かめる） */
-const VERSION = 29;
+const VERSION = 30;
 /* 目印（id）を変えたときの対応表。{ 前の目印: 今の目印 }。端末に残っている古い目印を、開いたときに直す。
    例 hero: { Tumble: 'Tamble' } 。一度公開した目印は、消すときも変えるときも必ずここに書く */
 const RENAMED = { hero: {}, map: {}, art: {}, mode: {} };

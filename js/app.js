@@ -46,7 +46,7 @@ function load() {
       const roster = cleanRoster(raw.roster, raw.rosterV);
       db.kept = leftover(raw, roster, c.saved);
       tidy(c.saved);
-      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster, rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks), tour: ['done', 'home', 'heroes', 'rank', 'five', 'team', 'foe'].includes(raw.tour) ? raw.tour : '' });
+      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster, rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks), tour: ['done', 'home', 'heroes', 'rank', 'five', 'team', 'foe', 'add'].includes(raw.tour) ? raw.tour : '' });
       const d = raw.draft && cleanForm(raw.draft, db.maps);
       if (d) db.draft = Object.assign(core(d), { id: db.saved.some(f => f.id === raw.draft.id) ? raw.draft.id : null });
     }

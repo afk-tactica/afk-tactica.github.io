@@ -55,6 +55,12 @@ function runAuto() {
   }
   result = { ...r, show: 0, need2: missing({ ...who, plans: r.plans }) };
 }
+/* 案内で見せる見本の結果。端末には残さず、本人の育成にも入れない。よく使う英雄をS+でそろえた手持ちで組む */
+function showSample() {
+  const roster = Object.fromEntries(KEYHEROES.map(h => [h, { k: 0, e: 15, c: null }])), r = build({ roster, foes: [[]] }), t = r.plans[0].teams[0];
+  t.map = autoMaps()[0]; t.at = place(t.map, t.x.team).at;
+  result = { ...r, plans: [r.plans[0]], show: 0, need2: [], sample: roster };
+}
 const autoSoon = jump => {
   result = { busy: true }; cards = {}; render();
   setTimeout(() => { try { runAuto(); } catch { result = { fail: true }; } render(); if (jump) $('#result')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);   // 先に「計算中」を描いてから計算する
@@ -79,13 +85,14 @@ function autoPage() {
     <div class="cap"><b>${a.mode === 'peak' ? L('マップと相手の予想', 'Map and expected enemy') : L('マップと対戦相手', 'Map and enemy')}</b>${info(a.mode === 'peak' ? 'peak' : 'fight')}${two ? '' : filled() > 1 ? `<button type="button" class="wipe all" data-a="foewipe" data-v="all">${svg('trash', 15)}${L('すべてリセット', 'Reset all')}</button>` : ''}</div>${two && any ? `<div class="row clears">${['A', 'B'].filter(k => filled(k)).map(k => `<button type="button" class="wipe" data-a="foewipe" data-v="${k}">${svg('trash', 15)}${L(`相手${k}をリセット`, `Reset enemy ${k}`)}</button>`).join('')}</div>` : ''}
     <div class="fights">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
     ${any ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
-    <button type="button" class="btn main go" data-a="runauto"${result?.busy ? ' disabled aria-busy="true"' : ''}>${result?.busy ? `<i class="spin" aria-hidden="true"></i>${L('計算中', 'Calculating')}` : result ? L('再編成', 'Rebuild') : L('自動編成', 'Build teams')}</button>
+    <button type="button" class="btn main go" data-a="runauto"${result?.busy ? ' disabled aria-busy="true"' : ''}>${result?.busy ? `<i class="spin" aria-hidden="true"></i>${L('計算中', 'Calculating')}` : result && !result.sample ? L('再編成', 'Rebuild') : L('自動編成', 'Build teams')}</button>
     ${a.off.length ? `<div class="offs">${a.off.map(h => `<button type="button" class="chip" data-a="unoff" data-v="${esc(h)}" aria-label="${esc(heroName(h))} ${L('を戻す', 'bring back')}"><s>${esc(heroName(h))}</s> ${svg('undo', 15)}</button>`).join('')}</div>` : ''}
     <div id="result" class="stack in">${result ? resultPart() : ''}</div></div>`;
 }
 function resultPart() {
   if (result.busy) return `<p class="busy" role="status">${a5() ? L('良い組み合わせを探しています。数秒かかることがあります', 'Looking for the best mix. It can take a few seconds') : L('編成中', 'Building')}</p>`;
   if (result.fail) return `<p class="busy">${L('計算が止まりました。もう一度押してください。', 'Something stopped. Please try again.')}</p>`;
+  if (result.sample) return `<div class="sample" inert><b class="demo">${L('見本', 'Sample')}</b>${teamCard(result.plans[0].teams[0], 0)}</div>`;
   const a = db.auto, p = result.plans[result.show], got = p ? p.teams.length : 0;
   const more = (result.need2.length ? result.need2.map(m => [m.h, m.with.slice(0, 2)]) : got < a.n ? KEYHEROES.filter(h => !db.roster[h]).map(h => [h, []]) : []).slice(0, 4);
   const ask = more.length ? `<section class="ask"><h2 class="cap">${L('おすすめ英雄', 'Do you own these too?')}${info('ask')}</h2>${more.map(([h, w]) => heroRow(h, w)).join('')}</section>` : '';
@@ -104,13 +111,13 @@ const GAP = .2;   // 2人との勝率の差がこれ以上なら「A向き」「
 let cards = {};   // マップを開いている編成
 function teamCard(t, i) {
   const g = GROUP[t.x.g], n = t.x.w + t.x.l, a = db.auto, m = mapOf(t.map), f = { ...newDraft(t.map), ally: t.at, art: t.art.n };
-  const cut = Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4), on = cards[i] ?? a.n === 1;
-  return `<section class="team"><div class="head"><button type="button" class="thumb" data-a="showmap" data-v="${i}" aria-expanded="${on}" aria-label="${esc(`${nth(i)} ${L('配置', 'Placement')}`)}">${boardSVG(f, { mini: true })}${a.n > 1 ? `<b class="no num">${i + 1}</b>` : ''}</button>
+  const cut = Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4), demo = result.sample, on = !demo && (cards[i] ?? a.n === 1);
+  return `<section class="team"><div class="head"><button type="button" class="thumb" data-a="showmap" data-v="${i}" aria-expanded="${on}" aria-label="${esc(`${nth(i)} ${L('配置', 'Placement')}`)}">${boardSVG(f, { mini: true })}${a.n > 1 && !demo ? `<b class="no num">${i + 1}</b>` : ''}</button>
       <div class="grow"><p class="art cap">${t.art.n}${info('team')}</p>${n ? `${wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five'))}<small class="rec">${L('この5人の記録', 'these five')}</small>` : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${[[result.kinds[i], t.v, 'A'], [t.b && result.kinds2[i], t.b?.v, 'B']].map(([k, v, s]) => k && v ? `<div class="row small">${t.b ? mark(s) : svg('sword', 16)}<span class="grow">${wl(v[0], v[1], t.b ? L(`相手${s}との記録`, `Record against enemy ${s}`) : L('この相手との記録', 'Record against this enemy'))}</span></div>` : '').join('')}</div>
       ${t.b ? `<div class="abs">${[['A', t.p], ['B', t.b.p]].map(([s, p]) => `<span class="${tone(p)}">${mark(s)}<b class="num">${pc(p)}</b></span>`).join('')}${Math.abs(t.p - t.b.p) >= GAP ? `<small>${t.p > t.b.p ? L('A向き', 'Best vs A') : L('B向き', 'Best vs B')}</small>` : ''}</div>` : ring(t.p, L('勝率の見込み', 'Estimated win rate'))}</div>
-    <div class="five">${t.x.team.map(h => face(h, 'off', L('外して再編成', 'remove and rebuild'), db.roster[h])).join('')}</div>
+    <div class="five">${t.x.team.map(h => face(h, 'off', L('外して再編成', 'remove and rebuild'), (demo || db.roster)[h])).join('')}</div>
     ${on ? `<div class="cap"><b>${L('配置', 'Placement')}</b>${info('place')}</div>${boardSVG(f, { top: cut, noArt: true })}` : ''}
-    <div class="three"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 20)}${on ? L('閉じる', 'Hide') : L('配置', 'Placement')}</button><button type="button" class="btn" data-a="charm" data-v="${i}">${svg('gem', 20)}${L('アクセサリ', 'Accessories')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 20)}${L('編集・保存', 'Edit, save')}</button></div></section>`;
+    ${demo ? '' : `<div class="three"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 20)}${on ? L('閉じる', 'Hide') : L('配置', 'Placement')}</button><button type="button" class="btn" data-a="charm" data-v="${i}">${svg('gem', 20)}${L('アクセサリ', 'Accessories')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 20)}${L('編集・保存', 'Edit, save')}</button></div>`}</section>`;
 }
 const formFrom = (t, i) => {
   const a = db.auto, foe = a.foes[i] || [], foe2 = t.b ? a.foes[i + SECOND] : [], vs = (k, f) => f.length ? `\n${L('相手', 'vs')}${k && L('', ' ') + k} ${f.map(heroName).join(L('、', ', '))}` : '', set = a.n > 1 ? ((result.sets ||= {})[result.show] ||= uid()) : '';

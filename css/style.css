@@ -384,11 +384,13 @@ body { background: repeating-linear-gradient(135deg, rgb(255 255 255 / .5) 0 3px
 .bubble { position: absolute; width: min(318px, calc(100vw - 20px)); padding: 14px 14px 10px 16px; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgb(6 16 40 / .4); pointer-events: auto; }
 .bubble::before { content: ""; position: absolute; left: calc(var(--at, 50%) - 9px); width: 18px; height: 18px; border-radius: 4px 0 0 0; background: #fff; transform: rotate(45deg); } .bubble[data-arrow=up]::before { top: -8px; } .bubble[data-arrow=down]::before { bottom: -8px; } .bubble[data-arrow=""]::before { display: none; }
 .bubble .say { display: flex; align-items: center; gap: 12px; } .bubble .gl { flex: none; width: auto; color: var(--green); } .bubble b { display: block; font-size: 18px; line-height: 1.4; } .bubble p { font-size: 14px; line-height: 1.5; color: var(--muted); }
-.bubble .foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; min-height: 44px; } .bubble .btn { justify-self: end; min-height: 42px; padding: 6px 16px; font-size: 15px; white-space: nowrap; }
-.bubble .skip { justify-self: start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; background: none; color: var(--muted); font-size: 14px; }
-.steps { display: flex; gap: 6px; } .steps i { width: 7px; height: 7px; border-radius: 50%; background: #d5dae4; } .steps i.on { width: 18px; border-radius: 4px; background: var(--leaf); }
-/* 画面を触りながら進む段階は、1行の小さな吹き出しにする */
-#tour.open .bubble { display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; } #tour.open .say { flex: 1; } #tour.open .foot { display: block; margin: 0; } #tour.open .steps, #tour.open .foot > span { display: none; } #tour.open .skip { margin: 0; } #tour.open .bubble b { font-size: 16px; }
+.bubble .say > div { flex: 1; min-width: 0; } .nth { align-self: flex-start; flex: none; padding: 3px 9px; border-radius: 99px; background: #e8f5ee; color: #0d6a48; font-size: 13px; font-weight: 700; }
+.bubble .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; min-height: 44px; } .bubble .btn { min-height: 44px; padding: 6px 18px; font-size: 15px; white-space: nowrap; }
+.bubble .skip { min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; background: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+/* 登録しながら進む段階は、下の列をふさがない小さめの吹き出しにする。one は案内の後の登録 */
+#tour.open .bubble { padding: 10px 12px 6px 16px; } #tour.open .bubble b { font-size: 16px; } #tour.open .foot { margin-top: 2px; } #tour.open .btn { min-height: 40px; }
+#tour.one .bubble { display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; } #tour.one .say { flex: 1; } #tour.one .foot { margin: 0; } #tour.one .skip { margin: 0; font-size: 14px; }
+.sample { position: relative; padding-top: 13px; } .sample .demo { position: absolute; z-index: 1; left: 50%; top: 0; transform: translateX(-50%); padding: 2px 16px; border-radius: 99px; background: var(--gilt); color: #4a2a00; font-size: 13px; line-height: 1.5; }
 .bubble .pics { display: flex; align-items: center; gap: 5px; margin-top: 4px; } .bubble .pics span:last-child { margin-left: 3px; }
 /* ゲームのコードと、リンクで送る、受け取る */
 .code { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; border: 1px solid #cfe3d8; border-radius: 12px; background: #eef8f2; color: var(--ink); text-align: left; } .code small { color: var(--muted); font-size: 12px; } .code b { margin-left: auto; font-size: 17px; letter-spacing: .08em; } .code svg { flex: none; color: var(--leaf); }

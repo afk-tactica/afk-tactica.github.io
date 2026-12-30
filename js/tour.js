@@ -1,7 +1,9 @@
-/* 初めての人への案内。普段の画面の上に吹き出しを出し、育成の登録から順に教える。
-   進み具合は db.tour に残す。'done' なら出さない。育成か編成が端末に入っている人には、はじめから出さない。 */
+/* 初めての人への案内。普段の画面の上に吹き出しを出し、4つの場所を順に見せる。
+   何も入れなくても「次へ進む」だけで最後まで見られる。途中で登録し始めた人には、その内容で続ける。
+   進み具合は db.tour に残す。'done' なら出さない。'add' は案内の後の登録で、あと何体で編成できるかだけを出す。
+   育成か編成が端末に入っている人には、はじめから出さない。 */
 'use strict';
-const STEPS = ['heroes', 'rank', 'five', 'team', 'foe'];
+const STEPS = ['heroes', 'rank', 'team', 'foe'];
 const tourBox = document.createElement('div');
 tourBox.id = 'tour'; tourBox.hidden = true;
 tourBox.innerHTML = '<div class="shade"></div><i class="ringed"></i><section class="bubble" role="status"></section>';
@@ -19,38 +21,50 @@ function lack() {
   return lackMemo[1];
 }
 /* 今の段階で、どこを指して何と言うか。画面を自分で移った人にも合わせる */
+const NEXT = L('次へ進む', 'Next');
 function tourNow() {
   const s = db.tour, page = tab;
   if (s === 'done' || page === 'board' || page === 'list' || page === 'shared') return null;
-  if (s === 'home') return { id: s, t: L('先にホーム画面へ追加', 'Add to home screen first'), x: L('ブラウザのメニューから追加し、そのアイコンで開いてください。ブラウザで入れた内容は引き継がれません。', 'Add it from the browser menu, then open it from the new icon. Data entered in the browser does not carry over.'), icon: 'info', go: L('このまま使う', 'Continue here'), shade: true };
-  if (page === 'auto' && s === 'team') {
-    if (result?.busy) return null;
-    const team = $('#result .team .head');
-    if (team) return { id: s, at: team, t: L('勝率の高い5人です', 'Your best five'), x: L('下に並べ方も出ます', 'Placement is shown below'), go: L('次へ', 'Next'), shade: true };
-    const ask = $('#result .ask .hr') || $('#result .notice');
-    if (ask && lack()?.length !== 0) return { id: 'more', at: ask, t: L('もう少し英雄を足そう', 'Add a few more heroes'), x: L('持っていればランクを選ぶ', 'Pick a rank if you own them'), up: true };
-    return { id: 'run', at: $('[data-a=runauto]'), t: L('タップして編成', 'Tap to build'), x: '', shade: true };
+  if (s === 'home') return { id: s, t: L('先にホーム画面へ追加', 'Add to home screen first'), x: L('ブラウザのメニューから追加し、そのアイコンで開いてください。ブラウザで入れた内容は引き継がれません。', 'Add it from the browser menu, then open it from the new icon. Data entered in the browser does not carry over.'), icon: 'info', go: NEXT, shade: true };
+  if (page === 'auto') {
+    if (s === 'add') return null;
+    if (s === 'foe') return { id: s, at: $('.fight .vs'), t: L('相手も入れられます', 'Add the enemy too'), x: L('その相手に強い編成に変わります', 'Teams change to beat them'), go: owned() ? L('完了', 'Done') : L('英雄を登録する', 'Add my heroes'), end: true, shade: true };
+    if (s === 'team') {
+      if (result?.busy) return null;
+      const team = $('#result .sample') || $('#result .team');
+      if (team) return result.sample ? { id: s, key: 'sample', at: team, t: L('勝率の高い編成が出ます', 'See your best teams'), x: L('登録すると、自分の英雄で組みます', 'Built from your own heroes'), go: NEXT, shade: true }
+        : { id: s, at: team.querySelector('.head'), t: L('勝率の高い5人です', 'Your best five'), x: L('下に並べ方も出ます', 'Placement is shown below'), go: NEXT, shade: true };
+      const ask = $('#result .ask .hr') || $('#result .notice');
+      return ask ? { id: s, key: 'more', at: ask, t: L('もう少し英雄を足そう', 'Add a few more heroes'), x: L('持っていればランクを選ぶ', 'Pick a rank if you own them'), go: NEXT, up: true } : null;
+    }
+    return { id: 'heroes', at: $('.top [data-v=roster]'), t: L('持っている英雄を登録', 'Add your heroes'), x: L('手持ちに合う編成が出ます', 'Teams will fit them'), go: NEXT, shade: true };
   }
-  if (page === 'auto' && s === 'foe') return { id: s, at: $('.fight .vs'), t: L('相手も入れられます', 'Add the enemy too'), x: L('その相手に強い編成に変わります', 'Teams change to beat them'), go: L('完了', 'Done'), shade: true };
-  if (page === 'auto') return s === 'five' && lack()?.length === 0 ? { id: 'run', at: $('[data-a=runauto]'), t: L('タップして編成', 'Tap to build'), x: '', shade: true }
-    : { id: 'heroes', at: $('.top [data-v=roster]'), t: L('育成の登録から始めよう', 'Start with your heroes'), x: L('手持ちに合わせて編成します', 'Teams will fit what you own'), go: L('登録する', 'Add'), shade: true };
-  if (s === 'heroes' || s === 'rank') return { id: 'rank', at: $('.hrs .hr'), t: L('ランクを選ぶ', 'Pick a rank'), x: L('持っていなければ「なし」', 'Choose None if you do not own it'), go: Object.keys(db.roster).length ? L('次へ', 'Next') : '', shade: true };
-  const m = lack();
-  if (m && !m.length) return { id: 'five', at: $('.dock [data-a=gobuild]'), t: L('編成できます', 'Ready to build'), x: L('足すほど、良い編成が出ます', 'More heroes, better teams'), key: 'ok' };
-  return { id: 'five', at: $('.dock'), t: m ? L(`あと${m.length}体で編成できます`, `${m.length} more to build a team`) : L('持っている英雄を選ぼう', 'Choose heroes you own'), x: m && m.length < 3 ? `${m.map(h => medal(h)).join('')}<span>${L('がいれば', 'if you own them')}</span>` : L('持っている英雄を、上から順に', 'Go down the list'), pics: m && m.length < 3, key: m?.join() };
+  if (s === 'heroes' || s === 'rank') return { id: 'rank', at: $('.hrs .hr'), t: L('ランクを選ぶだけ', 'Just pick a rank'), x: L('今は入れなくても進めます', 'You can do this later'), go: NEXT, shade: true };
+  const m = lack(), add = s === 'add' && L('閉じる', 'Close'), go = add ? '' : NEXT;
+  if (m && !m.length) return { id: 'rank', at: $('.dock [data-a=gobuild]'), t: L('編成できます', 'Ready to build'), x: L('足すほど、良い編成が出ます', 'More heroes, better teams'), key: 'ok', go, add };
+  return { id: 'rank', at: $('.dock'), t: m ? L(`あと${m.length}体で編成できます`, `${m.length} more to build a team`) : L('持っている英雄を選ぼう', 'Choose heroes you own'), x: m && m.length < 3 ? `${m.map(h => medal(h)).join('')}<span>${L('がいれば', 'if you own them')}</span>` : L('持っている英雄を、上から順に', 'Go down the list'), pics: m && m.length < 3, key: m?.join() || 'any', go, add };
+}
+/* 結果の段階に来たら、組めるだけ登録した人には本物を、まだの人には見本を出す */
+function tourTeam() {
+  if (db.tour !== 'team' || tab !== 'auto' || result) return;
+  if (lack()?.length === 0) return autoSoon();
+  showSample(); render();
 }
 function drawTour() {
   tourWait = 0;
+  tourTeam();
   const v = tourNow();
   if (!v || (v.at === null || v.at === undefined) && v.id !== 'home') { tourBox.hidden = true; tourSeen = ''; return; }
-  const b = tourBox.lastChild, key = [v.id, v.key, v.go].join(), step = { run: 'five', more: 'team' }[v.id] || v.id;
+  const b = tourBox.lastChild, key = [v.id, v.key, v.go, v.add].join();
   if (tourBox.hidden || key !== tourSeen) {
-    b.innerHTML = `<div class="say">${v.icon ? `<span class="gl">${svg(v.icon, 28)}</span>` : ''}<div><b>${v.t}</b>${v.x ? `<p${v.pics ? ' class="pics"' : ''}>${v.x}</p>` : ''}</div></div>
-      <div class="foot"><button type="button" class="skip" data-a="tourskip">${L('スキップ', 'Skip')}</button><span class="steps" aria-hidden="true">${v.id === 'home' ? '' : STEPS.map(s => `<i${s === step ? ' class="on"' : ''}></i>`).join('')}</span>${v.go ? `<button type="button" class="btn main" data-a="tournext">${v.go}</button>` : '<span></span>'}</div>`;
+    const no = STEPS.indexOf(v.id) + 1;
+    b.innerHTML = `<div class="say">${v.icon ? `<span class="gl">${svg(v.icon, 28)}</span>` : ''}<div><b>${v.t}</b>${v.x ? `<p${v.pics ? ' class="pics"' : ''}>${v.x}</p>` : ''}</div>${no && !v.add ? `<span class="nth num" aria-label="${L(`${STEPS.length}つのうち${no}つ目`, `Step ${no} of ${STEPS.length}`)}">${no}/${STEPS.length}</span>` : ''}</div>
+      <div class="foot"><button type="button" class="skip" data-a="tourskip">${v.add || (v.end ? owned() ? '' : L('あとで登録する', 'Add later') : L('チュートリアルをスキップ', 'Skip tutorial'))}</button>${v.go ? `<button type="button" class="btn main" data-a="tournext">${v.go}</button>` : ''}</div>`;
     tourSeen = key; tourBox.hidden = false;
     /* 指す場所が隠れていれば、見える所まで動かす */
     if (v.at && !v.at.closest('.dock')) { const r = v.at.getBoundingClientRect(); if (r.top < 8 || r.bottom > innerHeight - 260) scrollBy({ top: r.top - Math.max(90, Math.min(170, innerHeight - 360 - r.height)), behavior: 'instant' }); }
   }
+  tourBox.classList.toggle('one', !!v.add);
   tourBox.classList.toggle('open', !v.shade);
   placeTour(v);
 }
@@ -68,24 +82,31 @@ function placeTour(v) {
 }
 const tourSoon = () => { tourWait ||= requestAnimationFrame(drawTour); };
 const setTour = s => { db.tour = s; store(); tourSoon(); };
-function endTour() { const again = tourAgain; tourAgain = false; setTour('done'); if (!again) toast(L('使い方は、メニューからまた見られます', 'You can replay this from the menu')); }
+/* 案内を終える。見本は消す。next があれば、その段階へ移る */
+function endTour(next = 'done') {
+  const quiet = tourAgain || db.tour === 'add';
+  tourAgain = false; if (result?.sample) result = null;
+  setTour(next); render();
+  if (!quiet) toast(L('右上のメニューの「使い方」で、また見られます', 'See it again from the menu, under How to use'));
+}
 Object.assign(act, {
   tour: () => { tourAgain = true; close(); show('auto'); setTour('heroes'); },
-  tourskip: endTour,
+  tourskip: () => endTour(),
   tournext: () => {
     const v = tourNow(); if (!v) return;
     if (v.id === 'home') return setTour('heroes');
-    if (v.id === 'heroes') { db.tour = db.tour === 'five' ? 'five' : 'rank'; store(); return show('roster'); }
-    if (v.id === 'rank') return setTour('five');
+    if (v.id === 'heroes') { db.tour = 'rank'; store(); return show('roster'); }
+    if (v.id === 'rank') { db.tour = 'team'; store(); return show('auto'); }
     if (v.id === 'team') return setTour('foe');
-    endTour();
+    if (owned()) return endTour();
+    endTour('add'); show('roster');
   },
 });
 /* 画面の操作で先へ進む */
 document.addEventListener('click', e => {
   const a = e.target.closest?.('[data-a]')?.dataset.a;
   if (db.tour === 'done') return;
-  if (a === 'gobuild' || a === 'runauto' && owned() && db.tour === 'five') setTour('team');
+  if (a === 'gobuild' || a === 'runauto' && owned()) { if (db.tour === 'add') setTour('done'); else if (db.tour === 'five') setTour('team'); }
   tourSoon();
 });
 document.addEventListener('change', e => { if ((db.tour === 'heroes' || db.tour === 'rank') && tab === 'roster' && e.target.name?.startsWith('rank:')) setTour('five'); });
