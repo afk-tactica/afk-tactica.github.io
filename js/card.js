@@ -1,5 +1,4 @@
-/* 育成を重ねた英雄のカード。枠と右下の文字がランク、上の星が武器、左下の丸がアクセサリ。
-   枠、星、印の絵（art/）と記号は、どれもこのアプリのために描いたもの。もとの絵は art/src.js。 */
+/* 育成を重ねた英雄のカード。枠と右下の文字がランク、星が武器、左下の丸がアクセサリ。記号はどれもこのアプリのために描いたもの */
 'use strict';
 /* アクセサリの種類ごとの記号 */
 const CMARK = {
@@ -36,35 +35,39 @@ const CMARK = {
 };
 const CTONE = { atk: '#ff9a86', crit: '#ff9a86', exec: '#ff9a86', hp: '#ffcb6b', def: '#ffcb6b', heal: '#9be8a4', haste: '#8bd8ff', energy: '#8bd8ff', ult: '#cbb6ff' };
 const charmTone = t => CTONE[TYPES[t].split(' ')[0]];
-const charmMark = (t, x, y, r) => `<image href="art/badge.webp" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}"/><g transform="translate(${x - r * .5} ${y - r * .5}) scale(${(r / 24).toFixed(3)})" fill="none" stroke="currentColor" color="${charmTone(t)}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${CMARK[t]}</g>`;
+const charmMark = (t, x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#343b5e"/><g transform="translate(${x - r * .62} ${y - r * .62}) scale(${(r * .0517).toFixed(3)})" fill="none" stroke="currentColor" color="${charmTone(t)}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${CMARK[t]}</g>`;
 const charmIcon = (t, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${charmMark(t, 12, 12, 12)}</svg>`;
 
-/* 顔の後ろの色。勢力ごとに1つ、P4だけ淡い虹色 */
-const FBG = { セレスチアル: ['#fff6cf', '#e0b04a'], カタストロフ: ['#e6d4ff', '#7b4fc0'], ボイドビジター: ['#d6f6ff', '#3f8fb8'], ブライト: ['#e2efff', '#5b8fd6'], ヴェルディア: ['#e6f7cf', '#6aa548'], ババリア: ['#ffe5c9', '#d07a3e'], グレイブボーン: ['#d5f1e6', '#4f8f86'] };
-document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(FBG).map(([f, [a, b]], i) => `<radialGradient id="fb${i}" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`).join('')}
-  <linearGradient id="fbp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeef7"/><stop offset=".3" stop-color="#e3d2ff"/><stop offset=".55" stop-color="#ffe1f1"/><stop offset=".8" stop-color="#fff1c9"/><stop offset="1" stop-color="#c9f0ea"/></linearGradient>
-  <linearGradient id="kt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a2e" stop-opacity=".5"/><stop offset="1" stop-color="#2a1a2e" stop-opacity="0"/></linearGradient>
-  <linearGradient id="kn" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs></svg>`);
-
+/* ランクの色。枠とランクの文字に使う。P4だけ虹色 */
+const RANKTONE = { l: ['#ffe08a', '#f2a51f'], m: ['#ff9d86', '#e8473f'], mp: ['#ff9ab8', '#d62f74'], s: ['#cfe0ff', '#7c9fe0'], sp: ['#8fd0ff', '#3f74ff'], p: ['#d9b3ff', '#8a4dff'] };
+const RANKART = { '-4': 'l', '-3': 'm', '-2': 'mp', '-1': 's', 0: 'sp', 1: 'p', 2: 'p', 3: 'p', 4: 'p4' };
 const RANKNAME = { '-9': '', '-4': 'L+', '-3': 'M', '-2': 'M+', '-1': 'S', 0: 'S+', 1: 'P1', 2: 'P2', 3: 'P3', 4: 'P4' };
-const RANKART = { '-4': 'l', '-3': 'm', '-2': 'mp', '-1': 's', 0: 'sp', 1: 'p1', 2: 'p2', 3: 'p3', 4: 'p4' };
+/* 顔の後ろの色と、暗い帯の上に置く勢力の記号の色 */
+const FBG = { セレスチアル: ['#fff1b8', '#ffb938'], カタストロフ: ['#d9b8ff', '#7d4be0'], ボイドビジター: ['#b5f1ff', '#2f9fe0'], ブライト: ['#ffe0b0', '#ff8f3d'], ヴェルディア: ['#d2f7b4', '#3fb56b'], ババリア: ['#ffc7b0', '#ec5a4e'], グレイブボーン: ['#c6efe9', '#4f8fb0'] };
+const grad = (id, [a, b], more = '') => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"${more}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(FBG).map((c, i) => grad(`fb${i}`, c)).join('')}${Object.entries(RANKTONE).map(([k, c]) => grad(`rk-${k}`, c)).join('')}
+  <linearGradient id="rk-p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7df3ff"/><stop offset=".3" stop-color="#a78bff"/><stop offset=".6" stop-color="#ff8ad6"/><stop offset="1" stop-color="#ffd76e"/></linearGradient>
+  <clipPath id="kcp"><rect width="100" height="138" rx="16"/></clipPath></defs></svg>`);
+const star = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * .52 : r; return (x + q * Math.cos(a)).toFixed(1) + ',' + (y + q * Math.sin(a)).toFixed(1); }).join(' ');
 /* 星。+5ごとに1つ増え、+25で6つ、精錬1〜3で金、精錬4で虹色になる */
-function starRow(e) {
+const STAR4 = ['#7df3ff', '#9fb4ff', '#c49bff', '#ff9be0', '#ffb39b', '#ffe07a'];
+function starRow(e, y = 106) {
   if (e === null || e === undefined || e < 5) return '';
-  const n = e >= 25 ? 6 : e / 5, a = e >= 29 ? 3 : e > 25 ? 2 : 1;
-  return Array.from({ length: n }, (_, i) => `<image href="art/star${a}.webp" x="${50 + (i - (n - 1) / 2) * 14.500 - 9.500}" y="6" width="19" height="20"/>`).join('');
+  const n = e >= 25 ? 6 : e / 5;
+  return Array.from({ length: n }, (_, i) => { const c = e >= 29 ? STAR4[i] : e > 25 ? '#ffc83d' : '#ffffff'; return `<polygon points="${star(50 + (i - (n - 1) / 2) * 13.500, y, 5)}" fill="${c}" stroke="${c}" stroke-width="1.800" stroke-linejoin="round"/>`; }).join('');
 }
-/* r は { k, e, c }。c はそろえたアクセサリの種類。ないときは、いつもの六角の印を出す。
-   上から、星、顔、帯の順。顔の上には何も重ねない。帯は左からアクセサリ、勢力、ランク */
+/* r は { k, e, c }。c はそろえたアクセサリの種類。ないときは、育成なしの印を出す。
+   上が顔、下が帯。顔の上には何も重ねない。帯は星、その下に左からアクセサリ、勢力、ランク */
 function card(h, r) {
   if (!r || !RANKART[r.k]) return medal(h, true);
-  const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), fa = facOf(h), t = r.c && CMARK[r.c] ? r.c : '', plus = RANKNAME[r.k].endsWith('+'), fx = t ? 44.500 : 19, bg = Object.keys(FBG).indexOf(fa);
-  return `<svg class="kc" viewBox="-12 -20 124 170" aria-hidden="true"><rect x="4" y="11" width="92" height="122" rx="6" fill="${r.k >= 4 ? 'url(#fbp)' : bg < 0 ? p.color : `url(#fb${bg})`}"/>
-    ${u ? `<svg x="5" y="15" width="90" height="91" viewBox="0 0 90 91"><image href="${esc(u)}" width="90" height="103" preserveAspectRatio="xMidYMin slice"/></svg>` : `<g transform="translate(24 34) scale(2.150)" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${SVGS[jobIcon(h)] || ''}</g>`}
-    <image href="art/${RANKART[r.k]}.webp" x="-14" y="-22" width="128" height="178"/>${starRow(r.e)}
-    ${FMARK[fa] ? `<image href="art/seal.webp" x="${fx - 11}" y="108" width="22" height="22"/><g transform="translate(${fx - 7.200} 111.800) scale(.600)" fill="currentColor" color="${FACTIONS[fa]}">${FMARK[fa]}</g>` : ''}
-    ${t ? charmMark(t, 17, 119, 19) : ''}
-    <text x="92" y="128" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-size="${plus ? 23 : 26}" font-weight="700" font-style="italic" fill="url(#kn)">${RANKNAME[r.k]}</text></svg>`;
+  const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), fa = facOf(h), t = r.c && CMARK[r.c] ? r.c : '', bg = Object.keys(FBG).indexOf(fa), st = starRow(r.e), y = st ? 122.500 : 117, tone = `url(#rk-${RANKART[r.k]})`;
+  return `<svg class="kc" viewBox="0 0 100 138" aria-hidden="true"><g clip-path="url(#kcp)"><rect width="100" height="138" fill="${bg < 0 ? p.color : `url(#fb${bg})`}"/>
+    ${u ? `<svg y="4" width="100" height="93" viewBox="0 0 100 93"><image href="${esc(u)}" x="2" width="96" height="110" preserveAspectRatio="xMidYMin slice"/></svg>` : `<g transform="translate(24 24) scale(2.150)" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">${SVGS[jobIcon(h)] || ''}</g>`}
+    <rect y="97" width="100" height="41" fill="#191d31"/><rect y="96" width="100" height="1.800" fill="${tone}"/></g>${st}
+    ${t ? charmMark(t, 17.500, y, 9.500) : ''}
+    ${FMARK[fa] ? `<g transform="translate(${(t ? 39 : 17) - 7.200} ${y - 7.200}) scale(.600)" fill="currentColor" color="${FBG[fa]?.[0] || '#fff'}">${FMARK[fa]}</g>` : ''}
+    <text x="90" y="${y + 6}" text-anchor="end" font-size="${RANKNAME[r.k].endsWith('+') ? 17 : 18.500}" font-weight="800" fill="${tone}">${RANKNAME[r.k]}</text>
+    <rect x="1.750" y="1.750" width="96.500" height="134.500" rx="14.500" fill="none" stroke="${tone}" stroke-width="${r.k >= 4 ? 4 : 3.500}"/></svg>`;
 }
 /* カードの読み上げ */
 const cardNote = r => !r || r.k <= NONE ? '' : [RANKNAME[r.k], r.e === null ? '' : r.e > 25 ? L(`精錬${r.e - 25}`, `refine ${r.e - 25}`) : `+${r.e}`, r.c || ''].filter(Boolean).join(' ');

@@ -41,7 +41,7 @@ const facRow = () => Object.keys(FMARK).map(f => `<span>${facMark(f, 20)}${facNa
 
 /* 英雄の印。右下の丸が勢力。named は、すぐそばに名前を出すとき。名前がないときは、記号でなく名前の最初の2文字を出す */
 function medal(h, named) {
-  const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), color = p.mark ? '#4a3d33' : p.color, name = h === 'Twins' ? L('双子', 'EL') : [...p.name].slice(0, 2).join('');
+  const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), color = p.mark ? '#2a3048' : p.color, name = h === 'Twins' ? L('双子', 'EL') : [...p.name].slice(0, 2).join('');
   const j = named && jobIcon(h), fa = facOf(h), m = FMARK[fa] ? `<i class="fb">${facMark(fa)}</i>` : '';
   return `<span class="mk" aria-hidden="true">${u ? `<i class="medal pic" style="--c:${color}"><img src="${u}" alt=""></i>` : j ? `<i class="medal" style="--c:${color}${p.mark ? `;color:${SPIRITMARK[h][1]}` : ''}">${svg(j)}</i>` : hexa(name, color)}${m}</span>`;
 }

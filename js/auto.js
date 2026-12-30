@@ -121,7 +121,7 @@ function drawFoe(v) {
     <input type="file" id="shotfile" accept="image/*" hidden>
     <div id="hits">${foeHits(v)}</div>`}`;
 }
-const facChips = (a, now, all, extra = []) => `<div class="chips">${['', ...Object.keys(HEROES), ...extra].map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${now === k}">${k ? facMark(k, 15) || '<i style="background:#c98a1b"></i>' : ''}${k ? facName(k) : all}</button>`).join('')}</div>`;
+const facChips = (a, now, all, extra = []) => `<div class="chips">${['', ...Object.keys(HEROES), ...extra].map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${now === k}">${k ? facMark(k, 15) || '<i style="background:#e08e00"></i>' : ''}${k ? facName(k) : all}</button>`).join('')}</div>`;
 const ALLHEROES = () => ['Twins', ...Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).map(p => p.id)];
 function foeHits(v) {
   const t = db.auto.foes[v.i], q = kana(v.q), fac = h => piece(h === 'Twins' ? 'Elijah' : h).faction;
@@ -174,7 +174,7 @@ const rosterSheet = () => open(L('文字で入れる', 'Enter as text'), () => `
   <p class="small muted">${L('表計算の表も、そのまま貼れます。', 'You can also paste cells from a spreadsheet.')}</p>
   ${Object.keys(db.roster).length ? `<label class="field">${L('今の育成', 'Current heroes')}<textarea readonly id="ftext" rows="5">${esc(rosterText(db.roster))}</textarea></label><button type="button" class="btn" data-a="copytext">${svg('text', 18)}${L('コピー', 'Copy')}</button><button type="button" class="btn danger" data-a="wiperoster">${svg('trash', 18)}${L('育成をすべて消す', 'Clear all heroes')}</button>` : ''}`, { help: 'rtext' });
 /* 育成がまだの人への案内 */
-const firstNote = () => `<button type="button" class="first" data-a="goto" data-v="roster"><i class="medal" style="--c:#b06a24">${svg('person', 20)}</i><span><b>${L('まず育成を入れよう', 'Add your heroes first')}</b><small>${L('手持ちに合う編成が出ます', 'Then teams fit what you own')}</small></span></button>`;
+const firstNote = () => `<button type="button" class="first" data-a="goto" data-v="roster"><i class="medal" style="--c:#ff8a3d">${svg('person', 20)}</i><span><b>${L('まず育成を入れよう', 'Add your heroes first')}</b><small>${L('手持ちに合う編成が出ます', 'Then teams fit what you own')}</small></span></button>`;
 
 /* ---------- メニュー ---------- */
 let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき

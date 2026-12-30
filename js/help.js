@@ -13,7 +13,7 @@ const HELP = {
     ['', '', L('同じ英雄と同じアーティファクトは、1度に1編成だけで使います。', 'Each hero and each artifact is used in only one team at a time.')]]],
   fight: [L('盤面と相手', 'Map and enemy'), () => [
     [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('arena-1'), mini: true })}</span>`, L('盤面', 'Map'), L('左下の明るいマスが味方、右上の赤いマスが敵、濃いマスは置けない場所です。', 'Light tiles at the lower left are yours, red tiles are the enemy, dark tiles are blocked.')],
-    [hexa('', '#ecd6d3'), L('相手', 'Enemy'), L('空のままでも組めます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
+    [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも組めます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
   level: [L('相手の育成', 'Enemy level'), () => [
     ['<b class="gl">＝</b>', L('同じ', 'Same'), L('自分の主力と同じくらいの育成と見て計算します。', 'Assumes the enemy is invested about as much as your best heroes.')],
@@ -32,7 +32,7 @@ const HELP = {
     [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左下の丸がアクセサリです。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the lower left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
   place: [L('並べ方', 'Placement'), () => [
-    [dot('#a59a87', '#e8dfcb'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
+    [dot('#5a77b8', '#a9c0f5'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
     [`<span class="row">${glyph('ghost')}${glyph('wedge')}</span>`, L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
     ['', '', L('並べ方は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
@@ -50,7 +50,7 @@ const HELP = {
   gear: [L('武器', 'Weapon'), () => [
     [pill('+15', 'g'), L('武器の+', 'Weapon level'), L('専用装備の強化です。M+から使えるので、M+以上を選ぶと出ます。ゲームの数字に近い、下の段階を選んでください。+17なら+15です。', 'The EX weapon level. It appears from M+, where weapons unlock. Pick the step just below your number, so +17 is +15.')],
     [pill('4', 'g'), L('精錬', 'Refine'), L('+25にした後の段階です。+25を選ぶと出ます。', 'The steps after +25. It appears once you pick +25.')],
-    [`<svg width="96" height="54" viewBox="0 0 100 56" aria-hidden="true">${starRow(20)}<g transform="translate(0 28)">${starRow(29)}</g></svg>`, L('カードの星', 'Stars on the card'), L('+5ごとに1つ増えます。+25で6つになり、精錬で金色、精錬4で虹色に変わります。', 'One star for every +5, six at +25. They turn gold with refining and rainbow at refine 4.')],
+    [`<svg width="96" height="54" viewBox="0 0 100 56" aria-hidden="true">${starRow(20, 14)}<g transform="translate(0 26)">${starRow(29, 14)}</g></svg>`, L('カードの星', 'Stars on the card'), L('+5ごとに1つ増えます。+25で6つになり、精錬で金色、精錬4で虹色に変わります。', 'One star for every +5, six at +25. They turn gold with refining and rainbow at refine 4.')],
     ['', '', L('空けておくと、武器の差はないものとして計算します。+25より下の差は記録がないので、仮の値です。', 'If you leave it blank, the weapon makes no difference in the estimate. There is no record for levels below +25, so those gaps are provisional.')]]],
   roster: [L('自分の育成', 'My heroes'), () => [
     [glyph('tap'), L('ランクをタップ', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、組める編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
@@ -59,11 +59,11 @@ const HELP = {
     [glyph('box'), L('保存', 'Saving'), L('選ぶたびに、この端末の中に保存します。外には送りません。', 'Every tap is saved on this device. Nothing is sent anywhere.')]]],
   board: [L('盤面', 'Board'), () => [
     [glyph('tap'), L('置く、動かす', 'Place and move'), L('空いたマスをタップして英雄を選びます。置いた英雄をタップしてから別のマスをタップすると、動かすか入れ替えます。', 'Tap an empty tile to choose a hero. Tap a placed hero, then another tile, to move or swap.')],
-    [dot('#a59a87', '#e8dfcb'), L('明るいマス', 'Light tiles'), L('味方のマスです。番号は左下から数えます。前は右上です。', 'Your tiles, numbered from the lower left. Front is upper right.')],
-    [dot('#a4595f', '#e08c90'), L('赤いマス', 'Red tiles'), L('敵のマスです。相手の英雄も置けます。', 'Enemy tiles. You can place enemy heroes too.')],
+    [dot('#5a77b8', '#a9c0f5'), L('明るいマス', 'Light tiles'), L('味方のマスです。番号は左下から数えます。前は右上です。', 'Your tiles, numbered from the lower left. Front is upper right.')],
+    [dot('#c2546a', '#f79bab'), L('赤いマス', 'Red tiles'), L('敵のマスです。相手の英雄も置けます。', 'Enemy tiles. You can place enemy heroes too.')],
     ['<b class="gl gold">★</b>', L('強化マス', 'Buff tile'), L('置いた英雄が強くなるマスです。', 'A hero placed here gets a boost.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
-    [`<svg width="40" height="44" viewBox="-20 -22 40 44" aria-hidden="true"><polygon points="${hex(0, 0, 19)}" fill="#4d4647" stroke="#e0b04c" stroke-width="2" stroke-dasharray="4 3"/><path d="M0-9l8 7-8 12-8-12z" fill="none" stroke="#e6cf9c" stroke-width="2"/></svg>`, L('ひし形', 'Diamond'), L('アーティファクトを選びます。左下が味方、右上が敵です。', 'Choose the artifact. Lower left is yours, upper right is the enemy\'s.')],
+    [`<svg width="40" height="44" viewBox="-20 -22 40 44" aria-hidden="true"><polygon points="${hex(0, 0, 19)}" fill="#1c2134" stroke="#ffc55a" stroke-width="2" stroke-dasharray="4 3"/><path d="M0-9l8 7-8 12-8-12z" fill="none" stroke="#ffdc9a" stroke-width="2"/></svg>`, L('ひし形', 'Diamond'), L('アーティファクトを選びます。左下が味方、右上が敵です。', 'Choose the artifact. Lower left is yours, upper right is the enemy\'s.')],
     ['<b class="gl">●</b>', L('名前の横の丸', 'Dot by the name'), L('保存した後に変えたところがある印です。', 'You have changes that are not saved.')]]],
   list: [L('保存した編成', 'Saved teams'), () => [
     [cluster(3), L('セット', 'Set'), L('殿堂アリーナは3編成、頂上リーグは5編成を1つのセットで残します。その他は、まとめて保存したときだけセットになります。', 'Supreme Arena keeps three teams as one set, Supreme League five. Other makes a set only when you save teams together.')],

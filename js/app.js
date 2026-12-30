@@ -102,7 +102,7 @@ function mapSub(id) {
 
 /* ---------- 盤面の絵 ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const FONT = `font-family="-apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif"`;
+const FONT = `font-family="Seed, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif"`;
 const XY = t => [POS[t].x * 45, POS[t].r * 78 + 52];
 const hex = (cx, cy, R) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 2; return (cx + R * Math.cos(a)).toFixed(1) + ',' + (cy + R * Math.sin(a)).toFixed(1); }).join(' ');
 const wide = s => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 256 ? .6 : 1), 0);
@@ -133,26 +133,26 @@ function boardSVG(f, o = {}) {
     if (typeof t === 'string') {
       if (o.mini || o.noArt) continue;
       const a = t === 'A1' ? f.art : f.foeArt;
-      out.push(`<g${tap}${o.tap ? ` aria-label="${t === 'A1' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${L('アーティファクト', 'artifact')} ${a || L('なし', 'none')}"` : ''}><polygon points="${hex(cx, cy, 48)}" fill="#4d4647" stroke="#e0b04c" stroke-width="2.5" stroke-dasharray="${a ? 'none' : '7 6'}"/>`
+      out.push(`<g${tap}${o.tap ? ` aria-label="${t === 'A1' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${L('アーティファクト', 'artifact')} ${a || L('なし', 'none')}"` : ''}><polygon points="${hex(cx, cy, 48)}" fill="#1c2134" stroke="#ffc55a" stroke-width="2.5" stroke-dasharray="${a ? 'none' : '7 6'}"/>`
         + (a ? lines(a).map((l, i, z) => label(l, cx, cy + (i - (z.length - 1) / 2) * 21, 20, 78, 'fill="#ffd98a" font-weight="600"')).join('')
-          : `<path d="M${cx} ${cy - 20}l15 15-15 25-15-25zM${cx - 15} ${cy - 5}h30" fill="none" stroke="#e6cf9c" stroke-width="3" stroke-linejoin="round"/>`) + '</g>');
+          : `<path d="M${cx} ${cy - 20}l15 15-15 25-15-25zM${cx - 15} ${cy - 5}h30" fill="none" stroke="#ffdc9a" stroke-width="3" stroke-linejoin="round"/>`) + '</g>');
       continue;
     }
     const k = kindOf(m, t), id = (k === 'ally' || k === 'foe') ? f[k][t] : null, p = id && piece(id);
     const no = k === 'ally' || k === 'foe' ? slotNo(m, k, t) : '';
-    if (!k) { if (!o.mini || o.edit) out.push(`<g${o.edit ? tap : ''}><polygon points="${hex(cx, cy, 48)}" fill="transparent" stroke="#7b7271" stroke-width="1.5"/></g>`); continue; }
-    if (k === 'block') { out.push(`<g${o.edit ? tap : ''}><polygon points="${hex(cx, cy, 48)}" fill="#564e4f" stroke="#6b6162" stroke-width="2"/></g>`); continue; }
+    if (!k) { if (!o.mini || o.edit) out.push(`<g${o.edit ? tap : ''}><polygon points="${hex(cx, cy, 48)}" fill="transparent" stroke="#434c69" stroke-width="1.5"/></g>`); continue; }
+    if (k === 'block') { out.push(`<g${o.edit ? tap : ''}><polygon points="${hex(cx, cy, 48)}" fill="#1a1f30" stroke="#353d57" stroke-width="2"/></g>`); continue; }
     const on = sel && sel.t === t && sel.side === k, near = sel && (t === fr || t === bk);
-    const edge = on ? '#ffd23e' : p && p.mark ? '#ffcf6b' : k === 'ally' ? (p ? '#fffaf0' : '#e8dfcb') : (p ? '#ffd9d6' : '#e08c90');
-    let g = `<polygon points="${hex(cx, cy, 47)}" fill="${p ? p.color : k === 'ally' ? '#a59a87' : '#a4595f'}" stroke="${edge}" stroke-width="${on ? 8 : p ? 4 : 2.5}"/>`;
+    const edge = on ? '#ffd23e' : p && p.mark ? '#ffcf6b' : k === 'ally' ? (p ? '#ffffff' : '#a9c0f5') : (p ? '#ffd9d6' : '#f79bab');
+    let g = `<polygon points="${hex(cx, cy, 47)}" fill="${p ? p.color : k === 'ally' ? '#5a77b8' : '#c2546a'}" stroke="${edge}" stroke-width="${on ? 8 : p ? 4 : 2.5}"/>`;
     if (near && !on) g += `<polygon points="${hex(cx, cy, 39)}" fill="none" stroke="#ffd23e" stroke-width="3" stroke-dasharray="8 6"/>`;
     if (!o.mini) {
       const job = p && jobIcon(id), pic = p && !p.mark && faceOf(id);
       if (pic || job) {
         /* 顔か職業の記号の上に、名前の帯と番号を重ねる */
-        const fa = facOf(id), top = `<path d="M${cx - 40.500} ${cy + 11}h81v12.500l-19 11h-43l-19-11z" fill="#2b2220" fill-opacity="${pic ? .8 : .5}"/>${label(tileName(p.name, p.mark), cx, cy + 20, 18, 72, 'fill="#fff" font-weight="700"')}`
-          + (pic ? `<circle cx="${cx}" cy="${cy - 36}" r="11" fill="#2b2220" fill-opacity=".75"/>` : '') + label(String(no), cx, cy - 35, 15, 22, 'fill="#fff" font-weight="600"')
-          + (FMARK[fa] ? `<circle cx="${cx + 26}" cy="${cy - 19}" r="12.500" fill="#fffdf8"/><g transform="translate(${cx + 17} ${cy - 28}) scale(.750)" fill="currentColor" color="${FACTIONS[fa]}">${FMARK[fa]}</g>` : '');
+        const fa = facOf(id), top = `<path d="M${cx - 40.500} ${cy + 11}h81v12.500l-19 11h-43l-19-11z" fill="#12162a" fill-opacity="${pic ? .8 : .5}"/>${label(tileName(p.name, p.mark), cx, cy + 20, 18, 72, 'fill="#fff" font-weight="700"')}`
+          + (pic ? `<circle cx="${cx}" cy="${cy - 36}" r="11" fill="#12162a" fill-opacity=".75"/>` : '') + label(String(no), cx, cy - 35, 15, 22, 'fill="#fff" font-weight="600"')
+          + (FMARK[fa] ? `<circle cx="${cx + 26}" cy="${cy - 19}" r="12.500" fill="#ffffff"/><g transform="translate(${cx + 17} ${cy - 28}) scale(.750)" fill="currentColor" color="${FACTIONS[fa]}">${FMARK[fa]}</g>` : '');
         g += pic ? (o.bare ? '' : `<image href="${pic}" x="${cx - 39}" y="${cy - 57}" width="78" height="89.200" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipOf(t)})"/>`)
           : `<g transform="translate(${cx - 23} ${cy - 23}) scale(1.210)" fill="none" stroke="${p.mark ? SPIRITMARK[id][1] : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVGS[job]}</g>`;
         if (pic && !o.bare) g += `<clipPath id="${clipOf(t)}"><polygon points="${hex(cx, cy, 45)}"/></clipPath>`;
@@ -162,7 +162,7 @@ function boardSVG(f, o = {}) {
         g += label(String(no), cx, cy - 31, 16, 40, 'fill="#fff" fill-opacity=".85"') + ls.map((l, i) => label(l, cx, cy + 2 + (i - (ls.length - 1) / 2) * 22, 21, 76, `fill="${p.mark ? '#f3d88f' : '#fff'}" font-weight="700"`)).join('');
       } else g += label(String(no), cx, cy, 25, 60, `fill="#fff"`);
       const tag = near && !on ? (t === fr ? L('前', 'front') : L('後', 'back')) : buff.includes(t) ? '★' : '';
-      if (tag) { const s = label(tag, cx, cy + (pic || job ? 38 : 33), 14, 40, `fill="${near ? '#ffe48a' : '#ffe2a3'}" font-weight="700"${pic ? ' stroke="#2b2220" stroke-width="4" paint-order="stroke"' : ''}`); g += s; if (pic) over.push(s); }
+      if (tag) { const s = label(tag, cx, cy + (pic || job ? 38 : 33), 14, 40, `fill="${near ? '#ffe48a' : '#ffe2a3'}" font-weight="700"${pic ? ' stroke="#12162a" stroke-width="4" paint-order="stroke"' : ''}`); g += s; if (pic) over.push(s); }
     }
     const aria = `${k === 'ally' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${no} ${p ? p.name : L('空き', 'empty')}`;
     out.push(`<g${tap}${o.tap ? ` aria-label="${esc(aria)}"` : ''}>${g}</g>`);
@@ -172,7 +172,7 @@ function boardSVG(f, o = {}) {
     if (!n) continue;
     const [ax, ay] = XY(t), [bx, by] = XY(n), D = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / D, uy = (by - ay) / D, mx = (ax + bx) / 2, my = (ay + by) / 2;
     const q = (a, b) => (mx + ux * a - uy * b).toFixed(1) + ',' + (my + uy * a + ux * b).toFixed(1);
-    const arrow = `<polygon points="${q(13, 0)} ${q(-9, 10)} ${q(-9, -10)}" fill="#ffcf6b" stroke="#3d3233" stroke-width="3" pointer-events="none"/>`;
+    const arrow = `<polygon points="${q(13, 0)} ${q(-9, 10)} ${q(-9, -10)}" fill="#ffcf6b" stroke="#12162a" stroke-width="3" pointer-events="none"/>`;
     out.push(arrow); over.push(arrow);
   }
   const top = o.top || 0, body = (o.over ? over : out).join('');
@@ -187,9 +187,9 @@ function exportSVG(f) {
   const top = withFoe ? 0 : Math.max(0, Math.min(...m.ally.map(t => POS[t].r)) * 78 - 6), head = 170, H = Math.round(head + (728 - top) * k + 24);
   const t = (s, x, y, size, fill, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`;
   const title = titleOf(f), fit = wide(title) * 50 > 850 ? 'textLength="850" lengthAdjust="spacingAndGlyphs"' : '';
-  return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><rect width="${W}" height="${H}" fill="#f0ece2"/><rect y="${head - 14}" width="${W}" height="${H}" fill="#6a6263"/>`
-    + t(title, 36, 76, 50, '#46382f', `font-weight="700" ${fit}`) + t([m.name, f.art].filter(Boolean).join('　'), 36, 132, 32, '#7a675c')
-    + t(L('前方 ↗', 'Front ↗'), 1044, 72, 32, '#4a7d3e', 'text-anchor="end" font-weight="600"')
+  return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><rect width="${W}" height="${H}" fill="#f4f5f9"/><rect y="${head - 14}" width="${W}" height="${H}" fill="#272d42"/>`
+    + t(title, 36, 76, 50, '#1c2033', `font-weight="700" ${fit}`) + t([m.name, f.art].filter(Boolean).join('　'), 36, 132, 32, '#626c82')
+    + t(L('前方 ↗', 'Front ↗'), 1044, 72, 32, '#14805a', 'text-anchor="end" font-weight="600"')
     + `<g transform="translate(20 ${head - top * k}) scale(${k})"><clipPath id="c"><rect x="0" y="${top}" width="630" height="728"/></clipPath><g clip-path="url(#c)">${boardSVG(f, { inner: true, bare: true })}</g></g></svg>`,
     over: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><g transform="translate(20 ${head - top * k}) scale(${k})">${boardSVG(f, { inner: true, bare: true, over: true })}</g></svg>`,
     at: t => { const [x, y] = XY(t); return [20 + x * k, head - top * k + y * k, k]; } };
