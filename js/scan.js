@@ -59,7 +59,7 @@ function scSpot(img, x, y, f, a, b, c, d, round) {
 }
 
 /* 勢力の印の平均の色。英雄が並ぶ画面で測った値 */
-const SCFAC = { 'セレスチアル': [238, 204, 149], 'カタストロフ': [159, 80, 177], 'ボイドビジター': [124, 115, 133], 'ブライト': [128, 142, 144], 'ヴェルディア': [155, 212, 180], 'グレイブボーン': [127, 132, 103], 'ババリア': [230, 183, 135] };
+const SCFAC = { 'セレスチアル': [243, 206, 145], 'カタストロフ': [159, 80, 177], 'ボイドビジター': [124, 115, 133], 'ブライト': [128, 139, 139], 'ヴェルディア': [155, 212, 180], 'グレイブボーン': [127, 132, 103], 'ババリア': [228, 193, 146] };
 /* 星の色。白は+25まで、金は精錬1〜3、虹は精錬4。4つ目は、星の中の色のばらつき */
 const SCSTAR = { white: [200, 224, 228, 37], gold: [245, 205, 126, 58], rainbow: [222, 202, 170, 120] };
 const scFar = (a, b) => Math.hypot(...b.map((v, i) => a[i] - v));
@@ -69,8 +69,8 @@ const SCPEN = (() => {   // 星の形のマス（10×10、1マス2）。端の�
   for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) { let n = 0; for (const u of [-.75, -.25, .25, .75]) for (const v of [-.75, -.25, .25, .75]) if (has(i * 2 - 9 + u, j * 2 - 9 + v)) n++; if (n > 11) out.push([i, j]); }
   return out;
 })();
-/* 星の数と色。星はまん中から左右に並ぶ。x と y は顔の絵の左上 */
-function scStars(img, x, y, f) {
+/* 星の数と色。星はまん中から左右に並ぶ。x と y は顔の絵の左上。少しずつずらした位置ごとの答えを返す */
+function scStarMap(img, x, y, f) {
   const W = 72, H = 22, s = scShrink(img, W, H, x - f, y - 4 * f, x + 143 * f, y + 40 * f);
   const one = (cx, cy) => {
     const a = Math.round(cx - 5), b = Math.round(cy - 5), m = [0, 0, 0], px = [];
@@ -78,15 +78,33 @@ function scStars(img, x, y, f) {
     const sp = px.reduce((n, q) => n + Math.abs(q[0] - q[2] - m[0] + m[2]) + Math.abs(q[0] + q[2] - 2 * q[1] - m[0] - m[2] + 2 * m[1]), 0) / px.length, c = [...m, sp];
     return Object.entries(SCSTAR).map(([k, v]) => [k, scFar([c[0], c[1], c[2], c[3] * .5], [v[0], v[1], v[2], v[3] * .5])]).sort((p, q) => p[1] - q[1])[0];
   };
-  let best = { n: 0, far: 1e9, k: '' };
-  for (let dy = 6; dy <= 15; dy++) for (let dx = -1.5; dx <= 1.5; dx += .5) for (const odd of [0, 1]) {
-    const at = q => one(36 + dx + q * 9.6, dy), mid = odd ? [at(0)] : [at(-.5), at(.5)], k = mid[0][0]; if (mid.some(m => m[0] !== k || m[1] > 34)) continue;
-    let n = mid.length, far = mid.reduce((a, m) => a + m[1], 0), near = 99;   // near は、星と数えなかった次の場所の遠さ。小さいと数が怪しい
-    for (let q = odd ? 1 : 1.5; q < 3; q++) { const e = [at(-q), at(q)]; if (e.some(m => m[0] !== k || m[1] > 40)) { near = Math.max(...e.map(m => m[1])); break; } n += 2; far += e[0][1] + e[1][1]; }
-    far = far / n - n * 4;   // 数が多く続くほうを信じる
-    if (far < best.far) best = { n, far, k, near };
+  const out = [];
+  for (let dy = 6; dy <= 15; dy++) for (let dx = -1.5; dx <= 1.5; dx += .5) {
+    let best = { n: 0, far: 1e9, k: '', dx, dy };
+    for (const odd of [0, 1]) {
+      const at = q => one(36 + dx + q * 9.6, dy), mid = odd ? [at(0)] : [at(-.5), at(.5)], k = mid[0][0]; if (mid.some(m => m[0] !== k || m[1] > 34)) continue;
+      let n = mid.length, far = mid.reduce((a, m) => a + m[1], 0), near = 99; const lim = Math.max(...mid.map(m => m[1])) + 13; let low = 99;   // near と low は、数えなかった場所と数えた場所の余裕。小さいと数が怪しい
+      for (let q = odd ? 1 : 1.5; q < 3; q++) { const e = [at(-q), at(q)]; if (e.some(m => m[0] !== k || m[1] > lim)) { near = Math.max(...e.map(m => m[1])) - lim; break; } n += 2; low = Math.min(low, lim - e[0][1], lim - e[1][1]); far += e[0][1] + e[1][1]; }
+      far = far / n - n * 4;   // 数が多く続くほうを信じる
+      if (far < best.far) best = { n, far, k, near, low, dx, dy };
+    }
+    out.push(best);
   }
-  return best;
+  return out;
+}
+/* 数えた星が怪しいか。金と虹の星は、いつも6つ並ぶ */
+const scDoubt = s => s.k === 'white' ? s.near < 3 || s.n < 6 && s.low < 4.5 : s.n < 6;
+const scLeast = l => l.reduce((a, b) => b.far < a.far ? b : a);
+const scStars = (img, x, y, f) => scLeast(scStarMap(img, x, y, f));
+/* 同じ段のカードは、星の高さもそろっている。段ぜんたいでいちばん合うずれを1つ選び、位置を直して星と枠を読み直す */
+function scRowFix(img, row, f) {
+  const cards = row.filter(c => c.card); if (!cards.length) return;
+  /* 枠の上の両角とまん中が、すぐ上の地の色と同じなら、カードの上が切れている。星は数えない */
+  const cut = c => { const up = scSpot(img, c.x, c.y, f, 16, -20, 34, -13); return [[16, 34], [62, 82], [108, 126]].every(([a, b]) => scFar(scSpot(img, c.x, c.y, f, a, -4, b, 3), up) < 16); };
+  if (cards.filter(cut).length * 2 > cards.length) { for (const c of cards) { c.cut = c.star.n > 0; c.star = { n: 0, far: 0, k: '', near: 99, low: 99 }; const a = scRank(img, c.x, c.y, f, 0); if (a.sure || c.rank.k === null) c.rank = { ...a, guess: null }; } return; }
+  const maps = cards.map(c => scStarMap(img, c.x, c.y, f)), sum = maps[0].map((_, i) => maps.reduce((n, m) => n + Math.min(20, m[i].far), 0)), i = sum.indexOf(Math.min(...sum)); if (sum[i] > 0) return;
+  const { dx, dy } = maps[0][i]; if (Math.abs(dx) > 1.4) return;   // ずれが大きすぎる段は、1枚ずつ読んだまま
+  cards.forEach((c, n) => { c.star = maps[n][i]; c.x += (dx - .5) * 2 * f; c.y += (dy - 11) * 2 * f; const a = scRank(img, c.x, c.y, f, c.star.n), b = c.rank; c.rank = !a.sure && b.k === 4 && (b.sure || a.k === null) ? b : a; });
 }
 /* 枠の飾りから、S+より上のランクを見分ける。sure は、決め手の色がはっきり出ているか */
 const SCHUE = {
@@ -101,19 +119,21 @@ function scHues(img, x, y, f, a, b, c, d) {
 
 /* ランク。{ k, sure, sig }。k が null なら知らない枠。sig は、同じ枠どうしをまとめるための色の並び */
 function scRank(img, x, y, f, stars) {
-  const at = (...b) => scHues(img, x, y, f, ...b), L = at(12, -10, 34, 4), R = at(108, -10, 130, 4), low = at(8, 154, 30, 174), tips = [-3, 0, 3].map(d => at(63, 169 + d, 79, 176 + d)), top = at(54, -24, 88, -8), edge = at(52, 158, 90, 170);
+  const at = (...b) => scHues(img, x, y, f, ...b), L = at(12, -10, 34, 4), R = at(108, -10, 130, 4), low = at(8, 154, 30, 174), tips = [-3, 0, 3].map(d => at(63, 169 + d, 79, 176 + d)), top = at(60, -12, 82, -6), wide = at(54, -24, 88, -8), edge = at(52, 158, 90, 170);
   const sig = [[8, -7, 24, 3], [118, -7, 134, 3], [6, 20, 12, 70], [130, 20, 136, 70], [40, 164, 56, 170], [86, 164, 102, 170], [63, -18, 79, -10]].flatMap(b => scSpot(img, x, y, f, ...b));
-  const navy = Math.min(L.navy, R.navy), ice = Math.min(L.ice, R.ice), metal = edge.red + edge.gold + edge.bronze;
-  if (navy > .12 && ice > .3 && low.ice > .4) return { k: 4, sure: true, sig };          // 青く光る枠
+  const navy = Math.min(L.navy, R.navy), metal = edge.red + edge.gold + edge.bronze + edge.purple;
+  if (low.ice > .4 && (metal > .35 || navy > .12)) return { k: 4, sure: true, sig };          // 青く光る枠
   if (navy < .1 && low.ice > .18 && metal > .55) return { k: 4, sure: true, sig };          // 羽と炎の枠
   if (navy > .12 && metal > .35) {                                                          // 茶色の枠。下の飾りの色で分かれる。上の飾りとも合うときだけ、確かとする
     const most = k => Math.max(...tips.map(t => t[k])), all = Math.min(...tips.map(t => t.gold + t.red + t.bronze + t.purple));
-    if (most('purple') > .15) return { k: 1, sure: most('purple') > .25, sig };
-    if (all < .25) return { k: 0, sure: top.gold < .05 && top.purple < .05, sig };
+    if (most('purple') > .15) return { k: 1, sure: most('purple') > .25 && low.ice < .3, sig };
+    if (all < .25 && top.gold > .2) return { k: null, guess: null, sure: false, sig };   // 冠があるのに、下の飾りが隠れている
+    if (all < .25) return { k: 0, sure: top.gold < .08 && top.purple < .08 && low.ice < .1, sig };
     if (tips[1].red > .16) return { k: 3, sure: tips[1].red > .22, sig };
+    if (top.gold < .04 && top.red < .04) return { k: 0, sure: false, sig };   // 冠がなければ、下の段の冠が見えているだけ
     return { k: 2, sure: most('gold') > .4 && tips[1].red < .1 && top.gold > .04, sig };
   }
-  if (stars === 6 && navy < .12 && metal < .35 && top.red + top.gold + top.bronze > .22) return { k: 4, sure: false, sig };   // 下が隠れた、羽と炎の枠
+  if (stars === 6 && navy < .12 && metal < .35 && wide.red + wide.gold + wide.bronze > .22) return { k: 4, sure: false, sig };   // 下が隠れた、羽と炎の枠
   /* 飾りのない枠。下地がだいだいなら L+ 以下、白っぽければ M と見当を付けて、人に確かめてもらう */
   const bg = scSpot(img, x, y, f, 118, -4, 132, 8), warm = bg[0] > 180 && bg[0] - bg[2] > 80, pale = Math.min(...bg) > 175;
   return { k: null, guess: metal < .7 && navy < .1 ? warm ? -4 : pale ? -3 : null : null, sure: false, sig };
@@ -121,7 +141,7 @@ function scRank(img, x, y, f, stars) {
 /* 左下の印から勢力を読む。はっきりしなければ空 */
 function scMark(img, x, y, f, lim = 24) {
   const m = scSpot(img, x, y, f, 22, 137, 42, 157, true), l = Object.entries(SCFAC).map(([k, v]) => [k, scFar(v, m)]).sort((a, b) => a[1] - b[1]);
-  return l[0][1] < lim && l[1][1] - l[0][1] > 6 ? l[0][0] : '';
+  return l.filter(v => v[1] < lim && v[1] - l[0][1] < 14).map(v => v[0]);   // 近い色が2つあれば、両方を候補にする
 }
 /* はっきり当たった場所。顔と勢力の印の両方が合った所だけを、並びを知る手がかりにする */
 async function scSeeds(img, book, facs, fw, cols, tick) {
@@ -129,7 +149,7 @@ async function scSeeds(img, book, facs, fw, cols, tick) {
   for (const h of await scRough(img, book, fw, cols, tick)) {
     await tick();
     const [a, b] = scTop(scFine(img, book, h.x, h.y, fw, .09, 16, 14)), id = book.ids[a.i];
-    if (a.s > .7 && a.s - b.s > .12 && [1, .95, 1.05].some(m => scMark(img, a.x + (fw - fw * m) / 2, a.y + (fw - fw * m) * .54, fw * m / 144, 40) === facs[id])) out.push({ ...a, h: id });
+    if (a.s > .7 && a.s - b.s > .12 && [1, .95, 1.05].some(m => scMark(img, a.x + (fw - fw * m) / 2, a.y + (fw - fw * m) * .54, fw * m / 144, 40)[0] === facs[id])) out.push({ ...a, h: id });
   }
   const most = Math.max(...out.map(s => s.s)); return out.filter(s => s.s > most - .2);
 }
@@ -148,10 +168,10 @@ function scFill(list, min, unit, to) {
   return out;
 }
 const SCSIZES = [.1636, .18, .148, .2, .134, .22, .12, .108, .245, .098];   // 画像の幅に対する、顔の絵の幅
-/* 1枚を読む。hint は前の画像で分かった並び。facs は { 英雄: 勢力 }。tick は少し進むたびに呼ばれ、画面を動かす間を作る */
-async function scPage(img, book, facs, hint, tick = async () => {}) {
+/* 同じ大きさのカードが並ぶ1かたまりを読む。hint は前の画像で分かった並び。sizes は試す大きさ。facs は { 英雄: 勢力 }。tick は少し進むたびに呼ばれ、画面を動かす間を作る */
+async function scGrid(img, book, facs, hint, tick, sizes) {
   let seeds = [], fw = 0;
-  for (const [r, cols] of [...(hint ? [[hint.r, hint.xs.map(v => v * img.width)]] : []), ...(hint ? SCSIZES.slice(0, 1) : SCSIZES).map(r => [r])]) {
+  for (const [r, cols] of [...(hint ? [[hint.r, hint.xs.map(v => v * img.width)]] : []), ...sizes.map(r => [r])]) {
     seeds = await scSeeds(img, book, facs, r * img.width, cols, tick); fw = r * img.width;
     if (new Set(seeds.map(s => s.h)).size > 1 && seeds.some(a => seeds.some(b => b !== a && Math.abs(a.y - b.y) < fw * .12 && Math.abs(a.x - b.x) > fw * .85))) break;
     if (cols && seeds.length) break;   // 並びが分かっていれば、1体でも当たれば読める
@@ -171,22 +191,34 @@ async function scPage(img, book, facs, hint, tick = async () => {}) {
     for (const x of xs) {
       await tick();
       const fa = scMark(img, x, y, f);
-      let star = scStars(img, x, y, f), rank = scRank(img, x, y, f, star.n); const ids = book.ids.map((h, i) => i).filter(i => !fa || facs[book.ids[i]] === fa);
+      let star = scStars(img, x, y, f), rank = scRank(img, x, y, f, star.n); const ids = book.ids.map((h, i) => i).filter(i => !fa.length || fa.includes(facs[book.ids[i]]));
       let list = [{ h: '', s: 0 }];
-      if (fa || star.n && rank.k !== null) {
+      if (fa.length || star.n && rank.k !== null) {
         const all = scFine(img, book, x, y, fw, .05, 20, 17, ids), top = () => scTop(all)[0].s;
         for (const m of [.94, 1.07]) if (top() < .8) { const w = fw * m; for (const b of scFine(img, book, x + (fw - w) / 2, y + (fw - w) * .54, w, .05, 20, 17, ids)) if (b.s > all[b.i].s) all[b.i] = b; }
         const best = {}; for (const b of scTop(all)) if (b.s > 0) best[book.ids[b.i]] ??= b;   // 同じ英雄の顔が2つあれば、良いほう
         list = [...Object.entries(best).map(([h, b]) => ({ h, s: b.s, at: b })), { h: '', s: 0 }];
       }
-      const sure = !!fa && list[0].s > .6 && list[0].s - (list[1]?.s || 0) > .1;
+      const sure = fa.length > 0 && list[0].s > .6 && list[0].s - (list[1]?.s || 0) > .1;
       /* 顔がはっきり合ったのに並びから少しずれていれば、顔に合わせて星と枠を読み直す */
       if (sure) { const b = list[0].at, u = b.x - (fw - b.fw) / 2, v = b.y - (fw - b.fw) * .54; if (Math.hypot(u - x, v - y) > fw * .02) { star = scStars(img, u, v, f); rank = scRank(img, u, v, f, star.n); } }
-      row.push({ x, y, fw, list: list.slice(0, 12), at: list[0].at, sure, fac: fa, star, rank, card: sure && (star.n > 0 || (rank.k ?? rank.guess ?? null) !== null || list[0].s > .72) || !!fa && (star.n > 0 || rank.sure || rank.guess !== undefined && rank.guess !== null && list[0].s > .4) });
+      row.push({ x, y, fw, list: list.slice(0, 12), at: list[0].at, sure, fac: fa, star, rank, card: sure && (star.n > 0 || (rank.k ?? rank.guess ?? null) !== null || list[0].s > .72) || fa.length > 0 && (star.n > 0 || rank.sure || rank.guess !== undefined && rank.guess !== null && list[0].s > .4) });
     }
+    scRowFix(img, row, f);
     if (row.some(c => c.sure) || row.filter(c => c.card && c.star.n).length > 1) rows.push(row);
   }
   return { r: fw / img.width, xs: xs.map(v => v / img.width), rows };
+}
+/* 1枚を読む。いちばん見つけやすい並びを読んだ後、その上と下に、大きさのちがう並びがないかも見る（英雄ホールの「共鳴の手」など） */
+async function scPage(img, book, facs, hint, tick = async () => {}) {
+  const main = await scGrid(img, book, facs, hint, tick, hint ? SCSIZES.slice(0, 1) : SCSIZES); if (!main || !main.rows.length) return null;
+  const fw = main.r * img.width, ys = main.rows.map(r => r[0].y), W = img.width * 4; let side = hint?.side;
+  for (const [a, b] of [[0, ys[0] - fw * .15], [ys.at(-1) + fw * 1.35, img.height]].map(p => p.map(v => Math.max(0, Math.round(v))))) {
+    if (b - a < fw * 1.4 || hint && !side) continue;
+    const part = await scGrid({ data: img.data.subarray(a * W, b * W), width: img.width, height: b - a }, book, facs, side, tick, side ? [] : [1.22, 1.42, .82, .7].map(m => m * main.r).filter(r => r > .09 && r < .3));
+    if (part?.rows.length) { for (const c of part.rows.flat()) { c.y += a; if (c.at) c.at = { ...c.at, y: c.at.y + a }; } main.rows.push(...part.rows); side = part; break; }
+  }
+  main.side = side; return main;
 }
 /* ==== ここから画面 ==== */
 const SKINS = 'afk-board.skins', scSame = (a, b) => a.v.reduce((n, v, i) => n + v * b.v[i], 0);
@@ -211,8 +243,8 @@ function scCard(c, cv) {
   const face = canvasOf(72, 83), b = c.at || c; face.getContext('2d').drawImage(cv, b.x, b.y, b.fw, b.fw * 165 / 144, 0, 0, 72, 83);
   const g = canvasOf(144, 165).getContext('2d', { willReadFrequently: true }); g.drawImage(cv, c.x, c.y, c.fw, c.fw * 165 / 144, 0, 0, 144, 165);
   const gold = c.star.k === 'gold', stars = c.star.n, k = c.rank.k ?? (stars ? null : c.rank.guess);
-  return { h: c.sure ? c.list[0].h : '', list: c.list.filter(x => x.h), sure: c.sure, fac: c.fac, k, e: !stars ? null : c.star.k === 'rainbow' ? 29 : gold ? 26 : (stars - 1) * 5, gold, sig: c.rank.sig, odd: c.rank.k === null,
-    ask: { hero: !c.sure, rank: !c.rank.sure || stars > 0 && c.star.near < 58 || !stars && k >= -2 }, img: pic.toDataURL('image/jpeg', .8), face: face.toDataURL('image/jpeg', .8), tab: scTable(g.getImageData(0, 0, 144, 165), 16, 14) };
+  return { cut: c.cut, h: c.sure ? c.list[0].h : '', list: c.list.filter(x => x.h), sure: c.sure, fac: c.fac[0] || '', k, e: !stars ? null : c.star.k === 'rainbow' ? 29 : gold ? 26 : (stars - 1) * 5, gold, sig: c.rank.sig, odd: c.rank.k === null,
+    ask: { hero: !c.sure, rank: !c.rank.sure || c.cut || stars > 0 && scDoubt(c.star) || !stars && k >= -2 }, img: pic.toDataURL('image/jpeg', .8), face: face.toDataURL('image/jpeg', .8), tab: scTable(g.getImageData(0, 0, 144, 165), 16, 14) };
 }
 /* 何枚かに写った同じ英雄を1体にまとめる。はっきり読めたほうを残す */
 function scMerge(list) {
@@ -228,18 +260,19 @@ function scMerge(list) {
   for (const c of out) if (c.ask.hero) {
     c.list = c.list.filter(x => !taken.has(x.h)); const [a, b] = c.list;
     if (a && a.s > .55 && a.s - (b?.s || 0) > .08) c.h = a.h;
+    if (a && a.s > .7 && a.s - (b?.s || 0) > .2) c.ask.hero = false;   // 似た英雄がほかのカードで決まり、残りとはっきり差がついた
   }
   return out;
 }
 /* 知らない枠を、同じ見た目どうしにまとめる */
 function scKinds(cards) {
   const kinds = [];
-  for (const c of cards) if (c.odd) { const g = kinds.find(g => g[0].sig.reduce((n, v, i) => n + Math.abs(v - c.sig[i]), 0) / c.sig.length < 22); if (g) g.push(c); else kinds.push([c]); }
-  return kinds;
+  for (const c of cards) if (c.odd) { const g = kinds.find(g => g[0].k === c.k && g[0].sig.reduce((n, v, i) => n + Math.abs(v - c.sig[i]), 0) / c.sig.length < 22); if (g) g.push(c); else kinds.push([c]); }
+  return kinds.filter(g => g.length > 1);   // 1体だけなら、ふつうの確認に並べる
 }
 
 const scanSheet = () => open(L('スクショで登録', 'Add from screenshots'), () => `
-  <ol class="how">${[['menu', L('ゲームの「英雄の殿堂」で、英雄の一覧を開く', 'Open your hero list in the game')], ['camera', L('上から下まで、何枚かに分けて撮る', 'Take several screenshots, top to bottom')], ['tap', L('まとめて選ぶ。重なって写っても大丈夫', 'Choose them all. Overlaps are fine')]].map(([i, t], n) => `<li>${svg(i, 26)}<span><b class="num">${n + 1}</b> ${t}</span></li>`).join('')}</ol>
+  <ol class="how">${[['menu', L('ゲームの「英雄ホール」を開く', 'Open your hero list in the game')], ['camera', L('上から下まで、何枚かに分けて撮る', 'Take several screenshots, top to bottom')], ['tap', L('まとめて選ぶ。重なって写っても大丈夫', 'Choose them all. Overlaps are fine')]].map(([i, t], n) => `<li>${svg(i, 26)}<span><b class="num">${n + 1}</b> ${t}</span></li>`).join('')}</ol>
   <button type="button" class="btn main go" data-a="scanpick">${svg('camera', 22)}${L('スクショを選ぶ', 'Choose screenshots')}</button>
   <input type="file" id="scanfile" accept="image/*" multiple hidden>
   <p class="muted small">${L('画像はこの端末の中だけで読み、どこにも送りません。', 'The images are read on this device only and never sent.')}</p>`, { help: 'scan' });
@@ -249,7 +282,7 @@ const scRankOf = k => k === null ? '' : k > 0 ? 'p' : k;
 const scRadios = (id, k, e, name, gear = true) => `${radios(`srank:${id}`, `${name} ${L('のランク', 'rank')}`, PICKS.slice(1), scRankOf(k))}
   ${k > 0 ? `<div class="more"><b>P</b>${radios(`spara:${id}`, `${name} P`, [1, 2, 3, 4].map(x => [x, x]), k)}</div>` : ''}
   ${gear && k !== null && k >= -2 ? `<div class="more"><b>${L('武器', 'EX')}</b>${radios(`sgear:${id}`, `${name} ${L('武器の+', 'weapon level')}`, [0, 5, 10, 15, 20, 25].map(x => [x, '+' + x]), e > 25 ? 25 : e)}</div>${e >= 25 ? `<div class="more"><b>${L('精錬', 'Refine')}</b>${radios(`sfine:${id}`, `${name} ${L('精錬', 'refine')}`, [0, 1, 2, 3, 4].map(x => [25 + x, x]), e)}</div>` : ''}` : ''}`;
-const scGrow = c => c.k === null ? '' : `${RANKNAME[c.k]}${c.k < -2 || c.e === null ? '' : c.e > 25 ? ` ${L('精錬', 'R')}${c.gold && !c.fixed ? L('1〜3', '1-3') : c.e - 25}` : ` +${c.e}`}`;
+const scGrow = c => c.k === null ? '' : `${RANKNAME[c.k]}${c.k < -2 || c.e === null ? c.cut ? L(' +？', ' +?') : '' : c.e > 25 ? ` ${L('精錬', 'R')}${c.gold && !c.fixed ? L('1〜3', '1-3') : c.e - 25}` : ` +${c.e}`}`;
 const scAsks = c => c.ask.hero || c.ask.rank || !c.h || c.k === null;
 /* 反映したときの育成。画面に出ていないもの（アクセサリ、読めなかった武器、精錬1〜3のどれか）は、今の入力を残す */
 function scNew(c) {
