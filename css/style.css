@@ -148,7 +148,7 @@ html[lang=en] .mi small { font-size: 9.5px; letter-spacing: -.03em; overflow-wra
 .prev { width: 64px; height: 73px; border-radius: 8px; border: 1px solid var(--line); }
 .jobs { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 14px; color: var(--ink); } .jobs span { display: flex; align-items: center; gap: 5px; }
 .mk { position: relative; display: grid; flex: none; }
-.fb { position: absolute; right: -8%; bottom: 0; width: 44%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 1px rgb(60 42 30 / .22); } .fb .fm { width: 74%; height: 74%; }
+.fb { position: absolute; right: -15%; bottom: -7%; width: 38%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 1px rgb(60 42 30 / .22); } .fb .fm { width: 74%; height: 74%; }
 .fm { flex: none; vertical-align: -2px; } .with .fb { display: none; } .chips button .fm { margin-right: 5px; }
 .jobs.two { grid-template-columns: repeat(2, auto); margin-top: 8px; font-weight: 500; }
 .medal.none { background: var(--c, var(--line)); }
