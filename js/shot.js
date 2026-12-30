@@ -90,7 +90,7 @@ function drawShot(v) {
     <p class="muted small">${L('画像は端末の中だけで読み、保存も送信もしません。', 'The image is read on this device only, never saved or sent.')}</p>`;
 }
 async function startShot(file, i) {
-  open(L('敵の英雄を選ぶ', 'Choose the enemy heroes'), drawShot, { busy: true, i }, 'full');
+  open(L('敵の英雄を選択', 'Choose the enemy heroes'), drawShot, { busy: true, i }, 'full');
   const mine = view;
   let r = null;
   try { r = await readShot(file); } catch { /* 読めない画像 */ }

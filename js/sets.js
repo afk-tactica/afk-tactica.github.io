@@ -14,7 +14,7 @@ function tidy(list) {
   const batch = {};
   for (const f of list.filter(f => !f.mode)) {
     f.mode = 'other'; f.set = f.setName = ''; f.no = 0;
-    /* 前の版の「まとめて保存」は、名前の頭に日付と番号があり、時刻が1ずつずれている */
+    /* 前の版の「一括保存」は、名前の頭に日付と番号があり、時刻が1ずつずれている */
     const m = f.name.match(/^(\d+\/\d+) (?:第|Team )([1-5])(?: |$)/);
     if (m) (batch[`${m[1]} ${f.updatedAt + +m[2] - 1}`] ||= []).push({ f, no: m[2] - 1, day: m[1], cut: m[0].length });
   }
@@ -73,8 +73,8 @@ function listPage() {
   return `${headBar(L('保存', 'Saved'), 'list')}<div class="stack">${homeNote()}
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="lmode" data-v="${k}" aria-pressed="${listMode === k}">${cluster(n)}${t}${all[k].length ? `<b class="cnt num">${all[k].length}</b>` : ''}</button>`).join('')}</div>
     ${items.length ? items.map(g => g[0].set ? setCard(g) : `<ul class="cards">${teamRow(g[0])}</ul>`).join('')
-      : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('まだありません', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="gomode" data-v="${listMode}">${L('編成を組む', 'Build teams')}</button></div>`}
-    <button type="button" class="btn" data-a="byhand">${svg('plus', 18)}${L('自分で並べる', 'Place by hand')}</button>${owned() ? '' : firstNote()}</div>`;
+      : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('保存データなし', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="gomode" data-v="${listMode}">${L('自動編成', 'Build teams')}</button></div>`}
+    <button type="button" class="btn" data-a="byhand">${svg('plus', 18)}${L('手動配置', 'Place by hand')}</button>${owned() ? '' : firstNote()}</div>`;
 }
 
 /* ---------- 保存する場所を選ぶ ---------- */
@@ -84,7 +84,7 @@ function pickSeat(v, self) {
   if (n < 2) return out;
   const here = mates(v.mode, v.set), room = groups(v.mode).filter(g => g[0].set === v.set || g.length < n);
   const taken = i => here.some(f => f !== self && f.no === i), swap = self && self.mode === v.mode && self.set === v.set;
-  if (room.length) out += `<label class="field">${L('セット', 'Set')}<select id="sset"><option value=""${here.length ? '' : ' selected'}>${L('新しいセット', 'New set')}</option>${room.map(g => `<option value="${g[0].set}"${g[0].set === v.set ? ' selected' : ''}>${esc(g[0].setName || MODES[v.mode][0])}${L('（', ' (')}${g.length}/${n}${L('）', ')')}</option>`).join('')}</select></label>`;
+  if (room.length) out += `<label class="field">${L('セット', 'Set')}<select id="sset"><option value=""${here.length ? '' : ' selected'}>${L('新規セット', 'New set')}</option>${room.map(g => `<option value="${g[0].set}"${g[0].set === v.set ? ' selected' : ''}>${esc(g[0].setName || MODES[v.mode][0])}${L('（', ' (')}${g.length}/${n}${L('）', ')')}</option>`).join('')}</select></label>`;
   return `${out}<div class="seg slim" role="group" aria-label="${L('何番目の編成か', 'Which team')}">${Array.from({ length: n }, (_, i) => `<button type="button" class="num" data-a="sno" data-v="${i}" aria-pressed="${v.no === i}" aria-label="${nth(i)}${taken(i) && swap ? L(' と入れ替える', ', swap') : ''}"${taken(i) && !swap ? ' disabled' : ''}>${taken(i) && swap ? svg('swap', 15) : ''}${i + 1}</button>`).join('')}</div>`;
 }
 const firstFree = (mode, set, self) => { const used = mates(mode, set).filter(f => f !== self).map(f => f.no); return [0, 1, 2, 3, 4].find(i => !used.includes(i)) ?? 0; };
@@ -102,11 +102,11 @@ const setSheet = set => open(L('セット', 'Set'), v => { const g = db.saved.fi
   <label class="field">${L('名前', 'Name')}<input type="text" id="sname" maxlength="40" value="${esc(g[0].setName)}"></label>
   <button type="button" class="btn main" data-a="setname">${L('名前を保存', 'Save name')}</button>
   <button type="button" class="btn danger" data-a="delset">${svg('trash', 18)}${L(`${g.length}編成をまとめて削除`, `Delete all ${g.length} teams`)}</button>`; }, { set, help: 'set' });
-const moveSheet = id => { const f = formOf(id); open(L('保存する場所', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}<button type="button" class="btn main" data-a="domove">${L('ここに移す', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
+const moveSheet = id => { const f = formOf(id); open(L('保存先', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}<button type="button" class="btn main" data-a="domove">${L('ここに移動', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
 
 /* ---------- 押したとき ---------- */
 const keepNames = () => { if ($('#fname')) Object.assign(view, { fname: $('#fname').value, fnote: $('#fnote').value }); };
-/* 盤面に、保存していない並びがあれば残す。なければ新しい盤面にする */
+/* マップに、保存していない並びがあれば残す。なければ新しいマップにする */
 const blankFor = (mode, set = '', no = 0) => {
   const d = db.draft, s = savedOf(d), idle = s ? same(s, d) : !Object.keys(d.ally).length && !Object.keys(d.foe).length;
   return { idle, form: { ...newDraft(mapFor(mode, no, d.map)), mode, set, no } };
@@ -115,7 +115,7 @@ const setAct = {
   lmode: v => { listMode = v; render(); },
   gomode: v => { if (db.auto.mode !== v) autoAct.mode(v); show('auto'); },
   byhand: () => { const { idle, form } = blankFor(listMode); if (idle) change(d => Object.assign(d, form)); show('board'); },
-  fill: v => { const [set, no] = v.split('|'), { idle, form } = blankFor(listMode, set, +no); change(d => Object.assign(d, form)); show('board'); if (!idle) toast(L('新しい盤面にしました', 'Started a new board'), true); },
+  fill: v => { const [set, no] = v.split('|'), { idle, form } = blankFor(listMode, set, +no); change(d => Object.assign(d, form)); show('board'); if (!idle) toast(L('新しいマップにしました', 'Started a new board'), true); },
   smode: v => { keepNames(); moveTo(v); drawKeep(); },
   sno: v => { keepNames(); view.no = +v; drawKeep(); },
   setmenu: setSheet,

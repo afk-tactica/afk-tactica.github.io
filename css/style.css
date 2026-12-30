@@ -354,3 +354,30 @@ html[lang=en] .hr > .radios span { letter-spacing: -.05em; }
 .fight { position: relative; } .wipe { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 700; } .fight > .wipe { position: absolute; top: 0; right: 0; } .wipe.all { margin: -8px -8px -8px auto; }
 .tri { grid-template-columns: 1fr 1fr 1fr; } .tri .btn { padding: 6px 4px; font-size: 14px; }
 @media (max-width: 360px) { .tri { grid-template-columns: auto auto 1fr; } .tri .btn { font-size: 12.5px; gap: 4px; padding: 6px 8px; } }
+
+/* 背景の風景と、その上に置くもの */
+:root { --glass: rgb(20 32 64 / .62); --gilt: #ffcf5c; }
+body { background: #2c6f9c; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; height: 100vh; height: 100lvh; background: linear-gradient(rgb(16 28 66 / 0) 150px, rgb(16 34 66 / .26) 260px), url("../art/world.webp") 50% 0 / cover no-repeat #2c6f9c; }
+.top { min-height: calc(120px + env(safe-area-inset-top)); color: #fff; }
+.top h1 { font-size: 34px; letter-spacing: .06em; text-shadow: 0 2px 10px rgb(10 20 60 / .55), 0 1px 2px rgb(10 20 60 / .6); }
+.top h1 .i { color: var(--gilt); filter: drop-shadow(0 1px 3px rgb(10 20 60 / .6)); }
+.top.slim { min-height: 0; } .top.slim .mapbtn { text-shadow: 0 1px 6px rgb(10 20 60 / .8); } .top.slim .mapbtn small { color: #e8f1ff; } .top.slim .mapbtn b::after { border-color: var(--gilt); }
+.btn.onbar, .top .icon { border: 1px solid rgb(255 255 255 / .28); background: var(--glass); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.stack > .cap, .stack > .legend, .row > .cap.small, .stack > .muted, .stack > p.small { width: fit-content; max-width: 100%; padding: 5px 12px; border-radius: 14px; background: var(--glass); color: #fff; }
+.stack > .cap .i, .stack > .legend .i, .row > .cap .i { color: var(--gilt); } .stack > .cap:has(.wipe) { width: 100%; } .stack > .cap .wipe.all { color: #ffe3a1; } .row > .cap.small { flex: none; }
+.stack > .mid { justify-self: center; } .stack > .legend { gap: 4px 18px; }
+#result > .sum, .stack > .sum { padding: 14px 16px; border-radius: var(--cut); background: var(--card); box-shadow: 0 4px 16px rgb(12 24 60 / .18); }
+.welcome h2, .welcome ol { color: #fff; text-shadow: 0 2px 10px rgb(10 20 60 / .7); } .welcome h2 { font-size: 29px; } .welcome { padding-top: 24px; } .welcome .btn.text { justify-self: center; border-radius: 14px; background: var(--glass); color: #fff; } .busy { border-radius: var(--cut); background: var(--glass); color: #fff; font-weight: 700; }
+.empty { border-radius: var(--cut); background: rgb(255 255 255 / .92); }
+.fight, .team, .hr, .set, .src, .seg button, .strip, .box { box-shadow: 0 4px 14px rgb(12 24 60 / .14); } .radios, dialog .seg button { box-shadow: none; }
+.fight, .team, .hr, .set, .seg button, .src, .btn { border-color: rgb(255 255 255 / .7); } dialog .btn, dialog .seg button, dialog .hr, .team .btn, .strip .btn, .set .btn, .dock .btn { border-color: var(--line); }
+.seg [aria-pressed=true], dialog .seg [aria-pressed=true] { border-color: var(--green); }
+/* 進むためのボタンは金色 */
+.btn.main, dialog .btn.main, .dock .btn.main { border: 0; background: linear-gradient(#ffe08a, #ffbc3d); color: #4a2a05; box-shadow: 0 3px 0 #d98a18, 0 8px 18px rgb(120 70 0 / .2); font-weight: 700; } .btn.main:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 #d98a18; }
+#tabs { border-top: 1px solid rgb(255 255 255 / .2); background: rgb(18 30 62 / .86); } #tabs button { color: #b9c8e8; } #tabs button[aria-current] { color: var(--gilt); }
+.dock { border-radius: 18px 18px 0 0; }
+#app > .board { border: 2px solid rgb(255 255 255 / .55); background: rgb(28 38 72 / .9); }
+/* 下から出る画面の頭にも、同じ空を敷く */
+.sheethead { color: #fff; background: linear-gradient(rgb(16 32 74 / .28), rgb(16 32 74 / .28)), url("../art/sky.webp") 0 42% / cover #2f63a3; text-shadow: 0 1px 6px rgb(10 20 60 / .8); } .sheethead .i { color: var(--gilt); } .sheethead .btn { border-color: rgb(255 255 255 / .28); background: var(--glass); color: #fff; } .body { padding-top: 14px; }
+.welcome h2 { padding: 12px 16px; border-radius: var(--cut); background: rgb(20 32 64 / .5); }

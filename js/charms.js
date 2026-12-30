@@ -56,7 +56,7 @@ const statText = t => TYPES[t].split(' ').map(k => L(...STAT[k])).join(L('・', 
 /* 編成の5人に合うアクセサリ */
 function charmRow(h) {
   const own = db.roster[h] || db.roster[PAIRS[h]], c = CHARM[h] || CHARM[PAIRS[h]]; if (!c) return '';
-  return `<div class="cr"><div class="who">${card(h, own)}<b>${esc(heroName(h))}</b></div><div><p class="ct">${charmIcon(c.t, 30)}<b>${c.t}</b><span>${statText(c.t)}</span></p>${own?.c ? `<p class="cn">${own.c === c.t ? `${svg('check', 16)}${L('付けている', 'Equipped')}` : `${L('今は', 'Now')} ${charmIcon(own.c, 20)} ${own.c}`}</p>` : ''}<p class="cs">${svg(SETS[c.s][0], 18)}<span>${L(SETS[c.s][1], SETS[c.s][2])}</span></p></div></div>`;
+  return `<div class="cr"><div class="who">${card(h, own)}<b>${esc(heroName(h))}</b></div><div><p class="ct">${charmIcon(c.t, 30)}<b>${c.t}</b><span>${statText(c.t)}</span></p>${own?.c ? `<p class="cn">${own.c === c.t ? `${svg('check', 16)}${L('装着中', 'Equipped')}` : `${L('今は', 'Now')} ${charmIcon(own.c, 20)} ${own.c}`}</p>` : ''}<p class="cs">${svg(SETS[c.s][0], 18)}<span>${L(SETS[c.s][1], SETS[c.s][2])}</span></p></div></div>`;
 }
 const charmSheet = team => open(L('アクセサリ', 'Accessories'), () => `<p class="flag">${svg('info', 20)}<span>${L('勝率には入っていません', 'Not counted in the win rate')}</span></p>
   <div class="crs">${team.map(charmRow).join('')}</div>

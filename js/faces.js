@@ -64,9 +64,9 @@ function drawFaces(v) {
   const list = all.filter(h => (!v.fac || piece(h === 'Twins' ? 'Elijah' : h).faction === v.fac) && (!q || kana(heroName(h)).includes(q) || h.toLowerCase().includes(q)));
   const box = (p, c) => `<i class="cut ${c}" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${p.size * 100}%"></i>`;
   return `<div class="pane" id="pane"><div class="canvas" data-a="facetap"><img src="${v.url}" alt="${L('選んだスクショ', 'Your screenshot')}">${v.done.map(p => box(p, 'ok')).join('')}${v.at ? box(v.at, '') : ''}</div></div>
-  ${v.at ? `<div class="row"><img class="prev" src="${v.img}" alt="${L('切り抜いた顔', 'Cut out face')}"><div class="step grow"><button type="button" class="btn icon" data-a="facesize" data-v="-1" aria-label="${L('枠を小さく', 'Smaller')}">−</button><button type="button" class="btn icon" data-a="facesize" data-v="1" aria-label="${L('枠を大きく', 'Larger')}">＋</button></div><button type="button" class="btn" data-a="facestop">${L('やめる', 'Cancel')}</button></div>
-    <input type="search" id="fq" placeholder="${L('名前で探す', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('名前で探す', 'Search by name')}" value="${esc(v.q || '')}">
-    ${facChips('facefac', v.fac || '', L('よく使う順', 'Popular'))}<div id="fhits">${faceHits(list)}</div>`
+  ${v.at ? `<div class="row"><img class="prev" src="${v.img}" alt="${L('切り抜いた顔', 'Cut out face')}"><div class="step grow"><button type="button" class="btn icon" data-a="facesize" data-v="-1" aria-label="${L('枠を小さく', 'Smaller')}">−</button><button type="button" class="btn icon" data-a="facesize" data-v="1" aria-label="${L('枠を大きく', 'Larger')}">＋</button></div><button type="button" class="btn" data-a="facestop">${L('キャンセル', 'Cancel')}</button></div>
+    <input type="search" id="fq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q || '')}">
+    ${facChips('facefac', v.fac || '', L('人気順', 'Popular'))}<div id="fhits">${faceHits(list)}</div>`
     : `<p class="tip">${svg('tap')}${v.done.length ? L('次の顔をタップ', 'Tap the next face') : L('顔をタップ', 'Tap a face')}</p><button type="button" class="btn main" data-a="faces">${svg('check', 20)}${L('終わる', 'Finish')}</button>`}`;
 }
 const faceHits = list => `<div class="heroes">${list.slice(0, 60).map(h => `<button type="button" class="hero" data-a="faceput" data-v="${esc(h)}"${faces[h] ? ' data-on' : ''}>${medal(h, true)}<b>${esc(heroName(h))}</b></button>`).join('')}</div>`;

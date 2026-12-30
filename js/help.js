@@ -5,21 +5,21 @@ const dot = (fill, stroke = fill) => `<svg width="40" height="44" viewBox="-20 -
 const glyph = n => `<span class="gl">${svg(n, 28)}</span>`;
 const pill = (t, r) => `<b class="pill" data-r="${r}">${t}</b>`;
 const HELP = {
-  build: [L('組む', 'Build'), () => [
-    [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。盤面の絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
-    [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週の盤面で組みます。2勝以上する見込みが高い順です。盤面は月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
+  build: [L('編成', 'Build'), () => [
+    [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
+    [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
     [cluster(5), L('頂上リーグ', 'Supreme League'), L('5編成を組みます。3勝以上する見込みが高い順です。', 'Five teams, ordered by the chance to win three or more.')],
-    [cluster(0), L('その他', 'Other'), L('1〜5編成を選び、盤面も1戦ずつ変えられます。ギルド対決と神像紛争は、ボタンで盤面までそろいます。', 'Pick one to five teams and a map for each. Guild Duel and the Statue event fill in the maps for you.')],
+    [cluster(0), L('その他', 'Other'), L('1〜5編成を選び、マップも1戦ずつ変えられます。ギルド対決と神像紛争は、ボタンでマップまでそろいます。', 'Pick one to five teams and a map for each. Guild Duel and the Statue event fill in the maps for you.')],
     ['', '', L('同じ英雄と同じアーティファクトは、1度に1編成だけで使います。', 'Each hero and each artifact is used in only one team at a time.')]]],
-  fight: [L('盤面と相手', 'Map and enemy'), () => [
-    [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('arena-1'), mini: true })}</span>`, L('盤面', 'Map'), L('左下の明るいマスが味方、右上の赤いマスが敵、濃いマスは置けない場所です。', 'Light tiles at the lower left are yours, red tiles are the enemy, dark tiles are blocked.')],
-    [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも組めます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
+  fight: [L('マップと対戦相手', 'Map and enemy'), () => [
+    [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('arena-1'), mini: true })}</span>`, L('マップ', 'Map'), L('左下の明るいマスが味方、右上の赤いマスが敵、濃いマスは置けない場所です。', 'Light tiles at the lower left are yours, red tiles are the enemy, dark tiles are blocked.')],
+    [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも編成できます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
     [glyph('trash'), L('リセット', 'Reset'), L('入れた相手を、育成ごと消します。1試合ずつでも、全部まとめてでも消せます。押した直後なら元に戻せます。', 'Clears the enemies and their levels, for one match or all of them. You can undo right after.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
   level: [L('相手の育成', 'Enemy level'), () => [
-    ['<b class="gl">＝</b>', L('同じ', 'Same'), L('自分の主力と同じくらいの育成と見て計算します。', 'Assumes the enemy is invested about as much as your best heroes.')],
-    ['<b class="gl">▲</b>', L('上、下', 'High, Low'), L('相手のほうが育っていれば上、そうでなければ下を選びます。勝率が変わります。', 'Pick High if they are ahead of you, Low if behind. The win rates change.')],
-    [glyph('chart'), L('1体ずつ', 'One by one'), L('相手の英雄をタップして「相手の育成」を開くと、ランクと武器を入れられます。入れた英雄はその値で計算し、上、同じ、下は入れていない英雄だけに効きます。', 'Tap the enemy heroes and open "Their levels" to enter ranks and weapons. Those heroes use your values, and High, Same or Low applies only to the rest.')]]],
+    ['<b class="gl">＝</b>', L('同格', 'Same'), L('自分の主力と同じくらいの育成と見て計算します。', 'Assumes the enemy is invested about as much as your best heroes.')],
+    ['<b class="gl">▲</b>', L('格上、格下', 'High, Low'), L('相手の育成が上なら格上、下なら格下を選びます。勝率が変わります。', 'Pick High if they are ahead of you, Low if behind. The win rates change.')],
+    [glyph('chart'), L('1体ずつ', 'One by one'), L('相手の英雄をタップして「相手の育成」を開くと、ランクと武器を入れられます。入力した英雄はその値で計算し、格上、同格、格下は未入力の英雄だけに反映します。', 'Tap the enemy heroes and open "Their levels" to enter ranks and weapons. Those heroes use your values, and High, Same or Low applies only to the rest.')]]],
   match: [L('全体の見込み', 'Overall chance'), () => [
     [ring(.68, ''), L('大きい輪', 'Large ring'), L('書いてある勝ち数以上を取れる見込みです。殿堂アリーナなら2勝以上、頂上リーグなら3勝以上です。', 'The chance to win at least the number shown: two in Supreme Arena, three in Supreme League.')],
     ['<span class="pips"><i class="good" style="height:44px"></i><i class="even" style="height:32px"></i><i class="bad" style="height:22px"></i></span>', L('棒', 'Bars'), L('左から第1、第2と、それぞれの編成の勝率です。高いほど勝ちやすい編成です。', 'Each team in order, from the left. Taller means more likely to win.')],
@@ -30,19 +30,19 @@ const HELP = {
     [`<div class="dim">${wl(30, 20, '')}</div>`, L('薄い帯', 'Faded bar'), L('同じ5人の記録がないときに、似た編成の記録を出しています。', 'Shown when these exact five have no record. It is the record of similar teams.')],
     [glyph('sword'), L('剣の付いた帯', 'Bar with swords'), L('入れた相手の型と戦った記録です。', 'The record against the kind of enemy you entered.')],
     ['<b class="gl sm">Tide<br>surge</b>', L('英語の名前', 'The name on top'), L('その編成に合うアーティファクトです。', 'The artifact that suits the team.')],
-    [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左下の丸がアクセサリです。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the lower left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
+    [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左下の丸がアクセサリです。タップすると、その英雄を外して再編成します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the lower left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
-  place: [L('並べ方', 'Placement'), () => [
+  place: [L('配置', 'Placement'), () => [
     [dot('#5a77b8', '#a9c0f5'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
     [`<span class="row">${glyph('ghost')}${glyph('wedge')}</span>`, L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
-    ['', '', L('並べ方は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
+    ['', '', L('配置は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
   charm: [L('アクセサリ', 'Accessories'), () => [
     [charmIcon('Arcane', 38), L('種類', 'Type'), L('英雄ごとに付けられる5種類です。★はゲームがすすめる種類です。記号はゲームの絵に近い形で描いたもので、名前は英語です。同じ種類のミシック（VI+以上）を3つそろえると効果が付きます。', 'Each hero can wear one of five types. ★ marks the one the game recommends. The symbols are drawn for this app to resemble the ones in the game. The bonus needs three Mythic ones (VI+ or higher) of the same type.')],
     [glyph('gem'), L('下の行', 'Second line'), L('その英雄がアクセサリを3つ付けたときの効果です。数字はミシックのもので、下のランクでは弱くなります。', 'The effect once the hero wears three accessories. Numbers are for Mythic and are lower below that.')],
     [glyph('chart'), L('勝率', 'Win rate'), L('アクセサリの勝敗の記録がないので、勝率には入れていません。', 'There are no records by accessory, so the win rate leaves them out.')]]],
-  ask: [L('この英雄も持ってる？', 'Do you own these too?'), () => [
-    [glyph('person'), L('まだ入れていない英雄', 'Heroes not entered yet'), L('持っていれば、もっと良い編成になりそうな英雄です。ランクを選んで組み直してください。', 'These heroes could make better teams. Pick their rank and rebuild.')],
+  ask: [L('おすすめ英雄', 'Do you own these too?'), () => [
+    [glyph('person'), L('まだ入れていない英雄', 'Heroes not entered yet'), L('持っていれば、もっと良い編成になりそうな英雄です。ランクを選んで再編成してください。', 'These heroes could make better teams. Pick their rank and rebuild.')],
     [glyph('plus'), L('右の印', 'Marks on the right'), L('一緒に組む英雄です。', 'The heroes they would team up with.')]]],
   rank: [L('ランク', 'Rank'), () => [
     [pill('〜L+', -4), L('レジェンド+まで', 'Up to Legendary+'), ''], [pill('M', -3), L('ミシック', 'Mythic'), ''], [pill('M+', -2), L('ミシック+', 'Mythic+'), L('ここから専用装備が使えます。', 'EX weapons unlock here.')],
@@ -53,12 +53,12 @@ const HELP = {
     [pill('4', 'g'), L('精錬', 'Refine'), L('+25にした後の段階です。+25を選ぶと出ます。', 'The steps after +25. It appears once you pick +25.')],
     [`<svg width="96" height="54" viewBox="0 0 100 56" aria-hidden="true">${starRow(20, 14)}<g transform="translate(0 26)">${starRow(29, 14)}</g></svg>`, L('カードの星', 'Stars on the card'), L('+5ごとに1つ増えます。+25で6つになり、精錬で金色、精錬4で虹色に変わります。', 'One star for every +5, six at +25. They turn gold with refining and rainbow at refine 4.')],
     ['', '', L('空けておくと、武器の差はないものとして計算します。+25より下の差は記録がないので、仮の値です。', 'If you leave it blank, the weapon makes no difference in the estimate. There is no record for levels below +25, so those gaps are provisional.')]]],
-  roster: [L('自分の育成', 'My heroes'), () => [
-    [glyph('tap'), L('ランクをタップ', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、組める編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
-    ['<b class="gl num">5</b>', L('5体から組める', 'Five to start'), L('5体入れると、下のボタンで組めます。', 'With five heroes, the button below starts building.')],
-    [glyph('text'), L('文字でまとめて', 'As text'), L('一番下から、名前とランクの文字や表計算の表を貼れます。', 'At the bottom you can paste names and ranks, or cells from a spreadsheet.')],
+  roster: [L('英雄育成', 'My heroes'), () => [
+    [glyph('tap'), L('ランクを選択', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、使える編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
+    ['<b class="gl num">5</b>', L('5体から使える', 'Five to start'), L('5体入れると、下のボタンから編成できます。', 'With five heroes, the button below starts building.')],
+    [glyph('text'), L('テキスト入力', 'As text'), L('一番下から、名前とランクの文字や表計算の表を貼れます。', 'At the bottom you can paste names and ranks, or cells from a spreadsheet.')],
     [glyph('box'), L('保存', 'Saving'), L('選ぶたびに、この端末の中に保存します。外には送りません。', 'Every tap is saved on this device. Nothing is sent anywhere.')]]],
-  board: [L('盤面', 'Board'), () => [
+  board: [L('マップ', 'Board'), () => [
     [glyph('tap'), L('置く、動かす', 'Place and move'), L('空いたマスをタップして英雄を選びます。置いた英雄をタップしてから別のマスをタップすると、動かすか入れ替えます。', 'Tap an empty tile to choose a hero. Tap a placed hero, then another tile, to move or swap.')],
     [dot('#5a77b8', '#a9c0f5'), L('明るいマス', 'Light tiles'), L('味方のマスです。番号は左下から数えます。前は右上です。', 'Your tiles, numbered from the lower left. Front is upper right.')],
     [dot('#c2546a', '#f79bab'), L('赤いマス', 'Red tiles'), L('敵のマスです。相手の英雄も置けます。', 'Enemy tiles. You can place enemy heroes too.')],
@@ -68,8 +68,8 @@ const HELP = {
     ['<b class="gl">●</b>', L('名前の横の丸', 'Dot by the name'), L('保存した後に変えたところがある印です。', 'You have changes that are not saved.')]]],
   list: [L('保存した編成', 'Saved teams'), () => [
     [cluster(3), L('セット', 'Set'), L('殿堂アリーナは3編成、頂上リーグは5編成を1つのセットで残します。その他は、まとめて保存したときだけセットになります。', 'Supreme Arena keeps three teams as one set, Supreme League five. Other makes a set only when you save teams together.')],
-    [glyph('tap'), L('タップ', 'Tap'), L('盤面とメモを見られます。並びを直したり、別の場所に移したりできます。', 'Opens the board and the note. You can change the layout or move the team.')],
-    [glyph('plus'), L('自分で並べる', 'Place by hand'), L('空の盤面から、自分で英雄を置けます。セットの空いた枠の＋からも始められます。', 'Put heroes on the board yourself. You can also start from the plus in an empty slot of a set.')]]],
+    [glyph('tap'), L('タップ', 'Tap'), L('マップとメモを見られます。並びを直したり、別の場所に移したりできます。', 'Opens the board and the note. You can change the layout or move the team.')],
+    [glyph('plus'), L('手動配置', 'Place by hand'), L('空のマップから、自分で英雄を置けます。セットの空いた枠の＋からも始められます。', 'Put heroes on the board yourself. You can also start from the plus in an empty slot of a set.')]]],
   foe: [L('相手の英雄', 'Enemy heroes'), () => [
     [glyph('tap'), L('選ぶ', 'Choose'), L('タップで入れて、もう一度タップで外します。5体までです。', 'Tap to add, tap again to remove. Up to five.')],
     [glyph('chart'), L('相手の育成', 'Their levels'), L('ランクと武器を、全員まとめて、または1体ずつ入れられます。入れた分だけ勝率に反映します。分からない英雄は空のままで大丈夫です。', 'Enter ranks and weapons for all of them at once or one by one. The win rate uses what you enter, and you can leave the rest empty.')],
@@ -77,26 +77,26 @@ const HELP = {
   shot: [L('スクショの読み取り', 'Reading a screenshot'), () => [
     [glyph('camera'), L('絵を見て選ぶ', 'Match the picture'), L('左の絵と同じ英雄を選んでください。選んだ答えは色の特徴だけを覚えて、次から先に選んでおきます。', 'Pick the hero in the picture. Only the color pattern is remembered, so next time it is picked for you.')],
     [glyph('more'), L('ほかの英雄', 'More heroes'), L('候補にいないときにタップします。', 'Tap when the hero is not listed.')]]],
-  maps: [L('盤面を選ぶ', 'Choosing a map'), () => [
+  maps: [L('マップを選択', 'Choosing a map'), () => [
     [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('sa-1'), mini: true })}</span>`, L('形で選ぶ', 'Match the shape'), L('ゲームの配置画面と同じ形を選んでください。左下が味方です。', 'Pick the shape you see on the placement screen. Yours is at the lower left.')]]],
-  edit: [L('盤面を作る', 'Making a map'), () => [
+  edit: [L('マップを作成', 'Making a map'), () => [
     [glyph('tap'), L('塗る', 'Paint'), L('種類を選んでからマスをタップします。もう一度タップすると消えます。', 'Choose a type, then tap tiles. Tap again to erase.')],
     [glyph('swap'), L('反対側も同じ形', 'Mirror'), L('味方を塗ると、敵の側にも同じ形ができます。', 'Painting your side also paints the same shape for the enemy.')]]],
   form: [L('保存した編成', 'Saved team'), () => [
-    [glyph('board'), L('盤面で開く', 'Open'), L('盤面に戻して、並びを変えられます。元の編成も残したいときは、別の編成として保存してください。', 'Puts it back on the board so you can change it. To keep the original too, save it as a new team.')],
+    [glyph('board'), L('マップで開く', 'Open'), L('マップに戻して、並びを変えられます。元の編成も残したいときは、別の編成として保存してください。', 'Puts it back on the board so you can change it. To keep the original too, save it as a new team.')],
     [glyph('swap'), L('保存している場所', 'Where it is kept'), L('遊ぶ場所や、セットの中の番号を変えられます。', 'Change the mode, the set or the team number.')]]],
   save: [L('保存', 'Save'), () => [
-    [cluster(3), L('保存する場所', 'Where to keep it'), L('遊ぶ場所を選びます。殿堂アリーナと頂上リーグは、どのセットの何番目に入れるかも選べます。', 'Choose the mode. For Supreme Arena and Supreme League, also choose the set and the team number.')],
+    [cluster(3), L('保存先', 'Where to keep it'), L('遊ぶ場所を選びます。殿堂アリーナと頂上リーグは、どのセットの何番目に入れるかも選べます。', 'Choose the mode. For Supreme Arena and Supreme League, also choose the set and the team number.')],
     [glyph('mark'), L('上書きと、別の編成', 'Overwrite or new'), L('上書きは元の編成を書き換えます。別の編成として保存すると、元の編成も残ります。', 'Overwrite replaces the saved team. Save as new keeps both.')]]],
   set: [L('セット', 'Set'), () => [
     [cluster(3), L('ひとまとまり', 'One group'), L('同じ試合で使う編成をまとめたものです。', 'Teams you use in the same match.')],
     [glyph('swap'), L('番号を変える', 'Change the number'), L('同じセットの中で番号を選ぶと、2つの編成が入れ替わります。', 'Choosing a used number in the same set swaps the two teams.')]]],
   share: [L('書き出し', 'Export'), () => [
     [glyph('share'), L('画像', 'Image'), L('配置図を1枚の画像にして、送るか保存します。', 'Makes one picture of the placement to send or save.')],
-    [glyph('text'), L('文字', 'Text'), L('コピーした文字は、「自分で並べる」を開いて、「その他」の「文字から並べる」に貼ると戻せます。', 'Open Place by hand, then More, then Place from text, and paste the copied text there.')]]],
-  text: [L('文字から並べる', 'Place from text'), () => [
-    [glyph('text'), L('番号と名前', 'Number and name'), L('1行に1つずつ、マスの番号と英雄の名前を書きます。盤面の名前がなければ、今の盤面に置きます。', 'One per line, tile number then hero name. Without a map name, the current map is used.')]]],
-  rtext: [L('文字で入れる', 'Enter as text'), () => [
+    [glyph('text'), L('文字', 'Text'), L('コピーした文字は、「手動配置」を開いて、「その他」の「テキストから配置」に貼ると戻せます。', 'Open Place by hand, then More, then Place from text, and paste the copied text there.')]]],
+  text: [L('テキストから配置', 'Place from text'), () => [
+    [glyph('text'), L('番号と名前', 'Number and name'), L('1行に1つずつ、マスの番号と英雄の名前を書きます。マップの名前がなければ、今のマップに置きます。', 'One per line, tile number then hero name. Without a map name, the current map is used.')]]],
+  rtext: [L('テキスト入力', 'Enter as text'), () => [
     [glyph('text'), L('書き方', 'Format'), L('「ローランド S+ EX15」「アルナ P1 精錬2」のように、名前、ランク、武器の順に並べます。読めた英雄だけ書き換えます。', 'Name, rank, weapon, like "Rolan S+ EX15" or "Alna P1 R2". Only the heroes it can read are changed.')]]],
   faces: [L('英雄の顔', 'Hero faces'), () => [
     [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄のカードが並んだ画面なら、どれでも使えます。顔のまん中をタップし、−と＋で枠の大きさを合わせて、名前を選びます。', 'Any screen with hero cards works. Tap the middle of a face, fit the frame with − and ＋, then pick the name.')],
@@ -105,7 +105,7 @@ const HELP = {
     ['', '', `<span class="jobs">${jobRow()}</span>`],
     ['', '', `${L('角の丸は勢力です。', 'The small circle shows the faction.')}<span class="jobs two">${facRow()}</span>`]]],
   backup: [L('バックアップ', 'Backup'), () => [
-    [glyph('share'), L('書き出す', 'Export'), L('編成、育成、自作の盤面、足した顔を1つのファイルにします。', 'Puts teams, heroes, custom maps and added faces in one file.')],
+    [glyph('share'), L('書き出し', 'Export'), L('編成、育成、自作のマップ、足した顔を1つのファイルにします。', 'Puts teams, heroes, custom maps and added faces in one file.')],
     [glyph('box'), L('読み込む', 'Import'), L('同じ編成や育成があれば、新しいほうを残します。iPhoneとAndroidの間でも移せます。', 'If the same team or hero data exists, the newer one is kept. Works between iPhone and Android too.')]]],
 };
 function showTip(k) {

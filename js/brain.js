@@ -171,7 +171,7 @@ function missing({ roster, foes, grow = [], level = 0, plans }) {
   return Object.values(out).sort((a, b) => b.p - a.p).slice(0, 6);
 }
 
-/* ---------- 盤面に並べる ---------- */
+/* ---------- マップに並べる ---------- */
 const DEPTH = { 'タンク': .9, '戦士': .7, '暗殺者': .45, 'サポート': .35, '魔導士': .25, '射手': .2 };
 const CARRY = { 'タンク': 1, '戦士': 2, '暗殺者': 2.6, 'サポート': 1.2, '魔導士': 3, '射手': 3 };
 const expand = team => team.flatMap(h => h === 'Twins' ? ['Elijah', 'Lailah'] : [h]);
