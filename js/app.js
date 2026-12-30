@@ -29,7 +29,7 @@ const heroCount = side => new Set(Object.values(side).filter(id => !isSpirit(id)
 
 /* ---------- 保存 ---------- */
 const KEY = 'afk-board.v1';
-const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '' });
+const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '' });
 const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [] };
 let storageOk = true;
 function load() {
@@ -37,6 +37,7 @@ function load() {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (raw) {
       const c = clean(raw);
+      tidy(c.saved);
       Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster: cleanRoster(raw.roster, raw.rosterV), rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks) });
       const d = raw.draft && cleanForm(raw.draft, db.maps);
       if (d) db.draft = Object.assign(core(d), { id: db.saved.some(f => f.id === raw.draft.id) ? raw.draft.id : null });
@@ -50,7 +51,7 @@ function store() {
   catch { storageOk = false; toast(L('保存できませんでした。空き容量かプライベートブラウズを確かめてください', 'Could not save. Check free space or private browsing')); return false; }
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const core = f => ({ id: f.id ?? null, name: f.name, note: f.note, map: f.map, ally: { ...f.ally }, foe: { ...f.foe }, art: f.art, foeArt: f.foeArt });
+const core = f => ({ id: f.id ?? null, name: f.name, note: f.note, map: f.map, ally: { ...f.ally }, foe: { ...f.foe }, art: f.art, foeArt: f.foeArt, mode: f.mode, set: f.set, no: f.no, setName: f.setName });
 const same = (a, b) => ['ally', 'foe'].every(k => { const x = Object.entries(a[k]), y = b[k]; return x.length === Object.keys(y).length && x.every(([t, id]) => y[t] === id); }) && ['map', 'art', 'foeArt'].every(k => a[k] === b[k]);
 
 /* 読み込んだデータは、形を確かめてから使う */
@@ -66,9 +67,11 @@ function cleanForm(f, maps) {
   if (!f || typeof f !== 'object' || !(MAPS.some(m => m.id === f.map) || maps.some(m => m.id === f.map))) return null;
   const side = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([t, id]) => TILES.includes(+t) && typeof id === 'string' && id).map(([t, id]) => [+t, id.slice(0, 40)]));
   const art = v => ARTIFACTS.includes(v) ? v : '';
+  /* battles は、前の版で記録した勝敗。画面には出さないが、消さずに残す */
   return {
     id: okId(f.id) ? f.id : uid(), name: str(f.name, 60), note: str(f.note, 2000), map: f.map,
-    ally: side(f.ally), foe: side(f.foe), art: art(f.art), foeArt: art(f.foeArt), updatedAt: +f.updatedAt || 0,
+    ally: side(f.ally), foe: side(f.foe), art: art(f.art), foeArt: art(f.foeArt),
+    mode: Object.hasOwn(MODES, f.mode) ? f.mode : '', set: okId(f.set) ? f.set : '', no: [0, 1, 2, 3, 4].includes(f.no) ? f.no : 0, setName: str(f.setName, 40), updatedAt: +f.updatedAt || 0,
     battles: (Array.isArray(f.battles) ? f.battles : []).filter(b => b && ['w', 'l', 'd'].includes(b.res)).map(b => ({ id: okId(b.id) ? b.id : uid(), res: b.res, date: /^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : today(), who: str(b.who, 60), memo: str(b.memo, 1000) })),
   };
 }
@@ -182,7 +185,8 @@ async function exportPNG(f) {
 }
 
 /* ---------- 文字 ---------- */
-function titleOf(f) {
+const titleOf = f => (f.set ? nth(f.no) + ' ' : '') + nameOf(f);
+function nameOf(f) {
   if (f.name) return f.name;
   const n = Object.keys(f.ally).map(Number).filter(t => !isSpirit(f.ally[t])).sort((a, b) => a - b).map(t => piece(f.ally[t]).name);
   return n.length ? n.slice(0, 2).join(L('・', ' / ')) + (n.length > 2 ? L('ほか', ' +') : '') : L('名前のない編成', 'Untitled');
@@ -230,9 +234,6 @@ let tab = 'auto', sel = null, undo = [], toastTimer = 0;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const savedOf = d => d.id && db.saved.find(f => f.id === d.id);
-const record = f => { const c = { w: 0, l: 0, d: 0 }; f.battles.forEach(b => c[b.res]++); return c; };
-const recText = f => { const c = record(f); return f.battles.length ? `${c.w}-${c.l}${c.d ? '-' + c.d : ''}` : ''; };
-const RES = { w: L('勝ち', 'Win'), l: L('負け', 'Loss'), d: L('引分', 'Draw') };
 const UNDO = svg('undo'), CLOSE = svg('close');
 
 function toast(msg, undoable) {
@@ -281,21 +282,14 @@ function boardPage() {
       <button type="button" class="btn" data-a="art" data-v="ally">${d.art || L('アーティファクト', 'Artifact')}</button></div>`;
   }
   const saved = s && !dirty, b = (a, i, t, x = '') => `<button type="button" class="btn${a === 'save' ? ' main' : ''}" data-a="${a}"${x}>${svg(i)}<span>${t}</span></button>`;
-  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('盤面を選ぶ', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
+  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('盤面を選ぶ', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : d.set && d.mode ? place4(d) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
     <button type="button" class="btn icon" data-a="undo" aria-label="${L('1つ戻す', 'Undo')}"${undo.length ? '' : ' disabled'}>${UNDO}</button>${menuBtn()}</div></header>
     ${boardSVG(d, { tap: true, sel })}
     <div class="strip">${strip}</div>
-    <div class="acts">${b('save', saved ? 'check' : 'mark', saved ? L('保存済み', 'Saved') : L('保存', 'Save'), saved ? ' disabled' : '')}${b('battle', 'sword', L('勝敗', 'Result'))}${b('export', 'share', L('書き出し', 'Export'), ' data-v=""')}${b('more', 'more', L('その他', 'More'))}</div>${owned() ? '' : `<div class="stack" style="margin-top:12px">${firstNote()}</div>`}`;
+    <div class="acts">${b('save', saved ? 'check' : 'mark', saved ? L('保存済み', 'Saved') : L('保存', 'Save'), saved ? ' disabled' : '')}${b('export', 'share', L('書き出し', 'Export'), ' data-v=""')}${b('more', 'more', L('その他', 'More'))}</div>${owned() ? '' : `<div class="stack" style="margin-top:12px">${firstNote()}</div>`}`;
 }
 
 const homeNote = () => ios && !installed ? `<p class="notice row">${svg('share', 26)}<span>${L('先に、共有から<b>ホーム画面に追加</b>してください。Safariで入れた内容は引き継がれません。', 'First, use Share, then <b>Add to Home Screen</b>. Data entered in Safari does not carry over.')}</span></p>` : '';
-function listPage() {
-  const items = [...db.saved].sort((a, b) => b.updatedAt - a.updatedAt);
-  return `${headBar(L('保存', 'Saved'), 'list')}<div class="stack">${homeNote()}
-    ${items.length ? `<ul class="cards">${items.map(f => { const c = record(f); return `<li><button type="button" class="card" data-a="open" data-v="${f.id}">${boardSVG(f, { mini: true })}
-      <div><h2>${esc(titleOf(f))}</h2><span class="medals">${[...new Set(slots(mapOf(f.map), 'ally').map(t => f.ally[t]).filter(id => id && !isSpirit(id)).map(id => PAIRS[id] || id))].slice(0, 6).map(id => PIECE[id] || id === 'Twins' ? medal(id) : hexa([...piece(id).name].slice(0, 2).join(''), piece(id).color)).join('')}</span>${c.w + c.l ? wl(c.w, c.l, L('勝敗', 'Record')) : ''}</div></button></li>`; }).join('')}</ul>`
-      : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('まだありません', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="tab" data-v="auto">${L('編成を組む', 'Build teams')}</button></div>`}<button type="button" class="btn" data-a="tab" data-v="board">${svg('plus', 18)}${L('自分で並べる', 'Place by hand')}</button>${owned() ? '' : firstNote()}</div>`;
-}
 
 /* ---------- 下から出る画面 ---------- */
 let view = null;   // { draw, ... } 今開いている画面の状態
@@ -409,43 +403,37 @@ const keepMapForm = () => { view.m.name = $('#mapname').value; view.mirror = $('
 const drawKeep = () => { const y = sheet.scrollTop; drawSheet(); sheet.scrollTop = y; };
 
 /* 保存する */
-const saveSheet = after => open(L('保存', 'Save'), v => { const s = savedOf(db.draft); return `${homeNote()}
-  <label class="field">${L('名前', 'Name')}<input type="text" id="fname" maxlength="60" placeholder="${esc(titleOf({ ...db.draft, name: '' }))}" value="${esc(db.draft.name)}"></label>
-  <label class="field">${L('メモ', 'Note')}<textarea id="fnote" maxlength="2000" >${esc(db.draft.note)}</textarea></label>
-  ${s ? `<button type="button" class="btn main" data-a="dosave">${L('上書き', 'Overwrite')}</button><button type="button" class="btn" data-a="dosave" data-v="new">${L('別の編成として保存', 'Save as new')}</button>`
-    : `<button type="button" class="btn main" data-a="dosave" data-v="new">${L('保存', 'Save')}</button>`}`; }, { after, help: 'save' });
+function saveSheet() {
+  const s = savedOf(db.draft);
+  open(L('保存', 'Save'), v => `${homeNote()}${pickSeat(v, v.self && formOf(v.self))}
+  <label class="field">${L('名前', 'Name')}<input type="text" id="fname" maxlength="60" placeholder="${esc(nameOf({ ...db.draft, name: '' }))}" value="${esc(v.fname)}"></label>
+  <label class="field">${L('メモ', 'Note')}<textarea id="fnote" maxlength="2000">${esc(v.fnote)}</textarea></label>
+  ${v.self ? `<button type="button" class="btn main" data-a="dosave">${L('上書き', 'Overwrite')}</button><button type="button" class="btn" data-a="dosave" data-v="new">${L('別の編成として保存', 'Save as new')}</button>`
+    : `<button type="button" class="btn main" data-a="dosave" data-v="new">${L('保存', 'Save')}</button>`}`, { ...startSeat(db.draft, s), self: s?.id || '', fname: db.draft.name, fnote: db.draft.note, help: 'save' });
+}
 function doSave(asNew) {
-  const d = db.draft, after = view.after;
+  const d = db.draft;
   if (!Object.keys(d.ally).length && !Object.keys(d.foe).length) return toast(L('英雄を1体以上置いてから保存してください', 'Place at least one hero first'));
+  const old = savedOf(d), before = JSON.stringify([db.saved, d]);
   d.name = $('#fname').value.trim(); d.note = $('#fnote').value.trim();
-  const old = savedOf(d), before = JSON.stringify(db.saved);
-  let f;
-  if (asNew || !old) { f = { ...core(d), id: uid(), battles: [], updatedAt: Date.now() }; db.saved.push(f); d.id = f.id; }
-  else { f = old; Object.assign(f, core(d), { updatedAt: Date.now() }); }
-  if (!store()) { db.saved = JSON.parse(before); d.id = old ? old.id : null; return; }
+  Object.assign(d, seat(view, asNew ? null : old));
+  if (asNew || !old) { const f = { ...core(d), id: uid(), battles: [], updatedAt: Date.now() }; db.saved.push(f); d.id = f.id; }
+  else Object.assign(old, core(d), { updatedAt: Date.now() });
+  if (!store()) { [db.saved, db.draft] = JSON.parse(before); return; }
   navigator.storage?.persist?.().catch(() => {});
-  sel = null;
+  sel = null; listMode = d.mode;
   close(); render();
-  if (after === 'battle') openForm(f.id, true); else toast(L('保存しました', 'Saved'));
+  toast(L(`${place4(d)}に保存しました`, `Saved to ${place4(d)}`));
 }
 
 /* 保存した編成の画面 */
 const formOf = id => db.saved.find(f => f.id === id);
-const openForm = (id, adding) => open(titleOf(formOf(id)), v => { const f = formOf(v.id); return `
+const openForm = id => open(titleOf(formOf(id)), v => { const f = formOf(v.id); return `
   <div>${boardSVG(f)}</div>
   ${f.note ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(f.note)}</p>` : ''}
-  <div class="two"><button type="button" class="btn" data-a="edit">${svg('board', 18)}${L('盤面で開く', 'Open')}</button><button type="button" class="btn" data-a="export" data-v="${f.id}">${svg('share', 18)}${L('書き出し', 'Export')}</button></div>
-  <h3 id="bt">${L('対戦', 'Battles')}　<span class="num">${recText(f)}</span></h3>${record(f).w + record(f).l ? wl(record(f).w, record(f).l, L('勝敗', 'Record')) : ''}
-  ${v.adding ? `<div class="body" style="padding:14px;border:1px solid var(--line);border-radius:12px">
-    <div class="seg">${Object.entries(RES).map(([k, n]) => `<button type="button" data-a="res" data-v="${k}" aria-pressed="${v.res === k}">${n}</button>`).join('')}</div>
-    <label class="field">${L('相手', 'Enemy')}<input type="text" id="who" maxlength="60" value="${esc(v.who || '')}"></label>
-    <label class="field">${L('メモ', 'Note')}<textarea id="memo" maxlength="1000">${esc(v.memo || '')}</textarea></label>
-    <label class="field">${L('日付', 'Date')}<input type="date" id="bdate" value="${v.date || today()}"></label>
-    <div class="two"><button type="button" class="btn ghost" data-a="noadd">${L('やめる', 'Cancel')}</button><button type="button" class="btn main" data-a="addbattle">${L('記録する', 'Record')}</button></div></div>`
-    : `<button type="button" class="btn main" data-a="adding">${svg('sword', 18)}${L('勝敗を記録', 'Record a battle')}</button>`}
-  ${f.battles.length ? `<ul class="battles">${[...f.battles].sort((a, b) => b.date.localeCompare(a.date)).map(b => `<li><span class="num muted">${md(b.date)}</span><span class="${b.res}">${RES[b.res]}</span><div>${esc(b.who || '–')}${b.memo ? `<br><span class="muted">${esc(b.memo)}</span>` : ''}</div><button type="button" class="btn ghost icon" style="border:0" data-a="delbattle" data-v="${b.id}" aria-label="${md(b.date)} ${L('の記録を消す', 'delete record')}">${CLOSE}</button></li>`).join('')}</ul>` : ''}
-  <button type="button" class="btn danger" data-a="delform">${svg('trash', 18)}${L('削除', 'Delete')}</button>`; }, { id, adding, help: 'form' }, 'full');
-const keepBattle = () => { if ($('#who')) Object.assign(view, { who: $('#who').value, memo: $('#memo').value, date: $('#bdate').value }); };
+  <div class="two"><button type="button" class="btn main" data-a="edit">${svg('board', 18)}${L('盤面で開く', 'Open')}</button><button type="button" class="btn" data-a="export" data-v="${f.id}">${svg('share', 18)}${L('書き出し', 'Export')}</button></div>
+  <button type="button" class="btn" data-a="move" aria-label="${place4(f)} ${L('保存する場所を変える', 'change where it is kept')}">${svg('swap', 18)}${place4(f)}</button>
+  <button type="button" class="btn danger" data-a="delform">${svg('trash', 18)}${L('削除', 'Delete')}</button>`; }, { id, help: 'form' }, 'full');
 
 /* 書き出し */
 async function exportSheet(id) {
@@ -514,8 +502,10 @@ async function restore(file) {
     const old = db.saved[i], newer = f.updatedAt > old.updatedAt ? f : old, ids = new Set(newer.battles.map(b => b.id)), other = newer === f ? old : f;
     const extra = other.battles.filter(b => !ids.has(b.id));
     if (newer === f || extra.length) upd++;
-    db.saved[i] = { ...newer, battles: [...newer.battles, ...extra] };
+    const at = newer.mode ? newer : other;   // 前の版のファイルには分け方がない
+    db.saved[i] = { ...newer, mode: at.mode, set: at.set, no: at.no, setName: at.setName, name: newer.mode ? newer.name : other.mode ? other.name : newer.name, battles: [...newer.battles, ...extra] };
   }
+  tidy(db.saved);
   if (take) { db.roster = grown; db.rosterAt = +raw.rosterAt || Date.now(); result = null; }
   if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt] = JSON.parse(keep); return; }
   drawSheet();
@@ -538,7 +528,7 @@ function tapTile(v) {
   pickHero(side, t);
 }
 const act = {
-  ...autoAct,
+  ...autoAct, ...setAct,
   tab: v => show(v), back: () => show(from, fromY),
   close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other') db.auto.maps[mapSlot] = v; else db.auto.map = v; result = null; store(); close(); }, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
@@ -549,22 +539,9 @@ const act = {
   put,
   save: () => saveSheet(),
   dosave: v => doSave(v === 'new'),
-  battle: () => { const s = savedOf(db.draft); if (s && same(s, db.draft)) openForm(s.id, true); else { saveSheet('battle'); toast(L('先に編成を保存します', 'Save the team first')); } },
   open: v => openForm(v),
   edit: () => { const f = formOf(view.id); sel = null; change(d => Object.assign(d, core(f))); show('board'); close(); toast(L('盤面に開きました', 'Opened on the board'), true); },
-  adding: () => { view.adding = true; drawKeep(); $('#bt').scrollIntoView({ block: 'start' }); sheet.scrollTop -= 60; },
-  noadd: () => { Object.assign(view, { adding: false, res: '', who: '', memo: '', date: '' }); drawKeep(); },
-  res: v => { keepBattle(); view.res = v; drawKeep(); },
-  addbattle: () => {
-    keepBattle();
-    if (!view.res) return toast(L('勝ち、負け、引き分けのどれかを選んでください', 'Choose win, loss or draw'));
-    const f = formOf(view.id), b = { id: uid(), res: view.res, date: view.date || today(), who: view.who.trim(), memo: view.memo.trim() };
-    f.battles.push(b);
-    if (!store()) { f.battles.pop(); return; }
-    act.noadd(); toast(L('記録しました', 'Recorded'));
-  },
-  delbattle: v => { if (!confirm(L('この対戦の記録を消しますか？', 'Delete this battle?'))) return; const f = formOf(view.id); f.battles = f.battles.filter(b => b.id !== v); store(); drawKeep(); },
-  delform: () => { const f = formOf(view.id); if (!confirm(L(`「${titleOf(f)}」と対戦の記録${f.battles.length}件を削除しますか？元に戻せません。`, `Delete "${titleOf(f)}" and its ${f.battles.length} battles? This cannot be undone.`))) return; db.saved = db.saved.filter(x => x !== f); if (db.draft.id === f.id) db.draft.id = null; store(); close(); toast(L('削除しました', 'Deleted')); },
+  delform: () => { const f = formOf(view.id); if (!confirm(L(`「${titleOf(f)}」を削除しますか？元に戻せません。`, `Delete "${titleOf(f)}"? This cannot be undone.`))) return; db.saved = db.saved.filter(x => x !== f); if (db.draft.id === f.id) db.draft.id = null; store(); close(); toast(L('削除しました', 'Deleted')); },
   export: v => exportSheet(v), shareimg: () => give(view.file), copytext: copyText,
   more: moreSheet, textsheet: textSheet, dotext: doText,
   fresh: () => { sel = null; change(d => Object.assign(d, newDraft(d.map))); close(); toast(L('新しい編成です', 'New team'), true); },

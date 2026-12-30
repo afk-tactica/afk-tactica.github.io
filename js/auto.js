@@ -103,8 +103,8 @@ function teamCard(t, i) {
     <div class="two"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 18)}${on ? L('閉じる', 'Hide') : L('並べ方', 'Placement')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 18)}${L('動かす・保存', 'Edit, save')}</button></div></section>`;
 }
 const formFrom = (t, i) => {
-  const foe = db.auto.foes[i] || [];
-  return { ...newDraft(t.map), ally: { ...t.at }, art: t.art.n, name: db.auto.n > 1 ? `${nth(i)} ${t.x.team.slice(0, 2).map(heroName).join(L('・', ' / '))}` : '', note: `${L('見込み', 'Est.')} ${pc(t.p)}${foe.length ? `\n${L('相手', 'vs')} ${foe.map(heroName).join(L('、', ', '))}` : ''}` };
+  const foe = db.auto.foes[i] || [], a = db.auto, set = a.n > 1 ? ((result.sets ||= {})[result.show] ||= uid()) : '';
+  return { ...newDraft(t.map), ally: { ...t.at }, art: t.art.n, mode: a.mode, set, no: set ? i : 0, setName: set ? setNameOf(a.mode, set) : '', note: `${L('見込み', 'Est.')} ${pc(t.p)}${foe.length ? `\n${L('相手', 'vs')} ${foe.map(heroName).join(L('、', ', '))}` : ''}` };
 };
 
 /* 相手の英雄を選ぶ */
@@ -209,10 +209,12 @@ const autoAct = {
   },
   toboard: i => { const t = result.plans[result.show].teams[+i], f = formFrom(t, +i); sel = null; change(d => Object.assign(d, f)); show('board'); toast(L('並べ方は目安です。ゲームで確かめてください', 'Placement is a guide. Please check it in the game'), true); },
   keepall: () => {
-    const before = db.saved.length, day = md(today()), now = Date.now();
-    result.plans[result.show].teams.forEach((t, i) => { const f = formFrom(t, i); db.saved.push({ ...core(f), id: uid(), name: `${day} ${f.name}`, battles: [], updatedAt: now - i }); });
+    /* 先に1つずつ保存した編成があれば、同じセットの残りだけを足す */
+    const before = db.saved.length, now = Date.now(), fs = result.plans[result.show].teams.map((t, i) => formFrom(t, i));
+    fs.filter(f => !mates(f.mode, f.set).some(x => x.no === f.no)).forEach((f, i) => db.saved.push({ ...core(f), id: uid(), battles: [], updatedAt: now - i }));
     if (!store()) { db.saved.length = before; return; }
-    show('list'); toast(L('保存しました', 'Saved'));
+    navigator.storage?.persist?.().catch(() => {});
+    listMode = fs[0].mode; show('list'); toast(db.saved.length > before ? L('保存しました', 'Saved') : L('もう保存してあります', 'Already saved'));
   },
   counter: () => { const t = teamOf(db.draft.foe); if (!t.length) return toast(L('先に赤いマスへ相手を置いてください', 'Place enemies on the red tiles first')); Object.assign(db.auto, { mode: 'arena', n: 1, map: db.draft.map }); db.auto.foes[0] = t; store(); close(); show('auto'); if (owned()) autoSoon(true); else render(); },
   rostertext: rosterSheet,

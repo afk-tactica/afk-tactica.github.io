@@ -59,9 +59,9 @@ const HELP = {
     [`<svg width="40" height="44" viewBox="-20 -22 40 44" aria-hidden="true"><polygon points="${hex(0, 0, 19)}" fill="#4d4647" stroke="#e0b04c" stroke-width="2" stroke-dasharray="4 3"/><path d="M0-9l8 7-8 12-8-12z" fill="none" stroke="#e6cf9c" stroke-width="2"/></svg>`, L('ひし形', 'Diamond'), L('アーティファクトを選びます。左下が味方、右上が敵です。', 'Choose the artifact. Lower left is yours, upper right is the enemy\'s.')],
     ['<b class="gl">●</b>', L('名前の横の丸', 'Dot by the name'), L('保存した後に変えたところがある印です。', 'You have changes that are not saved.')]]],
   list: [L('保存した編成', 'Saved teams'), () => [
-    [glyph('tap'), L('タップ', 'Tap'), L('盤面、メモ、対戦の記録を見られます。勝ち負けもそこで記録します。', 'Opens the board, the note and the battle record. You add wins and losses there.')],
-    [glyph('plus'), L('自分で並べる', 'Place by hand'), L('空の盤面から、自分で英雄を置けます。ゲームで使っている並びを残すときに使います。', 'Put heroes on the board yourself, for example to keep a layout you use in the game.')],
-    [wl(7, 3, ''), L('帯', 'Bar'), L('自分で記録した勝ちと負けの数です。', 'The wins and losses you recorded.')]]],
+    [cluster(3), L('セット', 'Set'), L('殿堂アリーナは3編成、頂上リーグは5編成を1つのセットで残します。その他は、まとめて保存したときだけセットになります。', 'Supreme Arena keeps three teams as one set, Supreme League five. Other makes a set only when you save teams together.')],
+    [glyph('tap'), L('タップ', 'Tap'), L('盤面とメモを見られます。並びを直したり、別の場所に移したりできます。', 'Opens the board and the note. You can change the layout or move the team.')],
+    [glyph('plus'), L('自分で並べる', 'Place by hand'), L('空の盤面から、自分で英雄を置けます。セットの空いた枠の＋からも始められます。', 'Put heroes on the board yourself. You can also start from the plus in an empty slot of a set.')]]],
   foe: [L('相手の英雄', 'Enemy heroes'), () => [
     [glyph('tap'), L('選ぶ', 'Choose'), L('タップで入れて、もう一度タップで外します。5体までです。', 'Tap to add, tap again to remove. Up to five.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄が立ち止まっている配置画面を、切り抜かずに選んでください。', 'Use an uncropped placement screen with the heroes standing still.')]]],
@@ -73,11 +73,15 @@ const HELP = {
   edit: [L('盤面を作る', 'Making a map'), () => [
     [glyph('tap'), L('塗る', 'Paint'), L('種類を選んでからマスをタップします。もう一度タップすると消えます。', 'Choose a type, then tap tiles. Tap again to erase.')],
     [glyph('swap'), L('反対側も同じ形', 'Mirror'), L('味方を塗ると、敵の側にも同じ形ができます。', 'Painting your side also paints the same shape for the enemy.')]]],
-  form: [L('対戦の記録', 'Battle record'), () => [
-    [glyph('sword'), L('勝敗を記録', 'Record a battle'), L('勝ち負けと、相手やメモを残せます。並びを変えて成績を分けたいときは、別の編成として保存してください。', 'Keep the result, the enemy and a note. To track a changed layout on its own, save it as a new team.')],
-    [glyph('board'), L('盤面で開く', 'Open'), L('盤面に戻して、並びを変えられます。', 'Puts it back on the board so you can change it.')]]],
+  form: [L('保存した編成', 'Saved team'), () => [
+    [glyph('board'), L('盤面で開く', 'Open'), L('盤面に戻して、並びを変えられます。元の編成も残したいときは、別の編成として保存してください。', 'Puts it back on the board so you can change it. To keep the original too, save it as a new team.')],
+    [glyph('swap'), L('保存している場所', 'Where it is kept'), L('遊ぶ場所や、セットの中の番号を変えられます。', 'Change the mode, the set or the team number.')]]],
   save: [L('保存', 'Save'), () => [
-    [glyph('mark'), L('上書きと、別の編成', 'Overwrite or new'), L('上書きしても、これまでの勝敗は残ります。', 'Overwriting keeps the battles you recorded.')]]],
+    [cluster(3), L('保存する場所', 'Where to keep it'), L('遊ぶ場所を選びます。殿堂アリーナと頂上リーグは、どのセットの何番目に入れるかも選べます。', 'Choose the mode. For Supreme Arena and Supreme League, also choose the set and the team number.')],
+    [glyph('mark'), L('上書きと、別の編成', 'Overwrite or new'), L('上書きは元の編成を書き換えます。別の編成として保存すると、元の編成も残ります。', 'Overwrite replaces the saved team. Save as new keeps both.')]]],
+  set: [L('セット', 'Set'), () => [
+    [cluster(3), L('ひとまとまり', 'One group'), L('同じ試合で使う編成をまとめたものです。', 'Teams you use in the same match.')],
+    [glyph('swap'), L('番号を変える', 'Change the number'), L('同じセットの中で番号を選ぶと、2つの編成が入れ替わります。', 'Choosing a used number in the same set swaps the two teams.')]]],
   share: [L('書き出し', 'Export'), () => [
     [glyph('share'), L('画像', 'Image'), L('配置図を1枚の画像にして、送るか保存します。', 'Makes one picture of the placement to send or save.')],
     [glyph('text'), L('文字', 'Text'), L('コピーした文字は、「自分で並べる」を開いて、「その他」の「文字から並べる」に貼ると戻せます。', 'Open Place by hand, then More, then Place from text, and paste the copied text there.')]]],
