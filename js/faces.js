@@ -13,12 +13,25 @@ const faceOf = id => faces[id] || faces[PAIRS[id]] || '';
 const jobIcon = id => ({ 'サポート': 'jheart', 'タンク': 'jshield', '魔導士': 'jstar', '暗殺者': 'jdagger', '戦士': 'sword', '射手': 'jbow' })[piece(id === 'Twins' ? 'Elijah' : id).job];
 const jobRow = () => [['jshield', 'タンク', 'Tank'], ['sword', '戦士', 'Warrior'], ['jdagger', '暗殺者', 'Rogue'], ['jbow', '射手', 'Marksman'], ['jstar', '魔導士', 'Mage'], ['jheart', 'サポート', 'Support']].map(([i, ja, en]) => `<span>${svg(i, 20)}${L(ja, en)}</span>`).join('');
 
-/* 英雄の印。named は、すぐそばに名前を出すとき。名前がないときは、記号でなく名前の最初の2文字を出す */
+/* 勢力の記号。ゲームの紋章ではなく、このアプリのために描いた絵 */
+const LINE = 'fill="none" stroke="currentColor" stroke-linecap="round"';
+const FMARK = {
+  'セレスチアル': `<circle cx="12" cy="12" r="5.500"/><path d="M12 1.500v2.500M12 20v2.500M1.500 12H4M20 12h2.500M4.600 4.600l1.800 1.800M17.600 17.600l1.800 1.800M4.600 19.400l1.800-1.800M17.600 6.400l1.800-1.800" ${LINE} stroke-width="2.800"/>`,
+  'カタストロフ': '<path d="M14.500 2A10.300 10.300 0 1 0 22 16.500 9 9 0 0 1 14.500 2z"/>',
+  'ボイドビジター': `<circle cx="12" cy="12" r="5.500"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-30 12 12)" ${LINE} stroke-width="2.200"/>`,
+  'ブライト': '<path d="M12.500 1c1 5 7 7.500 7 14a7.500 7.500 0 0 1-15 0c0-3.300 1.600-5.600 3.300-7.200.2 2.200.9 3.500 2.100 4.200C9.300 8 10 4 12.500 1z"/>',
+  'ヴェルディア': '<path d="M21.500 2.500C9.500 2 3 7.500 3.800 16.500L1.800 21l2.400 1.200 1.900-3.700C16 20.500 22.500 13.500 21.500 2.500z"/>',
+  'ババリア': '<ellipse cx="4.500" cy="11" rx="2.500" ry="3.200"/><ellipse cx="9.300" cy="5.600" rx="2.500" ry="3.400"/><ellipse cx="14.700" cy="5.600" rx="2.500" ry="3.400"/><ellipse cx="19.500" cy="11" rx="2.500" ry="3.200"/><path d="M12 10.500c3.400 0 6.500 4.300 6.500 7.300 0 2.300-1.700 3.700-3.500 3.700-1.300 0-1.900-.6-3-.6s-1.700.6-3 .6c-1.800 0-3.500-1.400-3.500-3.700 0-3 3.100-7.300 6.500-7.300z"/>',
+  'グレイブボーン': '<path fill-rule="evenodd" d="M12 2C6.500 2 2.800 5.800 2.800 10.700c0 3.100 1.500 5.300 3.700 6.600V22h11v-4.700c2.200-1.300 3.700-3.500 3.700-6.600C21.200 5.800 17.500 2 12 2zM8.400 9.200a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600zM15.600 9.200a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600z"/>',
+};
+const facMark = (f, size = 14) => FMARK[f] ? `<svg class="fm" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" style="color:${FACTIONS[f]}" aria-hidden="true">${FMARK[f]}</svg>` : '';
+const facRow = () => Object.keys(FMARK).map(f => `<span>${facMark(f, 20)}${facName(f)}</span>`).join('');
+
+/* 英雄の印。右下の丸が勢力。named は、すぐそばに名前を出すとき。名前がないときは、記号でなく名前の最初の2文字を出す */
 function medal(h, named) {
   const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), color = p.mark ? '#8f6a10' : p.color, name = h === 'Twins' ? L('双子', 'EL') : [...p.name].slice(0, 2).join('');
-  if (u) return `<i class="medal pic" style="--c:${color}" aria-hidden="true"><img src="${u}" alt=""></i>`;
-  const j = named && jobIcon(h);
-  return j ? `<i class="medal" style="--c:${color}" aria-hidden="true">${svg(j)}</i>` : hexa(name, color);
+  const j = named && jobIcon(h), m = FMARK[p.faction] ? `<i class="fb">${facMark(p.faction)}</i>` : '';
+  return `<span class="mk" aria-hidden="true">${u ? `<i class="medal pic" style="--c:${color}"><img src="${u}" alt=""></i>` : j ? `<i class="medal" style="--c:${color}">${svg(j)}</i>` : hexa(name, color)}${m}</span>`;
 }
 const shortName = h => h === 'Twins' ? L('双子', 'Twins') : piece(h).name;
 /* 2人の名前は「＆」の後で折り返す */

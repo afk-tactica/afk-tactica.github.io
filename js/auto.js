@@ -116,7 +116,7 @@ function drawFoe(v) {
     <input type="file" id="shotfile" accept="image/*" hidden>
     <div id="hits">${foeHits(v)}</div>`;
 }
-const facChips = (a, now, all, extra = []) => `<div class="chips">${['', ...Object.keys(HEROES), ...extra].map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${now === k}">${k ? `<i style="background:${k === '幻霊' ? '#c98a1b' : FACTIONS[k]}"></i>` : ''}${k ? facName(k) : all}</button>`).join('')}</div>`;
+const facChips = (a, now, all, extra = []) => `<div class="chips">${['', ...Object.keys(HEROES), ...extra].map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${now === k}">${k ? facMark(k, 15) || '<i style="background:#c98a1b"></i>' : ''}${k ? facName(k) : all}</button>`).join('')}</div>`;
 const ALLHEROES = () => ['Twins', ...Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).map(p => p.id)];
 function foeHits(v) {
   const t = db.auto.foes[v.i], q = kana(v.q), fac = h => piece(h === 'Twins' ? 'Elijah' : h).faction;

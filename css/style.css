@@ -147,6 +147,10 @@ html[lang=en] .mi small { font-size: 9.5px; letter-spacing: -.03em; overflow-wra
 .cut { position: absolute; aspect-ratio: 104 / 119; transform: translate(-50%, -50%); border: 3px solid var(--gold); border-radius: 6px; box-shadow: 0 0 0 1px #2b2220; pointer-events: none; } .cut.ok { border-color: #8fd27c; background: rgb(74 125 62 / .35); }
 .prev { width: 64px; height: 73px; border-radius: 8px; border: 1px solid var(--line); }
 .jobs { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 14px; color: var(--ink); } .jobs span { display: flex; align-items: center; gap: 5px; }
+.mk { position: relative; display: grid; flex: none; }
+.fb { position: absolute; right: -8%; bottom: 0; width: 44%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fffdf8; box-shadow: 0 0 0 1px rgb(60 42 30 / .22); } .fb .fm { width: 74%; height: 74%; }
+.fm { flex: none; vertical-align: -2px; } .with .fb { display: none; } .chips button .fm { margin-right: 5px; }
+.jobs.two { grid-template-columns: repeat(2, auto); margin-top: 8px; font-weight: 500; }
 .medal.none { background: var(--c, var(--line)); }
 .medal.big { width: 76px; height: 87px; }
 .five, .slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -314,5 +318,5 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
   @keyframes side { from { transform: translateX(60px); opacity: .4; } }
   @keyframes up { from { transform: translateY(40px); opacity: .4; } }
 }
-@media (max-width: 360px) { .art { font-size: 14px; } .head { gap: 8px; } .head .thumb { width: 70px; } .radios span { font-size: 13px; } .fight { grid-template-columns: 74px 1fr; } .vs { padding: 8px; } .vs .medal { width: 32px; height: 36px; } .seg.modes button { font-size: 11px; } .ring { width: 64px; height: 64px; } .face .medal { width: 42px; height: 48px; } }
+@media (max-width: 360px) { .strip .btn { padding: 8px 9px; font-size: 13px; } .art { font-size: 14px; } .head { gap: 8px; } .head .thumb { width: 70px; } .radios span { font-size: 13px; } .fight { grid-template-columns: 74px 1fr; } .vs { padding: 8px; } .vs .medal { width: 32px; height: 36px; } .seg.modes button { font-size: 11px; } .ring { width: 64px; height: 64px; } .face .medal { width: 42px; height: 48px; } }
 @media (min-width: 700px) { dialog:not(.side) { margin: auto; border-radius: 22px; } .full { min-height: 0; } }

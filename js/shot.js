@@ -85,7 +85,7 @@ function shotRank(x) {
 function drawShot(v) {
   if (v.busy) return `<p class="busy" role="status">${L('画像を読んでいます', 'Reading the image')}</p>`;
   return `${v.foes.map((x, i) => { const { list } = shotRank(x), show = x.all ? list : list.slice(0, 6); if (x.h && !show.includes(x.h)) show.unshift(x.h);
-      return `<div class="seen"><img src="${x.img}" alt="${L('敵', 'Enemy')} ${i + 1}"><div>${x.fac ? `<p class="small fac"><i style="--c:${FACTIONS[x.fac]}"></i>${facName(x.fac)}</p>` : ''}<div class="offs">${show.map(h => `<button type="button" class="chip" data-a="shotpick" data-v="${i}|${esc(h)}" aria-pressed="${x.h === h}">${esc(heroName(h))}</button>`).join('')}<button type="button" class="chip" data-a="shotall" data-v="${i}" aria-label="${x.all && !x.fac ? L('閉じる', 'Close') : L('ほかの英雄', 'More heroes')}">${x.all && !x.fac ? svg('close', 16) : svg('more', 16)}</button></div></div></div>`; }).join('')}
+      return `<div class="seen"><img src="${x.img}" alt="${L('敵', 'Enemy')} ${i + 1}"><div>${x.fac ? `<p class="small fac">${facMark(x.fac, 16)}${facName(x.fac)}</p>` : ''}<div class="offs">${show.map(h => `<button type="button" class="chip" data-a="shotpick" data-v="${i}|${esc(h)}" aria-pressed="${x.h === h}">${esc(heroName(h))}</button>`).join('')}<button type="button" class="chip" data-a="shotall" data-v="${i}" aria-label="${x.all && !x.fac ? L('閉じる', 'Close') : L('ほかの英雄', 'More heroes')}">${x.all && !x.fac ? svg('close', 16) : svg('more', 16)}</button></div></div></div>`; }).join('')}
     <button type="button" class="btn main" data-a="shotdone">${svg('check', 20)}${L('決定', 'Done')}</button>
     <p class="muted small">${L('画像は端末の中だけで読み、保存も送信もしません。', 'The image is read on this device only, never saved or sent.')}</p>`;
 }
