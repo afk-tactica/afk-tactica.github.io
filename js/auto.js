@@ -64,12 +64,12 @@ function autoPage() {
   const fight = i => {
     const t = a.foes[i], m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${a.mode === 'hall' ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('盤面を変える', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
-      <button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('相手の英雄を選ぶ', 'Choose enemy heroes')}`)}"><b>${svg('sword', 18)}${L('相手', 'Enemy')}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j], a.grow[i][t[j]]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button></div>`; };
+      <button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('相手の英雄を選ぶ', 'Choose enemy heroes')}`)}"><b>${svg('sword', 18)}${L('相手', 'Enemy')}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j], a.grow[i][t[j]]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button>${t.length ? `<button type="button" class="wipe" data-a="foewipe" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('相手をリセット', 'Reset enemies')}`)}">${svg('trash', 15)}${L('リセット', 'Reset')}</button>` : ''}</div>`; };
   return `${headBar(L('組む', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('自分の育成', 'My heroes')}">${svg('person', 20)}<span class="num">${owned()}</span></button>`)}<div class="stack">
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${a.mode === k}">${cluster(n)}${t}</button>`).join('')}</div>
     ${other ? `<div class="row wrap"><div class="step"><button type="button" class="btn icon" data-a="acount" data-v="${a.n - 1}"${a.n < 2 ? ' disabled' : ''} aria-label="${L('編成を減らす', 'Fewer teams')}">−</button><b class="num" aria-live="polite">${a.n}</b><button type="button" class="btn icon" data-a="acount" data-v="${a.n + 1}"${a.n > 4 ? ' disabled' : ''} aria-label="${L('編成を増やす', 'More teams')}">＋</button></div>
       ${Object.entries(PRESETS).map(([k, [t, m]]) => `<button type="button" class="chip" data-a="preset" data-v="${k}" aria-pressed="${m.length === a.n && m.every((x, i) => x === maps[i])}">${t}</button>`).join('')}</div>` : ''}
-    <div class="cap"><b>${L('盤面と相手', 'Map and enemy')}</b>${info('fight')}</div>
+    <div class="cap"><b>${L('盤面と相手', 'Map and enemy')}</b>${info('fight')}${a.foes.slice(0, a.n).filter(t => t.length).length > 1 ? `<button type="button" class="wipe all" data-a="foewipe" data-v="all">${svg('trash', 15)}${L('相手を全部リセット', 'Reset all')}</button>` : ''}</div>
     <div class="fights">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
     ${any ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
     <button type="button" class="btn main go" data-a="runauto">${result && !result.busy ? L('もう一度組む', 'Rebuild') : L('編成を組む', 'Build teams')}</button>
@@ -112,7 +112,7 @@ const foeSlots = v => { const t = db.auto.foes[v.i]; return Array.from({ length:
 function drawFoe(v) {
   const t = db.auto.foes[v.i];
   return `<div class="find"><div class="slots">${foeSlots(v)}</div>
-    <div class="two"><button type="button" class="btn" data-a="shot">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button><button type="button" class="btn main" data-a="close">${svg('check', 20)}${L('決定', 'Done')}</button></div>
+    <div class="two${t.length ? ' tri' : ''}"><button type="button" class="btn" data-a="shot">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button>${t.length ? `<button type="button" class="btn" data-a="foewipe" data-v="${v.i}">${svg('trash', 20)}${L('リセット', 'Reset')}</button>` : ''}<button type="button" class="btn main" data-a="close">${svg('check', 20)}${L('決定', 'Done')}</button></div>
     ${t.length ? `<div class="seg slim">${[[0, 'person', L('英雄', 'Heroes')], [1, 'chart', L('相手の育成', 'Their levels')]].map(([k, i, n]) => `<button type="button" data-a="foetab" data-v="${k}" aria-pressed="${!!v.grow === !!k}">${svg(i, 17)} ${n}</button>`).join('')}</div>` : ''}
     ${v.grow && t.length ? `</div><input type="file" id="shotfile" accept="image/*" hidden><div class="hrs">${t.length > 1 ? heroRow('@*') : ''}${t.map(h => heroRow('@' + h)).join('')}</div>
     <p class="muted small">${L('入れていない英雄は、自分と同じくらいの育成として計算します。', 'Heroes left blank count as about your own level.')}</p>${Object.keys(db.auto.grow[v.i]).length ? `<button type="button" class="btn text" data-a="ungrow">${svg('undo', 18)}${L('相手の育成を消す', 'Clear their levels')}</button>` : ''}` : `
@@ -197,6 +197,7 @@ const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates co
   <p class="small">${L('個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。英雄の絵の権利は、開発元、運営会社、コラボ作品の権利者にあります。100体は公式がファン向けに配っている素材集に載っている英雄です。新しい英雄など34体は載っておらず、公式の配布を確認できていません。権利者から求めがあれば外します。入力した内容は、この端末の外に送りません。', 'An unofficial fan tool, not connected with the makers of AFK Journey. Hero art belongs to them and to the owners of the collab titles. 100 heroes are in the official asset library for fan creators. The other 34, mostly newer ones, are not, and we could not confirm an official release of their art. It will be removed if a rights holder asks. Nothing you enter leaves this device.')}</p>`);
 
 /* ---------- 押したとき ---------- */
+let wiped = null;   // リセットする前の相手
 const autoAct = {
   menu: menuSheet, about: aboutSheet, help: showTip, tipclose: () => $('#tip').close(), install: async () => { const p = install; install = null; close(); await p?.prompt(); },
   charm: i => charmSheet(result.plans[result.show].teams[i].x.team),
@@ -215,6 +216,14 @@ const autoAct = {
   unoff: h => { db.auto.off = db.auto.off.filter(x => x !== h); store(); if (result) autoSoon(); else render(); },
   foe: i => foeSheet(i),
   foetab: k => { if ($('#q')) view.q = $('#q').value; view.grow = !!+k; drawKeep(); },
+  /* 相手の英雄と、その育成を消す。直前の内容は「元に戻す」で戻せる */
+  foewipe: v => {
+    const a = db.auto, was = JSON.stringify([a.foes, a.grow]), at = v === 'all' ? [...Array(a.n).keys()] : [+v];
+    for (const i of at) { a.foes[i] = []; a.grow[i] = {}; }
+    wiped = was; result = null; store(); if (view?.foe) { view.grow = false; drawKeep(); } render();
+    toast(L('相手をリセットしました', 'Enemies cleared'), 'foeback');
+  },
+  foeback: () => { if (!wiped) return; [db.auto.foes, db.auto.grow] = JSON.parse(wiped); wiped = null; result = null; store(); if (view?.foe) drawKeep(); render(); $('#toast').classList.remove('on'); },
   ungrow: () => { db.auto.grow[view.i] = {}; result = null; store(); drawKeep(); },
   wearall: () => { const hs = Object.keys(db.roster).filter(bareNeck); for (const h of hs) db.roster[h].c = CHARM[h].t; db.rosterAt = Date.now(); store(); render(); toast(L(`${hs.length}体におすすめのアクセサリを付けました`, `Recommended accessories set for ${hs.length} heroes`)); },
   foefac: v => { view.fac = v; view.q = $('#q').value; drawKeep(); },

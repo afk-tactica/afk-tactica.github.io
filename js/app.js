@@ -266,7 +266,7 @@ const UNDO = svg('undo'), CLOSE = svg('close');
 function toast(msg, undoable) {
   const el = $('#toast');
   el.textContent = msg;
-  if (undoable) { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = 'undo'; b.textContent = L('元に戻す', 'Undo'); b.style.cssText = 'border:0;background:none;color:#a8d99a;font-weight:700;min-height:32px;padding:0 4px;white-space:nowrap'; el.append(b); }
+  if (undoable) { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = undoable === true ? 'undo' : undoable; b.textContent = L('元に戻す', 'Undo'); b.style.cssText = 'border:0;background:none;color:#a8d99a;font-weight:700;min-height:32px;padding:0 4px;white-space:nowrap'; el.append(b); }
   /* 画面を開いている間は、その中に出さないと隠れてしまう */
   (sheet.open ? sheet : document.body).append(el);
   el.classList.add('on');

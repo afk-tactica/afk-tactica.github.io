@@ -14,6 +14,7 @@ const HELP = {
   fight: [L('盤面と相手', 'Map and enemy'), () => [
     [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('arena-1'), mini: true })}</span>`, L('盤面', 'Map'), L('左下の明るいマスが味方、右上の赤いマスが敵、濃いマスは置けない場所です。', 'Light tiles at the lower left are yours, red tiles are the enemy, dark tiles are blocked.')],
     [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも組めます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
+    [glyph('trash'), L('リセット', 'Reset'), L('入れた相手を、育成ごと消します。1試合ずつでも、全部まとめてでも消せます。押した直後なら元に戻せます。', 'Clears the enemies and their levels, for one match or all of them. You can undo right after.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
   level: [L('相手の育成', 'Enemy level'), () => [
     ['<b class="gl">＝</b>', L('同じ', 'Same'), L('自分の主力と同じくらいの育成と見て計算します。', 'Assumes the enemy is invested about as much as your best heroes.')],

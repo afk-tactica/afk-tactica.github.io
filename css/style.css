@@ -351,3 +351,6 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
 @media (max-width: 360px) { .wear .radios span { gap: 3px; padding: 0 2px; font-size: 9.5px; letter-spacing: -.06em; } .wear .radios svg { width: 20px; } .face span small { font-size: 9px; letter-spacing: -.05em; } }
 @media (max-width: 360px) { .wear .radios { grid-template-columns: repeat(2, 1fr); } .wear .radios span { font-size: 11px; letter-spacing: -.03em; gap: 5px; padding: 0 6px; } html[lang=en] .five .face, html[lang=en] .slots .face { font-size: 10.5px; letter-spacing: -.05em; } }
 html[lang=en] .hr > .radios span { letter-spacing: -.05em; }
+.fight { position: relative; } .wipe { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 700; } .fight > .wipe { position: absolute; top: 0; right: 0; } .wipe.all { margin: -8px -8px -8px auto; }
+.tri { grid-template-columns: 1fr 1fr 1fr; } .tri .btn { padding: 6px 4px; font-size: 14px; }
+@media (max-width: 360px) { .tri { grid-template-columns: auto auto 1fr; } .tri .btn { font-size: 12.5px; gap: 4px; padding: 6px 8px; } }
