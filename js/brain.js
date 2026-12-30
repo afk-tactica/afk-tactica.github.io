@@ -96,25 +96,30 @@ const OTHER_ART = -.3;   // 型の記録にないアーティファクトを使�
 /* n 編成のうち need 勝以上する見込み */
 function atLeast(ps, need) { let d = [1]; for (const p of ps) { const e = Array(d.length + 1).fill(0); d.forEach((v, i) => { e[i] += v * (1 - p); e[i + 1] += v * p; }); d = e; } return d.slice(Math.max(0, need)).reduce((a, b) => a + b, 0); }
 
-function build({ roster, foes, level = 0, only }) {
+/* 相手5人の育成の点。grow は { 英雄: { k, e } }。入れていない英雄は、いつもの見方（1体ぶん avg）で数える */
+const grownFoe = (team, grow) => !!grow && team.some(h => usable(grow[h]));
+const foeSum = (team, grow, avg) => Array.from({ length: 5 }, (_, i) => usable(grow?.[team[i]]) ? points(grow[team[i]]) : avg).reduce((a, b) => a + b, 0);
+
+/* grow は試合ごとの相手の育成 */
+function build({ roster, foes, grow = [], level = 0, only }) {
   const n = foes.length, need = Math.floor(n / 2) + 1, base = baseline(roster, n) + level;
-  const kinds = foes.map(f => classify(f));
+  const kinds = foes.map(f => classify(f)), sums = foes.map((f, i) => foeSum(f, grow[i], base / 5)), set = foes.map((f, i) => !!kinds[i] || grownFoe(f, grow[i]));
   const idx = {}; let bits = 0;
   const low = (base - level) / 5 - 25;   // 主力よりずっと育成の浅い英雄は、持っていても候補に入れない
   const pool = LINES.filter(x => x.team.every(h => usable(roster[h]) && points(roster[h]) >= low) && (!only || only(x))).map(x => {
     let a = 0, b = 0;
     for (const h of x.team) { const i = idx[h] ??= bits++; if (i < 30) a |= 1 << i; else b |= 1 << (i - 30); }
-    const diff = x.team.reduce((s, h) => s + points(roster[h]), 0) - base, arts = artOptions(x.g), top = arts[0]?.d || 0;
-    return { x, a, b, diff, arts, ps: kinds.map(k => chance(x, top, diff, k).p) };
+    const sum = x.team.reduce((s, h) => s + points(roster[h]), 0), arts = artOptions(x.g), top = arts[0]?.d || 0;
+    return { x, a, b, sum, arts, ps: kinds.map((k, i) => chance(x, top, sum - sums[i], k).p) };
   });
-  if (!pool.length) return { plans: [], kinds, pool: 0 };
+  if (!pool.length) return { plans: [], kinds, set, pool: 0 };
   /* 試合ごとに候補を選び、英雄が重ならない組を、見込みの高い順に残していく。
      先の試合ほど候補が使えなくなるので、残りの見込みは上限で見積もる */
   const width = n === 1 ? 40 : n === 3 ? 2000 : 1500;
   const best = kinds.map((_, i) => Math.max(...pool.map(c => c.ps[i])));
   let beam = [{ a: 0, b: 0, t: [], ps: [] }];
   for (let i = 0; i < n; i++) {
-    const free = i > 0 && !kinds[i] && !kinds[i - 1], rest = best.slice(i + 1), next = [];
+    const free = i > 0 && !set[i] && !set[i - 1], rest = best.slice(i + 1), next = [];
     beam.forEach((s, si) => {
       /* 残りの試合も含めて need 勝以上する見込みは、この試合の勝率の1次式になる */
       const lose = atLeast([...s.ps, ...rest], need), win = atLeast([...s.ps, ...rest], need - 1), sum = s.ps.reduce((x, y) => x + y, 0);
@@ -127,19 +132,19 @@ function build({ roster, foes, level = 0, only }) {
     next.sort((x, y) => y[0] - x[0]);
     beam = next.slice(0, width).map(([, si, j]) => ({ a: beam[si].a | pool[j].a, b: beam[si].b | pool[j].b, t: [...beam[si].t, j], ps: [...beam[si].ps, pool[j].ps[i]] }));
   }
-  const done = beam.slice(0, 300).map(s => arrange(s.t.map(j => pool[j]), kinds, need)).sort((x, y) => y.v - x.v);
+  const done = beam.slice(0, 300).map(s => arrange(s.t.map(j => pool[j]), kinds, sums, need)).sort((x, y) => y.v - x.v);
   /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
   const plans = [];
   for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
-  return { plans, kinds, need, pool: pool.length, base };
+  return { plans, kinds, set, need, pool: pool.length, base };
 }
 /* 同じアーティファクトを2編成で使わないように割り当てる */
-function arrange(cs, kinds, need) {
+function arrange(cs, kinds, sums, need) {
   let best = null;
   const all = ARTIFACTS;
   const go = (i, used, pick) => {
     if (i === cs.length) {
-      const teams = cs.map((c, k) => ({ x: c.x, diff: c.diff, art: pick[k], ...chance(c.x, pick[k].d, c.diff, kinds[k]) }));
+      const teams = cs.map((c, k) => ({ x: c.x, diff: c.sum - sums[k], art: pick[k], ...chance(c.x, pick[k].d, c.sum - sums[k], kinds[k]) }));
       const ps = teams.map(t => t.p), all = cs.length < need ? 0 : atLeast(ps, need), v = all + ps.reduce((a, b) => a + b, 0) * .02;
       if (!best || v > best.v) best = { teams, v, all };
       return;
@@ -152,14 +157,14 @@ function arrange(cs, kinds, need) {
   return best;
 }
 /* まだ入力していない英雄のうち、入れると案が良くなりそうなもの */
-function missing({ roster, foes, level = 0, plans }) {
-  const kinds = [...new Set(foes.map(f => classify(f)))], base = baseline(roster, foes.length) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []);
+function missing({ roster, foes, grow = [], level = 0, plans }) {
+  const base = baseline(roster, foes.length) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []), games = foes.map((f, i) => [classify(f), foeSum(f, grow[i], avg)]);
   const floor = plans[0] ? Math.min(...plans[0].teams.map(t => t.p)) : 0, out = {};
   for (const x of LINES) {
     const un = x.team.filter(h => !roster[h]);
     if (!un.length || un.length > 2 || x.team.some(h => roster[h] && !usable(roster[h]))) continue;
-    const diff = x.team.reduce((s, h) => s + (roster[h] ? points(roster[h]) : avg), 0) - base, top = artOptions(x.g)[0]?.d || 0;
-    const p = Math.max(...kinds.map(k => chance(x, top, diff, k).p)) - (un.length - 1) * .05 - x.team.filter(h => now.has(h)).length * .01;
+    const sum = x.team.reduce((s, h) => s + (roster[h] ? points(roster[h]) : avg), 0), top = artOptions(x.g)[0]?.d || 0;
+    const p = Math.max(...games.map(([k, s]) => chance(x, top, sum - s, k).p)) - (un.length - 1) * .05 - x.team.filter(h => now.has(h)).length * .01;
     if (p <= floor) continue;
     for (const h of un) if (!out[h] || p > out[h].p) out[h] = { h, p, with: x.team.filter(y => y !== h), x };
   }
@@ -227,8 +232,8 @@ const RANKS = [[NONE, '未所持'], [-4, 'L+以下'], [-3, 'M'], [-2, 'M+'], [-1
 const GEARS = [[0, 'なし'], [5, '+5'], [10, '+10'], [15, '+15'], [20, '+20'], [25, '+25'], [26, '精錬1'], [27, '精錬2'], [28, '精錬3'], [29, '精錬4']];
 const heroName = h => h === 'Twins' ? L('エリア＆ライラ', 'Elijah & Lailah') : piece(h).name;
 /* 前の版は -2 が未所持、-1 がS+未満のまとめだった */
-const cleanRoster = (o, v) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && typeof r === 'object').map(([h, r]) => [h, v >= 2 ? r : { ...r, k: { '-2': NONE, '-1': -4 }[r.k] ?? r.k }]).filter(([, r]) => RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: r.k >= -2 && GEARS.some(x => x[0] === r.e) && (r.e || v === 3) ? r.e : null }]));
-const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e !== null ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}`).join(L('、', ', '));
+const cleanRoster = (o, v) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && typeof r === 'object').map(([h, r]) => [h, v >= 2 ? r : { ...r, k: { '-2': NONE, '-1': -4 }[r.k] ?? r.k }]).filter(([, r]) => RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: r.k >= -2 && GEARS.some(x => x[0] === r.e) && (r.e || v === 3) ? r.e : null, c: r.c === '' || (typeof r.c === 'string' && Object.hasOwn(CMARK, r.c)) ? r.c : null }]));
+const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e !== null ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}${r.c ? ' ' + r.c : ''}`).join(L('、', ', '));
 function readRoster(text) {
   const names = [['エリア＆ライラ', 'Twins'], ['双子', 'Twins'], ['Elijah & Lailah', 'Twins'], ['Elijah ＆ Lailah', 'Twins'], ['エリア', 'Twins'], ['ライラ', 'Twins'], ['Grezhul', 'Grizzle'], ['Grizzle', 'Grizzle'], ['ウォルク', 'Walker'], ...Object.entries(ALIASES).filter(([, id]) => !id.startsWith('spirit'))]
     .concat(Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).flatMap(p => [[p.ja, p.id], [p.id, p.id]])).map(([n, id]) => [n.normalize('NFKC').replace(/＆/g, '&').toLowerCase(), id]).sort((a, b) => b[0].length - a[0].length);
@@ -242,7 +247,7 @@ function readRoster(text) {
       : w ? { 's+': 0, s: -1, 'm+': -2, m: -3 }[w[1] + w[2]] ?? -4 : null;
     if (k === null) continue;
     const f = rest.match(/(?:精錬|(?:^|\s)(?:r|refine)\s*)\s*([1-4])/), x = rest.match(/ex\s*\+?(\d+)/) || rest.replace(/s\+/, '').match(/\+(\d+)/);
-    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : null };
+    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : null, c: Object.keys(CMARK).find(t => new RegExp(`(^|[^a-z])${t.toLowerCase()}([^a-z]|$)`).test(rest)) ?? null };
     if (k < -2) out[hit[1]].e = null;
   }
   return out;

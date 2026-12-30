@@ -107,7 +107,7 @@ Object.assign(autoAct, {
     const got = view.foes.filter(x => x.h), team = [...new Set(got.map(x => x.h))].slice(0, 5), i = view.i;
     if (!team.length) return toast(L('英雄を1体以上選んでください', 'Choose at least one hero'));
     for (const x of got) if (!x.auto) db.looks.push({ h: x.h, v: x.look });
-    db.looks = db.looks.slice(-200); db.auto.foes[i] = team; result = null; store(); close();
+    db.looks = db.looks.slice(-200); db.auto.foes[i] = team; db.auto.grow[i] = {}; result = null; store(); close();
     toast(L(`相手を${team.length}体入れました`, `${team.length} enemies added`));
   },
 });

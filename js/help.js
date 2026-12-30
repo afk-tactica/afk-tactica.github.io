@@ -17,7 +17,8 @@ const HELP = {
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
   level: [L('相手の育成', 'Enemy level'), () => [
     ['<b class="gl">＝</b>', L('同じ', 'Same'), L('自分の主力と同じくらいの育成と見て計算します。', 'Assumes the enemy is invested about as much as your best heroes.')],
-    ['<b class="gl">▲</b>', L('上、下', 'High, Low'), L('相手のほうが育っていれば上、そうでなければ下を選びます。勝率が変わります。', 'Pick High if they are ahead of you, Low if behind. The win rates change.')]]],
+    ['<b class="gl">▲</b>', L('上、下', 'High, Low'), L('相手のほうが育っていれば上、そうでなければ下を選びます。勝率が変わります。', 'Pick High if they are ahead of you, Low if behind. The win rates change.')],
+    [glyph('chart'), L('1体ずつ', 'One by one'), L('相手の英雄をタップして「相手の育成」を開くと、ランクと武器を入れられます。入れた英雄はその値で計算し、上、同じ、下は入れていない英雄だけに効きます。', 'Tap the enemy heroes and open "Their levels" to enter ranks and weapons. Those heroes use your values, and High, Same or Low applies only to the rest.')]]],
   match: [L('全体の見込み', 'Overall chance'), () => [
     [ring(.68, ''), L('大きい輪', 'Large ring'), L('書いてある勝ち数以上を取れる見込みです。殿堂アリーナなら2勝以上、頂上リーグなら3勝以上です。', 'The chance to win at least the number shown: two in Supreme Arena, three in Supreme League.')],
     ['<span class="pips"><i class="good" style="height:44px"></i><i class="even" style="height:32px"></i><i class="bad" style="height:22px"></i></span>', L('棒', 'Bars'), L('左から第1、第2と、それぞれの編成の勝率です。高いほど勝ちやすい編成です。', 'Each team in order, from the left. Taller means more likely to win.')],
@@ -28,7 +29,7 @@ const HELP = {
     [`<div class="dim">${wl(30, 20, '')}</div>`, L('薄い帯', 'Faded bar'), L('同じ5人の記録がないときに、似た編成の記録を出しています。', 'Shown when these exact five have no record. It is the record of similar teams.')],
     [glyph('sword'), L('剣の付いた帯', 'Bar with swords'), L('入れた相手の型と戦った記録です。', 'The record against the kind of enemy you entered.')],
     ['<b class="gl sm">Tide<br>surge</b>', L('英語の名前', 'The name on top'), L('その編成に合うアーティファクトです。', 'The artifact that suits the team.')],
-    [medal('Senea', true), L('英雄', 'Heroes'), L('角の丸は勢力です。顔がまだない英雄は、まん中に職業の記号が出ます。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'The small circle is the faction. Heroes without a face show a class symbol. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
+    [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左の丸がアクセサリです。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
   place: [L('並べ方', 'Placement'), () => [
     [dot('#a59a87', '#e8dfcb'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
@@ -36,7 +37,7 @@ const HELP = {
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
     ['', '', L('並べ方は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
   charm: [L('アクセサリ', 'Accessories'), () => [
-    ['<b class="gl sm">Arcane</b>', L('種類', 'Type'), L('ゲームがすすめる種類です。英語の名前と、上がる能力を出しています。同じ種類のミシック（VI+以上）を3つそろえると効果が付きます。', 'The type the game recommends, with the stats it raises. The bonus needs three Mythic ones (VI+ or higher) of the same type.')],
+    [charmIcon('Arcane', 38), L('種類', 'Type'), L('英雄ごとに付けられる5種類です。★はゲームがすすめる種類です。記号はゲームの絵に近い形で描いたもので、名前は英語です。同じ種類のミシック（VI+以上）を3つそろえると効果が付きます。', 'Each hero can wear one of five types. ★ marks the one the game recommends. The symbols are drawn for this app to resemble the ones in the game. The bonus needs three Mythic ones (VI+ or higher) of the same type.')],
     [glyph('gem'), L('下の行', 'Second line'), L('その英雄がアクセサリを3つ付けたときの効果です。数字はミシックのもので、下のランクでは弱くなります。', 'The effect once the hero wears three accessories. Numbers are for Mythic and are lower below that.')],
     [glyph('chart'), L('勝率', 'Win rate'), L('アクセサリの勝敗の記録がないので、勝率には入れていません。', 'There are no records by accessory, so the win rate leaves them out.')]]],
   ask: [L('この英雄も持ってる？', 'Do you own these too?'), () => [
@@ -49,6 +50,7 @@ const HELP = {
   gear: [L('武器', 'Weapon'), () => [
     [pill('+15', 'g'), L('武器の+', 'Weapon level'), L('専用装備の強化です。M+から使えるので、M+以上を選ぶと出ます。ゲームの数字に近い、下の段階を選んでください。+17なら+15です。', 'The EX weapon level. It appears from M+, where weapons unlock. Pick the step just below your number, so +17 is +15.')],
     [pill('4', 'g'), L('精錬', 'Refine'), L('+25にした後の段階です。+25を選ぶと出ます。', 'The steps after +25. It appears once you pick +25.')],
+    [`<svg width="96" height="54" viewBox="0 0 100 56" aria-hidden="true">${starRow(20)}<g transform="translate(0 28)">${starRow(29)}</g></svg>`, L('カードの星', 'Stars on the card'), L('+5ごとに1つ増えます。+25で6つになり、精錬で金色、精錬4で虹色に変わります。', 'One star for every +5, six at +25. They turn gold with refining and rainbow at refine 4.')],
     ['', '', L('空けておくと、武器の差はないものとして計算します。+25より下の差は記録がないので、仮の値です。', 'If you leave it blank, the weapon makes no difference in the estimate. There is no record for levels below +25, so those gaps are provisional.')]]],
   roster: [L('自分の育成', 'My heroes'), () => [
     [glyph('tap'), L('ランクをタップ', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、組める編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
@@ -69,6 +71,7 @@ const HELP = {
     [glyph('plus'), L('自分で並べる', 'Place by hand'), L('空の盤面から、自分で英雄を置けます。セットの空いた枠の＋からも始められます。', 'Put heroes on the board yourself. You can also start from the plus in an empty slot of a set.')]]],
   foe: [L('相手の英雄', 'Enemy heroes'), () => [
     [glyph('tap'), L('選ぶ', 'Choose'), L('タップで入れて、もう一度タップで外します。5体までです。', 'Tap to add, tap again to remove. Up to five.')],
+    [glyph('chart'), L('相手の育成', 'Their levels'), L('ランクと武器を、全員まとめて、または1体ずつ入れられます。入れた分だけ勝率に反映します。分からない英雄は空のままで大丈夫です。', 'Enter ranks and weapons for all of them at once or one by one. The win rate uses what you enter, and you can leave the rest empty.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄が立ち止まっている配置画面を、切り抜かずに選んでください。', 'Use an uncropped placement screen with the heroes standing still.')]]],
   shot: [L('スクショの読み取り', 'Reading a screenshot'), () => [
     [glyph('camera'), L('絵を見て選ぶ', 'Match the picture'), L('左の絵と同じ英雄を選んでください。選んだ答えは色の特徴だけを覚えて、次から先に選んでおきます。', 'Pick the hero in the picture. Only the color pattern is remembered, so next time it is picked for you.')],

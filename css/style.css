@@ -318,7 +318,7 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
   @keyframes side { from { transform: translateX(60px); opacity: .4; } }
   @keyframes up { from { transform: translateY(40px); opacity: .4; } }
 }
-@media (max-width: 360px) { html[lang=ja] .five .face { font-size: 10px; letter-spacing: -.08em; } .strip .btn { padding: 8px 9px; font-size: 13px; } .art { font-size: 14px; } .head { gap: 8px; } .head .thumb { width: 70px; } .radios span { font-size: 13px; } .fight { grid-template-columns: 74px 1fr; } .vs { padding: 8px; } .vs .medal { width: 32px; height: 36px; } .seg.modes button { font-size: 11px; } .ring { width: 64px; height: 64px; } .face .medal { width: 42px; height: 48px; } }
+@media (max-width: 360px) { html[lang=ja] .five .face, html[lang=ja] .slots .face { font-size: 10px; letter-spacing: -.08em; } .strip .btn { padding: 8px 9px; font-size: 13px; } .art { font-size: 14px; } .head { gap: 8px; } .head .thumb { width: 70px; } .radios span { font-size: 13px; } .fight { grid-template-columns: 74px 1fr; } .vs { padding: 8px; } .vs .medal { width: 32px; height: 36px; } .seg.modes button { font-size: 11px; } .ring { width: 64px; height: 64px; } .face .medal { width: 42px; height: 48px; } }
 @media (min-width: 700px) { dialog:not(.side) { margin: auto; border-radius: 22px; } .full { min-height: 0; } }
 
 /* 勝率の出どころ */
@@ -338,3 +338,17 @@ textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
 .cr .who { display: grid; justify-items: center; gap: 4px; font-size: 11.5px; line-height: 1.25; text-align: center; } .cr .medal { width: 46px; height: 53px; } .cr p { margin: 0; }
 .ct { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 13px; } .ct b { font: 700 18px/1.3 var(--serif); } .ct span { font-weight: 600; color: var(--green); }
 .cs { display: flex; gap: 6px; margin-top: 4px !important; font-size: 13px; line-height: 1.45; color: var(--muted); } .cs svg { flex: none; margin-top: 1px; }
+
+/* 育成を重ねたカード */
+.kc { display: block; flex: none; width: 60px; height: 82px; overflow: visible; filter: drop-shadow(0 2px 2px rgb(60 42 30 / .3)); }
+.five .kc, .slots .kc { width: 100%; max-width: 72px; height: auto; } .five, .slots { gap: 5px; } .hr .who .kc { width: 56px; height: 77px; margin: -2px 0; } .cr .who .kc { width: 66px; height: 90px; } .mi .kc { width: 46px; height: 63px; }
+.face span small { display: block; margin-top: 1px; font-size: 10px; line-height: 1.2; color: var(--leaf); letter-spacing: -.02em; }
+.wear { align-items: start; } .wear > b { padding-top: 14px; } .wear .radios { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); gap: 2px; } .wear .radios span { display: flex; justify-content: flex-start; gap: 5px; padding: 0 5px; font-size: 11.5px; letter-spacing: -.03em; } .wear .radios label:last-child span { justify-content: center; }
+.wear em { font-style: normal; } .wear i { margin-left: auto; font-style: normal; font-size: 10px; color: #c98a1b; } .wear :checked + span i { color: #ffe27a; } .wear svg { flex: none; }
+[name^=wear]:checked + span { background: #3b3474 !important; }
+.ct { align-items: center; } .cn { display: flex; align-items: center; gap: 4px; margin-top: 3px !important; font-size: 12.5px; font-weight: 600; color: var(--green); }
+.legend { flex-wrap: wrap; }
+.cr .who b { font-size: 12.5px; letter-spacing: -.03em; }
+.more.wear { grid-template-columns: 1fr; gap: 2px; } .wear > b { padding-top: 0; } .wear .radios label { min-width: 0; } .wear i { position: absolute; left: 21px; top: 1px; margin: 0; } .wear .radios span { white-space: nowrap; }
+.vs .mi .kc { width: 100%; max-width: 46px; height: auto; } .face span small { white-space: nowrap; } .seg.slim button svg { vertical-align: -3px; }
+@media (max-width: 360px) { .wear .radios span { gap: 3px; padding: 0 3px; font-size: 10px; letter-spacing: -.05em; } .wear .radios svg { width: 20px; } .face span small { font-size: 9px; letter-spacing: -.05em; } }

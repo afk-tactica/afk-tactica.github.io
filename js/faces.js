@@ -48,7 +48,7 @@ function medal(h, named) {
 const shortName = h => h === 'Twins' ? L('双子', 'Twins') : piece(h).name;
 /* 2人の名前は「＆」の後で折り返す */
 const nameHTML = n => esc(n).replace(/＆/g, '＆<wbr>');
-const tagged = h => `<span class="mi">${medal(h, true)}<small>${nameHTML(shortName(h))}</small></span>`;
+const tagged = (h, r) => `<span class="mi">${r ? card(h, r) : medal(h, true)}<small>${nameHTML(shortName(h))}</small></span>`;
 
 /* ---------- 顔を取り込む画面 ---------- */
 const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n = Object.keys(faces), left = faceless(); return `
