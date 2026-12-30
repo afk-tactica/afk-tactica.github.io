@@ -21,7 +21,7 @@ function lack() {
 /* 今の段階で、どこを指して何と言うか。画面を自分で移った人にも合わせる */
 function tourNow() {
   const s = db.tour, page = tab;
-  if (s === 'done' || page === 'board' || page === 'list') return null;
+  if (s === 'done' || page === 'board' || page === 'list' || page === 'shared') return null;
   if (s === 'home') return { id: s, t: L('先にホーム画面へ追加', 'Add to Home Screen first'), x: L('共有ボタンから追加し、そのアイコンで開いてください。Safariで入れた内容は引き継がれません。', 'Use Share, then open it from the new icon. Data entered in Safari does not carry over.'), icon: 'share', go: L('このまま使う', 'Continue here'), shade: true };
   if (page === 'auto' && s === 'team') {
     if (result?.busy) return null;

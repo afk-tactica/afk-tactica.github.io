@@ -390,3 +390,15 @@ body { background: repeating-linear-gradient(135deg, rgb(255 255 255 / .5) 0 3px
 /* 画面を触りながら進む段階は、1行の小さな吹き出しにする */
 #tour.open .bubble { display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; } #tour.open .say { flex: 1; } #tour.open .foot { display: block; margin: 0; } #tour.open .steps, #tour.open .foot > span { display: none; } #tour.open .skip { margin: 0; } #tour.open .bubble b { font-size: 16px; }
 .bubble .pics { display: flex; align-items: center; gap: 5px; margin-top: 4px; } .bubble .pics span:last-child { margin-left: 3px; }
+/* ゲームのコードと、リンクで送る、受け取る */
+.code { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; border: 1px solid #cfe3d8; border-radius: 12px; background: #eef8f2; color: var(--ink); text-align: left; } .code small { color: var(--muted); font-size: 12px; } .code b { margin-left: auto; font-size: 17px; letter-spacing: .08em; } .code svg { flex: none; color: var(--leaf); }
+.cards .code { width: 100%; margin-top: 6px; } .set .cards .code { width: calc(100% - 22px); margin: 0 10px 10px 12px; }
+.codes { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .codes .code { width: 100%; }
+.lk { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; } .lk > div { min-width: 0; max-width: 200px; width: 100%; justify-self: center; } .lk .thumb { border-radius: 12px; overflow: hidden; } .lk small { display: block; margin-top: 4px; font-size: 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.wide { grid-column: 1 / -1; }
+ul.in { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); } ul.in li { display: flex; align-items: center; gap: 8px; } ul.in svg { flex: none; } ul.in .yes { color: var(--ink); } ul.in .yes svg { color: var(--leaf); }
+.got { gap: 10px; font-size: 17px; } .got .cluster { flex: none; }
+.seat { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px 4px 10px 4px; background: var(--green); color: #fff; font-size: 18px; }
+.team h2 { font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; } .team .row small { display: block; font-size: 12px; } .team .row > .art { flex: none; font-size: 15px; }
+.dock.pair { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.btn.small { font-size: 14px; letter-spacing: -.02em; padding: 6px 8px; }

@@ -83,7 +83,7 @@ function resultPart() {
     <button type="button" class="src" data-a="about">${svg('chart', 18)}<span><b>${L('勝率の出どころ', 'Where the win rates come from')}</b>AFK Stargazer ${L(`${META_INFO.games.toLocaleString()}戦の集計`, `${META_INFO.games.toLocaleString()} battles`)}</span></button>
     ${got < a.n ? `<p class="notice">${L(`英雄が足りず、${got}編成までです。`, `Not enough heroes: ${got} of ${a.n} teams.`)}</p>` : ''}
     ${p.teams.map((t, i) => teamCard(t, i)).join('')}
-    ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('一括保存', 'Save all')}</button>` : ''}${ask}`;
+    ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('一括保存', 'Save all')}</button>` : ''}<button type="button" class="btn" data-a="linkplan">${svg('link', 18)}${L('リンクで送る', 'Send as a link')}</button>${ask}`;
 }
 let cards = {};   // マップを開いている編成
 function teamCard(t, i) {
@@ -189,7 +189,7 @@ const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates co
   <h3>${L('相手の育成', 'Enemy levels')}</h3>
   <p>${L('入れた英雄はその値で計算します。入れていない英雄は、格上、同格、格下の選択に合わせます。', 'Heroes you filled in use your values. The rest follow High, Same or Low.')}</p>
   <h3>${L('このアプリ', 'This app')}</h3>
-  <p class="small">${L('個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。英雄の絵の権利は、開発元、運営会社、コラボ作品の権利者にあります。100体は公式がファン向けに配っている素材集に載っている英雄です。新しい英雄など34体は載っておらず、公式の配布を確認できていません。権利者から求めがあれば外します。入力した内容は、この端末の外に送りません。', 'An unofficial fan tool, not connected with the makers of AFK Journey. Hero art belongs to them and to the owners of the collab titles. 100 heroes are in the official asset library for fan creators. The other 34, mostly newer ones, are not, and we could not confirm an official release of their art. It will be removed if a rights holder asks. Nothing you enter leaves this device.')}</p>`);
+  <p class="small">${L('個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。英雄の絵の権利は、開発元、運営会社、コラボ作品の権利者にあります。100体は公式がファン向けに配っている素材集に載っている英雄です。新しい英雄など34体は載っておらず、公式の配布を確認できていません。権利者から求めがあれば外します。入力した内容は、この端末の外に送りません。リンクで送るときだけ、並びがリンクの中に入ります。', 'An unofficial fan tool, not connected with the makers of AFK Journey. Hero art belongs to them and to the owners of the collab titles. 100 heroes are in the official asset library for fan creators. The other 34, mostly newer ones, are not, and we could not confirm an official release of their art. It will be removed if a rights holder asks. Nothing you enter leaves this device, except a layout you choose to send as a link.')}</p>`);
 
 /* ---------- 押したとき ---------- */
 let wiped = null;   // リセットする前の相手

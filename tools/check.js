@@ -26,6 +26,9 @@ for (const h of D.used) need(heroes.has(h), `meta.js の ${h} が英雄の一覧
 for (const h of D.CHARM) need(heroes.has(h), `charms.js の ${h} が英雄の一覧にありません`);
 for (const [h, f] of D.PICS) { need(heroes.has(h), `faces.js の PICS の ${h} が英雄の一覧にありません`); need(f && fs.existsSync(at(f)), `${h} の顔の画像 ${f} がありません`); }
 const files = read('sw.js'); for (const f of scripts) need(files.includes(`'${f}'`), `sw.js の FILES に ${f} がありません`);
+/* js/ids.js は、リンクに入れる番号の一覧。順番が変わると、前に送ったリンクが別の英雄になる */
+const idsJs = o => `/* リンクに入れる番号の一覧。tools/check.js save が ids.json から作る。手で直さない */\n'use strict';\nconst IDS = ${JSON.stringify(Object.fromEntries(['hero', 'map', 'art', 'mode'].map(k => [k, o[k]])))};\n`;
+if (process.argv[2] !== 'save') need(read('js/ids.js') === idsJs(old), 'js/ids.js が ids.json と違います。node tools/check.js save で作り直してください');
 if (bad.length) { console.log(bad.map(x => '× ' + x).join('\n')); process.exit(1); }
-if (process.argv[2] === 'save') fs.writeFileSync(FILE, JSON.stringify(Object.fromEntries(Object.entries(D.ids).map(([k, v]) => [k, [...new Set([...(old[k] || []), ...v])]])), null, 1) + '\n');
+if (process.argv[2] === 'save') { const now = Object.fromEntries(Object.entries(D.ids).map(([k, v]) => [k, [...new Set([...(old[k] || []), ...v])]])); fs.writeFileSync(FILE, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(at('js/ids.js'), idsJs(now)); }
 console.log(`○ 版 ${D.VERSION}、英雄 ${D.ids.hero.length}、マップ ${maps.size}、遊び方 ${D.ids.mode.length}。公開できます`);

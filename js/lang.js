@@ -45,6 +45,8 @@ const SVGS = {
   wedge: '<path d="M6 3h12v7H6zM6 14h12v7H6z"/><path d="M12 4.800v3.400M12 15.800v3.400" stroke-width="3.400"/>',
   ghost: '<path d="M12 2.500c4.700 0 7.500 3.400 7.500 8V21l-2.500-2-2.500 2-2.500-2-2.500 2L7 19l-2.500 2V10.500c0-4.600 2.800-8 7.500-8z"/><path d="M9.300 10v1.200M14.700 10v1.200" stroke-width="2.800"/>',
   gem: '<path d="M12 21 3.500 9.500 7 4h10l3.500 5.500zM3.500 9.500h17M9 9.500l3 11.500 3-11.500L12 4z"/>',
+  copy: '<path d="M9 8.500h11V21H9z"/><path d="M15 8.500V3H4v12.500h5"/>',
+  link: '<path d="M10 14a4.300 4.300 0 0 0 6.100 0l3.300-3.300a4.300 4.300 0 0 0-6.100-6.100L11.500 6.400"/><path d="M14 10a4.300 4.300 0 0 0-6.100 0l-3.300 3.300a4.300 4.300 0 0 0 6.100 6.100l1.800-1.800"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const svg = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGS[n]}</svg>`;

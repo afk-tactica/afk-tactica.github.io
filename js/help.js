@@ -84,7 +84,9 @@ const HELP = {
     [glyph('swap'), L('反対側も同じ形', 'Mirror'), L('味方を塗ると、敵の側にも同じ形ができます。', 'Painting your side also paints the same shape for the enemy.')]]],
   form: [L('保存した編成', 'Saved team'), () => [
     [glyph('board'), L('マップで開く', 'Open'), L('マップに戻して、並びを変えられます。元の編成も残したいときは、別の編成として保存してください。', 'Puts it back on the board so you can change it. To keep the original too, save it as a new team.')],
-    [glyph('swap'), L('保存している場所', 'Where it is kept'), L('遊ぶ場所や、セットの中の番号を変えられます。', 'Change the mode, the set or the team number.')]]],
+    [glyph('swap'), L('保存している場所', 'Where it is kept'), L('遊ぶ場所や、セットの中の番号を変えられます。', 'Change the mode, the set or the team number.')],
+    [glyph('copy'), L('ゲームのコード', 'Game code'), L('ゲームで「コード生成」を押して出た8文字を貼っておけます。タップでコピーできます。並びを変えたら、ゲームで作り直してください。', 'Paste the 8-character code the game makes for you, then tap to copy it. If you change the layout, make a new code in the game.')],
+    [glyph('link'), L('リンクで送る', 'Send link'), L('開いた人に、同じマップと並びが見えます。', 'Whoever opens it sees the same map and layout.')]]],
   save: [L('保存', 'Save'), () => [
     [cluster(3), L('保存先', 'Where to keep it'), L('遊ぶ場所を選びます。殿堂アリーナと頂上リーグは、どのセットの何番目に入れるかも選べます。', 'Choose the mode. For Supreme Arena and Supreme League, also choose the set and the team number.')],
     [glyph('mark'), L('上書きと、別の編成', 'Overwrite or new'), L('上書きは元の編成を書き換えます。別の編成として保存すると、元の編成も残ります。', 'Overwrite replaces the saved team. Save as new keeps both.')]]],
@@ -94,6 +96,10 @@ const HELP = {
   share: [L('書き出し', 'Export'), () => [
     [glyph('share'), L('画像', 'Image'), L('配置図を1枚の画像にして、送るか保存します。', 'Makes one picture of the placement to send or save.')],
     [glyph('text'), L('文字', 'Text'), L('コピーした文字は、「手動配置」を開いて、「その他」の「テキストから配置」に貼ると戻せます。', 'Open Place by hand, then More, then Place from text, and paste the copied text there.')]]],
+  link: [L('リンク', 'Links'), () => [
+    [glyph('link'), L('送る', 'Sending'), L('マップ、並び、アーティファクト、名前、ゲームのコードが入ります。自分の育成とメモは入りません。', 'A link holds the map, layout, artifact, name and game code. Your levels and notes are not in it.')],
+    [glyph('mark'), L('受け取る', 'Receiving'), L('見るだけでは何も変わりません。「自分の保存に入れる」を押すと、保存に足します。', 'Looking changes nothing. Tap Save to mine to add it to your saved teams.')],
+    [glyph('board'), L('ゲームに入れる', 'In the game'), L('番号を見ながら並べるか、コードがあればコピーして使います。', 'Place heroes by the tile numbers, or copy the code if there is one.')]]],
   text: [L('テキストから配置', 'Place from text'), () => [
     [glyph('text'), L('番号と名前', 'Number and name'), L('1行に1つずつ、マスの番号と英雄の名前を書きます。マップの名前がなければ、今のマップに置きます。', 'One per line, tile number then hero name. Without a map name, the current map is used.')]]],
   rtext: [L('テキスト入力', 'Enter as text'), () => [

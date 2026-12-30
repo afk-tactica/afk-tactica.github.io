@@ -59,12 +59,12 @@ function groups(mode) {
 const crew = f => [...new Set(slots(mapOf(f.map), 'ally').map(t => f.ally[t]).filter(id => id && !isSpirit(id)).map(id => PAIRS[id] || id))].slice(0, 6);
 function teamRow(f) {
   return `<li><button type="button" class="card" data-a="open" data-v="${f.id}" aria-label="${esc(titleOf(f))}"><span class="thumb">${boardSVG(f, { mini: true })}${f.set ? `<b class="no num">${f.no + 1}</b>` : ''}</span>
-    <div>${f.name || !crew(f).length ? `<h2>${esc(nameOf(f))}</h2>` : ''}<span class="medals">${crew(f).map(tagged).join('')}</span></div></button></li>`;
+    <div>${f.name || !crew(f).length ? `<h2>${esc(nameOf(f))}</h2>` : ''}<span class="medals">${crew(f).map(tagged).join('')}</span></div></button>${codeChip(f, f.id)}</li>`;
 }
 function setCard(g) {
   const { mode, set, setName } = g[0], n = seated(mode) ? sizeOf(mode) : 0;
   const rows = n ? Array.from({ length: n }, (_, i) => g.find(f => f.no === i) || i) : g;
-  return `<section class="set"><div class="row"><h2 class="grow">${esc(setName || MODES[mode][0])}</h2>${n && g.length < n ? `<span class="num muted small">${g.length}/${n}</span>` : ''}<button type="button" class="btn icon" data-a="setmenu" data-v="${set}" aria-label="${esc(`${setName} ${L('のセットを直す', 'edit set')}`)}">${svg('more', 22)}</button></div>
+  return `<section class="set"><div class="row"><h2 class="grow">${esc(setName || MODES[mode][0])}</h2>${n && g.length < n ? `<span class="num muted small">${g.length}/${n}</span>` : ''}<button type="button" class="btn icon" data-a="linkset" data-v="${set}" aria-label="${esc(`${setName} ${L('をリンクで送る', 'send as a link')}`)}">${svg('link', 22)}</button><button type="button" class="btn icon" data-a="setmenu" data-v="${set}" aria-label="${esc(`${setName} ${L('のセットを直す', 'edit set')}`)}">${svg('more', 22)}</button></div>
     <ul class="cards">${rows.map(f => typeof f === 'number' ? `<li><button type="button" class="card free" data-a="fill" data-v="${set}|${f}" aria-label="${nth(f)} ${L('を足す', 'add')}"><span class="thumb"><b class="no num">${f + 1}</b></span>${svg('plus', 24)}</button></li>` : teamRow(f)).join('')}</ul></section>`;
 }
 function listPage() {
@@ -74,7 +74,7 @@ function listPage() {
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="lmode" data-v="${k}" aria-pressed="${listMode === k}">${cluster(n)}${t}${all[k].length ? `<b class="cnt num">${all[k].length}</b>` : ''}</button>`).join('')}</div>
     ${items.length ? items.map(g => g[0].set ? setCard(g) : `<ul class="cards">${teamRow(g[0])}</ul>`).join('')
       : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('保存データなし', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="gomode" data-v="${listMode}">${L('自動編成', 'Build teams')}</button></div>`}
-    <button type="button" class="btn" data-a="byhand">${svg('plus', 18)}${L('手動配置', 'Place by hand')}</button>${owned() ? '' : firstNote()}</div>`;
+    <div class="two"><button type="button" class="btn" data-a="byhand">${svg('plus', 18)}${L('手動配置', 'Place by hand')}</button><button type="button" class="btn" data-a="pastelink">${svg('link', 18)}${L('リンクを開く', 'Open a link')}</button></div>${owned() ? '' : firstNote()}</div>`;
 }
 
 /* ---------- 保存する場所を選ぶ ---------- */
@@ -105,7 +105,7 @@ const setSheet = set => open(L('セット', 'Set'), v => { const g = db.saved.fi
 const moveSheet = id => { const f = formOf(id); open(L('保存先', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}<button type="button" class="btn main" data-a="domove">${L('ここに移動', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
 
 /* ---------- 押したとき ---------- */
-const keepNames = () => { if ($('#fname')) Object.assign(view, { fname: $('#fname').value, fnote: $('#fnote').value }); };
+const keepNames = () => { if ($('#fname')) Object.assign(view, { fname: $('#fname').value, fnote: $('#fnote').value, fcode: $('#fcode').value }); };
 /* マップに、保存していない並びがあれば残す。なければ新しいマップにする */
 const blankFor = (mode, set = '', no = 0) => {
   const d = db.draft, s = savedOf(d), idle = s ? same(s, d) : !Object.keys(d.ally).length && !Object.keys(d.foe).length;
