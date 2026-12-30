@@ -30,18 +30,19 @@ const heroCount = side => new Set(Object.values(side).filter(id => !isSpirit(id)
 /* ---------- 保存 ---------- */
 const KEY = 'afk-board.v1';
 const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '' });
-const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0 };
+const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, auto: null, looks: [] };
 let storageOk = true;
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (raw) {
       const c = clean(raw);
-      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0 });
+      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster: cleanRoster(raw.roster), rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks) });
       const d = raw.draft && cleanForm(raw.draft, db.maps);
       if (d) db.draft = Object.assign(core(d), { id: db.saved.some(f => f.id === raw.draft.id) ? raw.draft.id : null });
     }
   } catch { storageOk = false; }
+  db.auto ||= newAuto();
   db.draft ||= newDraft(thisWeek()?.maps[0] || 'arena-1');
 }
 function store() {
@@ -252,7 +253,7 @@ function change(fn) {
 }
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  app.innerHTML = tab === 'board' ? boardPage() : listPage();
+  app.innerHTML = { board: boardPage, auto: autoPage, roster: rosterPage, list: listPage }[tab]();
 }
 
 function boardPage() {
@@ -470,6 +471,7 @@ async function copyText() {
 /* その他 */
 const moreSheet = () => open('その他', () => `
   <button type="button" class="btn" data-a="textsheet">文字から並べる</button>
+  <button type="button" class="btn" data-a="counter">置いた敵に強い編成を組む</button>
   <button type="button" class="btn" data-a="fresh">新しい編成を始める</button>
   <button type="button" class="btn" data-a="clear" data-v="foe">敵だけ空にする</button>
   <button type="button" class="btn" data-a="clear" data-v="all">盤面を空にする</button>
@@ -491,20 +493,20 @@ function doText() {
 
 /* バックアップ */
 const backupSheet = () => open('バックアップ', () => `
-  <p>編成はこのiPhoneの中だけにあります。機種変更やデータの削除に備えて、ときどきファイルに書き出してください。</p>
-  <p class="muted small num">編成 ${db.saved.length}件、自作の盤面 ${db.maps.length}件。${db.backupAt ? `前回の書き出しは${new Date(db.backupAt).toLocaleDateString('ja-JP')}。` : 'まだ書き出していません。'}</p>
-  <button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length ? '' : ' disabled'}>ファイルに書き出す</button>
+  <p>編成と育成はこのiPhoneの中だけにあります。機種変更やデータの削除に備えて、ときどきファイルに書き出してください。</p>
+  <p class="muted small num">編成 ${db.saved.length}件、育成 ${Object.keys(db.roster).length}体、自作の盤面 ${db.maps.length}件。${db.backupAt ? `前回の書き出しは${new Date(db.backupAt).toLocaleDateString('ja-JP')}。` : 'まだ書き出していません。'}</p>
+  <button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length ? '' : ' disabled'}>ファイルに書き出す</button>
   <button type="button" class="btn" data-a="restore">ファイルから読み込む</button>
   <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
-  <p class="muted small">読み込んでも、今ある編成は消えません。同じ編成があれば、新しいほうを残します。</p>`.replace('このiPhone', ios ? 'このiPhone' : 'この端末'));
+  <p class="muted small">読み込んでも、今ある編成は消えません。同じ編成や育成があれば、新しいほうを残します。</p>`.replace('このiPhone', ios ? 'このiPhone' : 'この端末'));
 async function doBackup() {
-  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps }, null, 1)], `編成ボード_${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt }, null, 1)], `編成ボード_${today()}.json`, { type: 'application/json' });
   if (await give(file)) { db.backupAt = Date.now(); store(); if (view) drawSheet(); toast('書き出しました'); }
 }
 async function restore(file) {
   let raw;
   try { raw = JSON.parse(await file.text()); if (raw.app !== 'afk-board') throw 0; } catch { return toast('編成ボードのファイルではないようです'); }
-  const keep = JSON.stringify([db.saved, db.maps]), c = clean(raw);
+  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt]), c = clean(raw), grown = cleanRoster(raw.roster), take = Object.keys(grown).length && (!Object.keys(db.roster).length || +raw.rosterAt > db.rosterAt);
   let add = 0, upd = 0;
   for (const m of c.maps) { const i = db.maps.findIndex(x => x.id === m.id); if (i < 0) db.maps.push(m); }
   for (const f of c.saved) {
@@ -515,9 +517,10 @@ async function restore(file) {
     if (newer === f || extra.length) upd++;
     db.saved[i] = { ...newer, battles: [...newer.battles, ...extra] };
   }
-  if (!store()) { [db.saved, db.maps] = JSON.parse(keep); return; }
+  if (take) { db.roster = grown; db.rosterAt = +raw.rosterAt || Date.now(); result = null; }
+  if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt] = JSON.parse(keep); return; }
   drawSheet();
-  toast(add || upd ? `編成を${add}件追加、${upd}件更新しました` : '新しい編成はありませんでした');
+  toast((add || upd ? `編成を${add}件追加、${upd}件更新しました` : '新しい編成はありませんでした') + (take ? '。育成も読み込みました' : ''));
 }
 
 /* ---------- 押したとき ---------- */
@@ -536,6 +539,7 @@ function tapTile(v) {
   pickHero(side, t);
 }
 const act = {
+  ...autoAct,
   tab: v => { tab = v; sel = null; render(); scrollTo(0, 0); },
   close, maps: pickMap, setmap: setMap, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
@@ -594,7 +598,7 @@ document.addEventListener('click', e => {
   if (b && !b.disabled) act[b.dataset.a]?.(b.dataset.v ?? '');
 });
 document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-t]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapTile(t.dataset.t); } });
-document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = pickHits(view); } });
+document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = view.foe ? foeHits(view) : pickHits(view); } });
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) { restore(e.target.files[0]); e.target.value = ''; } });
 
 load();

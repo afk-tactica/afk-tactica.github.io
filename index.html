@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>編成ボード</title>
-<meta name="description" content="AFKジャーニーの編成を六角マスに並べて、勝敗と一緒に残せる非公式のファンツール">
+<meta name="description" content="AFKジャーニーの編成を手持ちの育成から組み、六角マスに並べて残せる非公式のファンツール">
 <meta name="theme-color" content="#0b0e17">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,12 +21,18 @@
 <main id="app"></main>
 <nav id="tabs" aria-label="画面の切り替え">
   <button type="button" data-a="tab" data-v="board">盤面</button>
-  <button type="button" data-a="tab" data-v="list">保存した編成</button>
+  <button type="button" data-a="tab" data-v="auto">自動編成</button>
+  <button type="button" data-a="tab" data-v="roster">育成</button>
+  <button type="button" data-a="tab" data-v="list">保存</button>
 </nav>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>このページはJavaScriptを使います。</noscript>
 <script src="js/data.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/shot.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

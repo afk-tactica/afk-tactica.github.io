@@ -225,6 +225,7 @@ const SPIRITS = [
 const ARTIFACTS = [
   'Tidesurge', 'Healwind', 'Candleflame', 'Coreforge', 'Meteorfall', 'Bladesummon',
   'Bladestorm', 'Hurricane', 'Soulbound', 'Soulshock', 'Synergy', 'Thundermight',
+  'Enlightening',
 ];
 
 /* 盤面の中で2行に分ける名前 */
@@ -236,7 +237,7 @@ const SPLIT = {
   '物質の楔': '物質|の楔', '耀光の幻霊': '耀光|の幻霊', '蛮血の幻霊': '蛮血|の幻霊', '緑裔の幻霊': '緑裔|の幻霊',
   Tidesurge: 'Tide|surge', Healwind: 'Heal|wind', Candleflame: 'Candle|flame', Coreforge: 'Core|forge',
   Meteorfall: 'Meteor|fall', Bladesummon: 'Blade|summon', Bladestorm: 'Blade|storm', Hurricane: 'Hurri|cane',
-  Soulbound: 'Soul|bound', Soulshock: 'Soul|shock', Thundermight: 'Thunder|might',
+  Soulbound: 'Soul|bound', Soulshock: 'Soul|shock', Thundermight: 'Thunder|might', Enlightening: 'Enlight|ening',
 };
 
 /* 文字から読み込むときの別の呼び方 */

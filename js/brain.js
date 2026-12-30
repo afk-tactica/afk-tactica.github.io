@@ -1,0 +1,238 @@
+/* 手持ちから編成を組む計算。どれも元の勝敗からの見込みで、ゲームの結果を約束するものではない。 */
+'use strict';
+
+/* ---------- 元の勝敗を使える形に ---------- */
+const logit = p => Math.log(p / (1 - p)), sigm = x => 1 / (1 + Math.exp(-x));
+const RARE = .4, lower = (g, d) => sigm(logit(g.raw) - d);   // RARE は記録の少ない5人を低く見る幅
+const pairWL = s => s.split('-').map(Number);
+const listOf = s => s ? s.split(',').map(x => x.trim()) : [];
+const GROUPS = Object.entries(META).map(([id, m]) => {
+  const [w, l] = pairWL(m.wl), raw = (w + 2) / (w + l + 4), core = listOf(m.core);
+  const flex = Object.fromEntries(listOf(m.flex).map(x => { const [, n, u] = x.match(/^(.*) (\d+)$/); return [n, +u / 100]; }));
+  const arts = listOf(m.art).map(x => { const [, n, r] = x.match(/^(\w+) (.+)$/); return r.endsWith('%') ? { n, w: 0, l: 0 } : { n, w: pairWL(r)[0], l: pairWL(r)[1] }; });
+  const g = { id, core, flex, arts, w, l, raw, r: logit(m.pct ? m.pct / 100 : (w + 5) / (w + l + 10)) };
+  g.lines = m.lines.flatMap(([base, rest]) => listOf(rest).map(x => { const [, who, r] = x.match(/^(.*) (\d+-\d+)$/), [a, b] = pairWL(r); return line(g, [...listOf(base), ...who.split(' + ')], a, b); }));
+  if (!g.lines.length || g.lines.reduce((n, x) => n + x.w + x.l, 0) < (w + l) * .3) g.lines.push(...guess(g));
+  return g;
+});
+const GROUP = Object.fromEntries(GROUPS.map(g => [g.id, g]));
+
+/* 5人の勝敗を、数が少ないほど「型の平均より少し下」に寄せて使う。めったに使われない組み合わせは、
+   強いから選ばれたわけではないことが多いので、平均そのものには寄せない */
+function line(g, team, w, l) { const p = (w + 20 * lower(g, RARE)) / (w + l + 20); return { g: g.id, team, w, l, d: logit(p) - logit(g.raw), key: [...team].sort().join('|') }; }
+/* 5人の内訳が分からない型は、よく使われた英雄で5人にする。記録のない組み合わせなので少し低く見る */
+function guess(g) {
+  const need = 5 - g.core.length, fs = Object.keys(g.flex), out = [];
+  const go = (i, pick) => { if (pick.length === need) { const top = fs.slice(0, need).reduce((n, f) => n + g.flex[f], 0), use = pick.reduce((n, f) => n + g.flex[f], 0); out.push({ ...line(g, [...g.core, ...pick], 0, 0), d: (g.lines?.length ? -RARE : -.15) - .5 * (top - use) / Math.max(1, need), made: true }); return; } for (let j = i; j < fs.length; j++) go(j + 1, [...pick, fs[j]]); };
+  if (need >= 0) go(0, []);
+  const known = new Set(g.lines?.map(x => x.key));
+  return out.filter(x => !known.has(x.key));
+}
+const LINES = (() => { const seen = new Map(); for (const g of GROUPS) for (const x of g.lines) { const y = seen.get(x.key); if (!y || x.w + x.l > y.w + y.l) seen.set(x.key, x); } return [...seen.values()]; })();
+
+/* 計算に出てくる英雄。強い型でよく使われる順 */
+const KEYHEROES = (() => {
+  const n = {};
+  for (const x of LINES) { const g = GROUP[x.g], s = sigm(g.r + x.d); if (s < .55) continue; const v = (s - .45) * Math.sqrt(x.w + x.l + 4); for (const h of x.team) n[h] = (n[h] || 0) + v; }
+  return Object.keys(n).sort((a, b) => n[b] - n[a]);
+})();
+
+/* 相手として出てきやすい順。負けの多い型も含めた使用回数 */
+const OFTEN = (() => {
+  const n = {}; for (const g of GROUPS) { for (const h of g.core) n[h] = (n[h] || 0) + g.w + g.l; for (const h in g.flex) n[h] = (n[h] || 0) + g.flex[h] * (g.w + g.l); }
+  return Object.keys(n).sort((a, b) => n[b] - n[a]);
+})();
+
+/* ---------- 育成 ---------- */
+/* k は -2 未所持、-1 S+未満、0 S+、1〜4 P1〜P4。e は専用装備 0〜25、26〜29 は精錬1〜4 */
+const points = r => 4.5 * Math.max(0, r.k) + (r.e > 25 ? .5 * (r.e - 25) : 0);
+const PER_POINT = .062;   // 1点の差で動く勝率（ロジット）。元のレポートの説明から換算
+const usable = r => !!r && r.k >= 0;
+const upAdj = diff => 2.5 * Math.tanh(diff * PER_POINT / 2.5);
+/* 自分の主力の平均。相手の育成の基準に使う */
+function baseline(roster) {
+  const v = KEYHEROES.filter(h => usable(roster[h])).map(h => points(roster[h])).sort((a, b) => b - a).slice(0, 15);
+  return v.length ? 5 * v.reduce((a, b) => a + b, 0) / v.length : 60;
+}
+
+/* ---------- 相手の型を見分ける ---------- */
+function classify(team) {
+  if (!team.length) return null;
+  const has = new Set(team), key = [...team].sort().join('|');
+  let best = null;
+  for (const g of GROUPS) {
+    const c = g.core.filter(h => has.has(h)).length, miss = g.core.length - c;
+    let hit = null;
+    for (const x of g.lines) { const n = x.team.filter(h => has.has(h)).length; if (!x.made && (!hit || n > hit.n || (n === hit.n && x.w + x.l > hit.x.w + hit.x.l))) hit = { n, x }; }
+    const full = miss === 0 && c >= 2, almost = g.core.length >= 4 && miss === 1, near = hit && hit.n >= 4;
+    if (!full && !almost && !near) continue;
+    const s = c * 2 - miss * 1.5 + team.reduce((n, h) => n + (g.flex[h] || 0), 0) + (hit ? hit.n * .8 : 0) + Math.log10(g.w + g.l + 1) * .2;
+    if (!best || s > best.s) best = { s, g: g.id, x: hit && hit.x.key === key ? hit.x : null };
+  }
+  return best;
+}
+/* 自分の並び a が相手 foe（classify の結果か null）に勝つ見込み */
+const K_VS = 10;
+function chance(x, artD, diff, foe) {
+  const g = GROUP[x.g], own = x.d + artD + upAdj(diff);
+  if (!foe) return { p: sigm(g.r + own) };
+  const o = GROUP[foe.g], e = sigm(g.r - o.r), v = VERSUS[x.g]?.[foe.g] || [0, 0];
+  const p = Math.min(.97, Math.max(.03, (v[0] + K_VS * e) / (v[0] + v[1] + K_VS)));
+  return { p: sigm(logit(p) + own - (foe.x ? foe.x.d : 0)), v: v[0] + v[1] ? v : null };
+}
+
+/* ---------- 組む ---------- */
+const artOptions = g => {
+  const o = GROUP[g].arts.map(a => ({ n: a.n, w: a.w, l: a.l, d: a.w + a.l ? logit((a.w + 25 * lower(GROUP[g], .25)) / (a.w + a.l + 25)) - logit(GROUP[g].raw) : 0 }));
+  return o.sort((a, b) => b.d - a.d);
+};
+const OTHER_ART = -.3;   // 型の記録にないアーティファクトを使うとき
+/* n 編成のうち need 勝以上する見込み */
+function atLeast(ps, need) { let d = [1]; for (const p of ps) { const e = Array(d.length + 1).fill(0); d.forEach((v, i) => { e[i] += v * (1 - p); e[i + 1] += v * p; }); d = e; } return d.slice(Math.max(0, need)).reduce((a, b) => a + b, 0); }
+
+function build({ roster, foes, level = 0, only }) {
+  const n = foes.length, need = Math.floor(n / 2) + 1, base = baseline(roster) + level;
+  const kinds = foes.map(f => classify(f));
+  const idx = {}; let bits = 0;
+  const pool = LINES.filter(x => x.team.every(h => usable(roster[h])) && (!only || only(x))).map(x => {
+    let a = 0, b = 0;
+    for (const h of x.team) { const i = idx[h] ??= bits++; if (i < 30) a |= 1 << i; else b |= 1 << (i - 30); }
+    const diff = x.team.reduce((s, h) => s + points(roster[h]), 0) - base, arts = artOptions(x.g), top = arts[0]?.d || 0;
+    return { x, a, b, diff, arts, ps: kinds.map(k => chance(x, top, diff, k).p) };
+  });
+  if (!pool.length) return { plans: [], kinds, pool: 0 };
+  /* 試合ごとに候補を選び、英雄が重ならない組を、見込みの高い順に残していく。
+     先の試合ほど候補が使えなくなるので、残りの見込みは上限で見積もる */
+  const width = n === 1 ? 40 : n === 3 ? 2000 : 1500;
+  const best = kinds.map((_, i) => Math.max(...pool.map(c => c.ps[i])));
+  let beam = [{ a: 0, b: 0, t: [], ps: [] }];
+  for (let i = 0; i < n; i++) {
+    const free = i > 0 && !kinds[i] && !kinds[i - 1], rest = best.slice(i + 1), next = [];
+    beam.forEach((s, si) => {
+      /* 残りの試合も含めて need 勝以上する見込みは、この試合の勝率の1次式になる */
+      const lose = atLeast([...s.ps, ...rest], need), win = atLeast([...s.ps, ...rest], need - 1), sum = s.ps.reduce((x, y) => x + y, 0);
+      for (let j = free ? s.t[i - 1] + 1 : 0; j < pool.length; j++) {   // 相手が決まっていない試合どうしは、並べ替えただけの組を省く
+        const c = pool[j];
+        if (!(s.a & c.a) && !(s.b & c.b)) next.push([lose + (win - lose) * c.ps[i] + (sum + c.ps[i]) * .02, si, j]);
+      }
+    });
+    if (!next.length) break;
+    next.sort((x, y) => y[0] - x[0]);
+    beam = next.slice(0, width).map(([, si, j]) => ({ a: beam[si].a | pool[j].a, b: beam[si].b | pool[j].b, t: [...beam[si].t, j], ps: [...beam[si].ps, pool[j].ps[i]] }));
+  }
+  const done = beam.slice(0, 300).map(s => arrange(s.t.map(j => pool[j]), kinds, need)).sort((x, y) => y.v - x.v);
+  /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
+  const plans = [];
+  for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
+  return { plans, kinds, need, pool: pool.length, base };
+}
+/* 同じアーティファクトを2編成で使わないように割り当てる */
+function arrange(cs, kinds, need) {
+  let best = null;
+  const all = ARTIFACTS;
+  const go = (i, used, pick) => {
+    if (i === cs.length) {
+      const teams = cs.map((c, k) => ({ x: c.x, diff: c.diff, art: pick[k], ...chance(c.x, pick[k].d, c.diff, kinds[k]) }));
+      const ps = teams.map(t => t.p), all = cs.length < need ? 0 : atLeast(ps, need), v = all + ps.reduce((a, b) => a + b, 0) * .02;
+      if (!best || v > best.v) best = { teams, v, all };
+      return;
+    }
+    const opts = cs[i].arts.filter(a => !used.includes(a.n));
+    if (!opts.length) { const n = all.find(a => !used.includes(a) && !cs.some(c => c.arts[0]?.n === a)) || all.find(a => !used.includes(a)); opts.push({ n, w: 0, l: 0, d: OTHER_ART }); }
+    for (const a of opts) go(i + 1, [...used, a.n], [...pick, a]);
+  };
+  go(0, [], []);
+  return best;
+}
+/* まだ入力していない英雄のうち、入れると案が良くなりそうなもの */
+function missing({ roster, foes, level = 0, plans }) {
+  const kinds = [...new Set(foes.map(f => classify(f)))], base = baseline(roster) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []);
+  const floor = plans[0] ? Math.min(...plans[0].teams.map(t => t.p)) : 0, out = {};
+  for (const x of LINES) {
+    const un = x.team.filter(h => !roster[h]);
+    if (!un.length || un.length > 2 || x.team.some(h => roster[h] && !usable(roster[h]))) continue;
+    const diff = x.team.reduce((s, h) => s + (roster[h] ? points(roster[h]) : avg), 0) - base, top = artOptions(x.g)[0]?.d || 0;
+    const p = Math.max(...kinds.map(k => chance(x, top, diff, k).p)) - (un.length - 1) * .05 - x.team.filter(h => now.has(h)).length * .01;
+    if (p <= floor) continue;
+    for (const h of un) if (!out[h] || p > out[h].p) out[h] = { h, p, with: x.team.filter(y => y !== h), x };
+  }
+  return Object.values(out).sort((a, b) => b.p - a.p).slice(0, 6);
+}
+
+/* ---------- 盤面に並べる ---------- */
+const DEPTH = { 'タンク': .9, '戦士': .7, '暗殺者': .45, 'サポート': .35, '魔導士': .25, '射手': .2 };
+const CARRY = { 'タンク': 1, '戦士': 2, '暗殺者': 2.6, 'サポート': 1.2, '魔導士': 3, '射手': 3 };
+const expand = team => team.flatMap(h => h === 'Twins' ? ['Elijah', 'Lailah'] : [h]);
+/* 勢力の人数から、出せる幻霊を決める。楔はセレスチアルとカタストロフを合わせて3人、ほかは同じ勢力3人 */
+function spiritsFor(team) {
+  const n = {}; for (const h of team) { const f = piece(h === 'Twins' ? 'Elijah' : h).faction; n[f] = (n[f] || 0) + 1; }
+  if ((n['セレスチアル'] || 0) + (n['カタストロフ'] || 0) >= 3) return ['spirit-matter', 'spirit-power'];
+  const s = { 'グレイブボーン': 'spirit-graveborn', 'ブライト': 'spirit-lightbearer', 'ババリア': 'spirit-mauler', 'ヴェルディア': 'spirit-wilder' };
+  return Object.keys(s).filter(f => n[f] >= 3).map(f => s[f]);
+}
+function place(mapId, team) {
+  const m = mapOf(mapId), tiles = [...m.ally], buff = (m.buff || []).filter(t => tiles.includes(t));
+  const units = [...expand(team), ...spiritsFor(team)].slice(0, tiles.length);
+  const dep = Object.fromEntries(tiles.map(t => { const [x, y] = XY(t); return [t, x * .5 - y * .866]; })), lo = Math.min(...Object.values(dep)), hi = Math.max(...Object.values(dep));
+  const near = Object.fromEntries(tiles.map(t => [t, tiles.filter(u => u !== t && dist(t, u) < 95)]));
+  const carry = h => CARRY[piece(h).job] || 1;
+  const score = at => {   // at[i] = i 番目の駒のマス
+    const f = { ally: {} }, pos = {};
+    units.forEach((u, i) => { f.ally[at[i]] = u; pos[u] = at[i]; });
+    let s = 0; const marked = new Set();
+    for (const u of units) {
+      const t = pos[u];
+      if (isSpirit(u)) {
+        const k = markTarget(f, 'ally', t), h = k && f.ally[k];
+        s += h ? (marked.has(h) ? -4 : carry(h) * 1.3) : -4;
+        if (h) marked.add(h);
+        if (buff.includes(t)) s -= 2;
+      } else {
+        const want = DEPTH[piece(u).job] ?? .5, have = hi > lo ? (dep[t] - lo) / (hi - lo) : .5;
+        s -= 7 * (want - have) ** 2;
+        if (buff.includes(t)) s += carry(u) * .6;
+      }
+    }
+    if (pos.Elijah && pos.Lailah) {
+      const a = POS[pos.Elijah], b = POS[pos.Lailah], gap = Math.abs(a.x - b.x) / 2;
+      if (a.r === b.r && gap <= 2) { s += 3; if (gap === 2) { const mid = f.ally[AT[(a.x + b.x) / 2 + ',' + a.r]]; if (mid && !isSpirit(mid)) s += carry(mid); } } else s -= 4;
+    }
+    if (pos.Alna) {
+      const row = units.filter(u => u !== 'Alna' && Math.abs(dep[pos[u]] - dep[pos.Alna]) < 1).sort((a, b) => dist(pos[a], pos.Alna) - dist(pos[b], pos.Alna))[0];
+      s += row ? (isSpirit(row) ? -2 : carry(row) * 1.1) : -1;
+    }
+    if (pos.Himmel) { const c = near[pos.Himmel].filter(t => f.ally[t] && !isSpirit(f.ally[t])).length; s += c >= 3 ? 4 : c; }
+    return s;
+  };
+  let seed = 7; const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
+  let win = null;
+  for (let k = 0; k < 24; k++) {
+    const pool = [...tiles]; for (let i = pool.length - 1; i > 0; i--) { const j = rnd(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    let v = score(pool), up = true;
+    while (up) { up = false; for (let i = 0; i < units.length; i++) for (let j = i + 1; j < pool.length; j++) { [pool[i], pool[j]] = [pool[j], pool[i]]; const w = score(pool); if (w > v + 1e-9) { v = w; up = true; } else [pool[i], pool[j]] = [pool[j], pool[i]]; } }
+    if (!win || v > win.v) win = { v, at: pool.slice(0, units.length) };
+  }
+  return { at: Object.fromEntries(units.map((u, i) => [win.at[i], u])), v: win.v };
+}
+
+/* ---------- 育成の文字の読み書き ---------- */
+const RANKS = [[-2, '未所持'], [-1, 'S+未満'], [0, 'S+'], [1, 'P1'], [2, 'P2'], [3, 'P3'], [4, 'P4']];
+const GEARS = [[0, 'なし'], [5, '+5'], [10, '+10'], [15, '+15'], [20, '+20'], [25, '+25'], [26, '精錬1'], [27, '精錬2'], [28, '精錬3'], [29, '精錬4']];
+const heroName = h => h === 'Twins' ? 'エリア＆ライラ' : piece(h).name;
+const cleanRoster = o => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: GEARS.some(x => x[0] === r.e) ? r.e : 0 }]));
+const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${RANKS.find(x => x[0] === r.k)[1]} ${r.e ? GEARS.find(x => x[0] === r.e)[1].replace(/^\+/, 'EX') : '未解放'}`).join('、');
+function readRoster(text) {
+  const names = [['エリア＆ライラ', 'Twins'], ['双子', 'Twins'], ['Elijah & Lailah', 'Twins'], ['Elijah ＆ Lailah', 'Twins'], ['エリア', 'Twins'], ['ライラ', 'Twins'], ['Grezhul', 'Grizzle'], ['ウォルク', 'Walker'], ...Object.entries(ALIASES).filter(([, id]) => !id.startsWith('spirit'))]
+    .concat(Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).flatMap(p => [[p.name, p.id], [p.id, p.id]])).map(([n, id]) => [n.normalize('NFKC').replace(/＆/g, '&').toLowerCase(), id]).sort((a, b) => b[0].length - a[0].length);
+  const out = {};
+  for (const part of text.normalize('NFKC').replace(/＆/g, '&').split(/[\n、;]/)) {
+    const low = part.toLowerCase(), head = low.split('\t')[0], hit = names.find(([n]) => /^[a-z]/.test(n) ? new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(head) : head.includes(n));
+    if (!hit) continue;
+    const rest = low.includes('\t') ? low.slice(head.length) : low.replace(hit[0], ' ').replace(/\([^)]*\)/, ' ');
+    const p = rest.match(/p\s*([1-4])(?!\d)/), k = /未所持|未入手/.test(rest) ? -2 : p ? +p[1] : /s\+未満/.test(rest) ? -1 : /s\+/.test(rest) ? 0 : /(^|[\s\t])(s|[lmear]\+?)([\s\t]|$)/.test(rest) ? -1 : null;
+    if (k === null) continue;
+    const f = rest.match(/精錬\s*([1-4])/), x = rest.match(/ex\s*\+?(\d+)/) || rest.replace(/s\+/, '').match(/\+(\d+)/);
+    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : 0 };
+  }
+  return out;
+}
