@@ -60,7 +60,7 @@ Androidでは、Chromeで入れた内容をホーム画面のアプリでもそ�
 | `js/shot.js` | スクリーンショットの読み取り |
 | `js/faces.js` | 英雄のアイコンと、顔の取り込み |
 | `faces/` | 英雄の顔 |
-| `art/` | 背景の風景。`art/scene.js` がもとの絵で、ページでは読み込まない |
+| `art/` | タイトルの帯の絵。`art/title.js` がもとの絵で、ページでは読み込まない |
 | `fonts/` | 文字の書体 LINE Seed JP（SIL Open Font License 1.1、`fonts/OFL.txt`）。画面に出る字だけに絞ったもの |
 | `js/sets.js` | 保存の画面と、セットの分け方 |
 | `js/app.js` | マップ、書き出し、バックアップ |
