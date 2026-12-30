@@ -23,18 +23,22 @@ const HELP = {
     ['<span class="pips"><i class="good" style="height:44px"></i><i class="even" style="height:32px"></i><i class="bad" style="height:22px"></i></span>', L('棒', 'Bars'), L('左から第1、第2と、それぞれの編成の勝率です。高いほど勝ちやすい編成です。', 'Each team in order, from the left. Taller means more likely to win.')],
     [glyph('chart'), L('案', 'Plans'), L('案1が一番見込みの高い組み合わせです。案2と案3は、違う英雄を使う候補です。', 'Plan 1 has the best chance. Plans 2 and 3 use different heroes.')]]],
   team: [L('編成の見方', 'Reading a team'), () => [
-    [ring(.62, ''), L('勝率の見込み', 'Estimated win rate'), L('緑は55%以上、金は45〜54%、赤は44%以下です。元は上位の対戦の記録なので、目安として使ってください。', 'Green is 55% or more, gold 45 to 54%, red 44% or less. It is based on top players\' battles, so treat it as a guide.')],
+    [ring(.62, ''), L('勝率の見込み', 'Estimated win rate'), L('緑は55%以上、金は45〜54%、赤は44%以下です。記録に育成の差を足した見込みで、アクセサリは入っていません。', 'Green is 55% or more, gold 45 to 54%, red 44% or less. It is an estimate from records plus your levels, without accessories.')],
     [wl(49, 24, ''), L('勝敗の帯', 'Record bar'), L('左が勝ち、右が負けの数です。同じ5人で戦った実際の記録です。', 'Wins on the left, losses on the right. Real battles with the same five heroes.')],
     [`<div class="dim">${wl(30, 20, '')}</div>`, L('薄い帯', 'Faded bar'), L('同じ5人の記録がないときに、似た編成の記録を出しています。', 'Shown when these exact five have no record. It is the record of similar teams.')],
     [glyph('sword'), L('剣の付いた帯', 'Bar with swords'), L('入れた相手の型と戦った記録です。', 'The record against the kind of enemy you entered.')],
     ['<b class="gl sm">Tide<br>surge</b>', L('英語の名前', 'The name on top'), L('その編成に合うアーティファクトです。', 'The artifact that suits the team.')],
-    [medal('Senea', true), L('英雄', 'Heroes'), L('まん中の絵は職業、角の丸は勢力です。取り込んだ顔があれば、顔が出ます。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'The large symbol is the class, or the face you added. The small circle is the faction. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
+    [medal('Senea', true), L('英雄', 'Heroes'), L('角の丸は勢力です。顔がまだない英雄は、まん中に職業の記号が出ます。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'The small circle is the faction. Heroes without a face show a class symbol. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
   place: [L('並べ方', 'Placement'), () => [
     [dot('#a59a87', '#e8dfcb'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
-    [dot('#2b2410', '#ffcf6b'), L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean.')],
+    [`<span class="row">${glyph('ghost')}${glyph('wedge')}</span>`, L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
     ['', '', L('並べ方は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
+  charm: [L('アクセサリ', 'Accessories'), () => [
+    ['<b class="gl sm">Arcane</b>', L('種類', 'Type'), L('ゲームがすすめる種類です。英語の名前と、上がる能力を出しています。同じ種類のミシック（VI+以上）を3つそろえると効果が付きます。', 'The type the game recommends, with the stats it raises. The bonus needs three Mythic ones (VI+ or higher) of the same type.')],
+    [glyph('gem'), L('下の行', 'Second line'), L('その英雄がアクセサリを3つ付けたときの効果です。数字はミシックのもので、下のランクでは弱くなります。', 'The effect once the hero wears three accessories. Numbers are for Mythic and are lower below that.')],
+    [glyph('chart'), L('勝率', 'Win rate'), L('アクセサリの勝敗の記録がないので、勝率には入れていません。', 'There are no records by accessory, so the win rate leaves them out.')]]],
   ask: [L('この英雄も持ってる？', 'Do you own these too?'), () => [
     [glyph('person'), L('まだ入れていない英雄', 'Heroes not entered yet'), L('持っていれば、もっと良い編成になりそうな英雄です。ランクを選んで組み直してください。', 'These heroes could make better teams. Pick their rank and rebuild.')],
     [glyph('plus'), L('右の印', 'Marks on the right'), L('一緒に組む英雄です。', 'The heroes they would team up with.')]]],
@@ -93,11 +97,11 @@ const HELP = {
   faces: [L('英雄の顔', 'Hero faces'), () => [
     [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄のカードが並んだ画面なら、どれでも使えます。顔のまん中をタップし、−と＋で枠の大きさを合わせて、名前を選びます。', 'Any screen with hero cards works. Tap the middle of a face, fit the frame with − and ＋, then pick the name.')],
     [glyph('box'), L('ファイル', 'File'), L('顔の入ったファイルやバックアップから、まとめて読み込めます。', 'Load many faces at once from a face file or a backup.')],
-    ['', '', L('顔がない英雄は、職業の記号で出します。', 'Heroes without a face show their class symbol.')],
+    ['', '', L('新しい英雄やコラボの英雄は、顔がまだ入っていないので、職業の記号で出します。', 'Newer and collab heroes have no built-in face yet, so they show their class symbol.')],
     ['', '', `<span class="jobs">${jobRow()}</span>`],
     ['', '', `${L('角の丸は勢力です。', 'The small circle shows the faction.')}<span class="jobs two">${facRow()}</span>`]]],
   backup: [L('バックアップ', 'Backup'), () => [
-    [glyph('share'), L('書き出す', 'Export'), L('編成、育成、自作の盤面、取り込んだ顔を1つのファイルにします。', 'Puts teams, heroes, custom maps and added faces in one file.')],
+    [glyph('share'), L('書き出す', 'Export'), L('編成、育成、自作の盤面、足した顔を1つのファイルにします。', 'Puts teams, heroes, custom maps and added faces in one file.')],
     [glyph('box'), L('読み込む', 'Import'), L('同じ編成や育成があれば、新しいほうを残します。iPhoneとAndroidの間でも移せます。', 'If the same team or hero data exists, the newer one is kept. Works between iPhone and Android too.')]]],
 };
 function showTip(k) {

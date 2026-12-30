@@ -1,5 +1,6 @@
-/* 英雄のアイコン。はじめは職業の記号を出し、使う人が自分のスクショから取り込んだ顔があれば、それに替える。
-   顔の画像はこのアプリには入れていない。取り込んだ顔は端末の中だけに置き、どこにも送らない。 */
+/* 英雄のアイコン。faces フォルダに顔がある英雄は顔を、ない英雄は職業の記号を出す。使う人が自分のスクショから取り込んだ顔があれば、それを先に使う。
+   faces フォルダの顔は、公式がファンの制作用に配っている素材集（AFK Journey UGC Assets）に載っている英雄だけ。権利は開発元と運営会社にある。
+   取り込んだ顔は端末の中だけに置き、どこにも送らない。 */
 'use strict';
 const FACEKEY = 'afk-board.faces', FW = 104, FH = 119;
 let faces = {};
@@ -9,9 +10,20 @@ function keepFaces(next) {
   try { localStorage.setItem(FACEKEY, JSON.stringify(next)); faces = next; return true; }
   catch { toast(L('保存できませんでした。端末の空きが足りないようです', 'Could not save. The device may be out of space')); return false; }
 }
-const faceOf = id => faces[id] || faces[PAIRS[id]] || '';
-const jobIcon = id => ({ 'サポート': 'jheart', 'タンク': 'jshield', '魔導士': 'jstar', '暗殺者': 'jdagger', '戦士': 'sword', '射手': 'jbow' })[piece(id === 'Twins' ? 'Elijah' : id).job];
+/* はじめから入っている顔 */
+const PICS = new Set('Alna|Athalia|Talene|Dunlingr|Scarlita|Dionel|Baelran|Aliceth|Aurora|Phraesto|Mehira|Harak|Reinier|Berial|Cryonaia|Kulu|Saida|Natsu|Lucy|Pandora|Laios|Marcille|Cassadee|Vala|Rowan|Atalanta|Temesia|Sonja|Cyran|Perseus|Valen|Mirael|Marilee|Lucius|Korin|Fay|Walker|Sinbad|Lucca|Hugin|Zanie|Lily May|Eironn|Arden|Tasi|Hewynn|Granny Dahnie|Bryon|Florabelle|Lorsan|Indris|Velara|Pang|Ravion|Solise|Lyca|Damian|Kafra|Parisa|Ulmus|Lenya|Faramor|Thador|Tilaya|Brutus|Lumont|Smokey & Meerky|Rhys|Shakir|Alsa|Mikola|Nazrik|Odie|Seth|Kruger|Satrana|Koko|Antandra|Soren|Gerda|Kordan|Thoran|Carolina|Igor|Cecia|Ludovic|Nara|Hodgkin|Shemira|Daimon|Niru|Silvina|Salazer|Viperian|Bonnie|Valka|Callan|Isabella|Shadewing|Twins|Elijah|Lailah'.split('|'));
+const picOf = id => PICS.has(id) ? `faces/${id.toLowerCase().replace(/[^a-z]/g, '')}.jpg` : '';
+const faceOf = id => faces[id] || faces[PAIRS[id]] || picOf(id);
+const faceless = () => ALLHEROES().filter(h => !faceOf(h));
+const jobIcon = id => SPIRITMARK[id]?.[0] || ({ 'サポート': 'jheart', 'タンク': 'jshield', '魔導士': 'jstar', '暗殺者': 'jdagger', '戦士': 'sword', '射手': 'jbow' })[piece(id === 'Twins' ? 'Elijah' : id).job];
 const jobRow = () => [['jshield', 'タンク', 'Tank'], ['sword', '戦士', 'Warrior'], ['jdagger', '暗殺者', 'Rogue'], ['jbow', '射手', 'Marksman'], ['jstar', '魔導士', 'Mage'], ['jheart', 'サポート', 'Support']].map(([i, ja, en]) => `<span>${svg(i, 20)}${L(ja, en)}</span>`).join('');
+
+/* 幻霊と楔の絵。ゲームの絵ではなく、このアプリのために描いた記号。[絵, 色, 勢力] */
+const SPIRITMARK = {
+  'spirit-matter': ['wedge', '#ffcf6b'], 'spirit-power': ['wedge', '#7fe0e6'], 'spirit-graveborn': ['ghost', '#cfe6a8', 'グレイブボーン'],
+  'spirit-lightbearer': ['ghost', '#ffd98a', 'ブライト'], 'spirit-mauler': ['ghost', '#ffb59a', 'ババリア'], 'spirit-wilder': ['ghost', '#b5e39b', 'ヴェルディア'],
+};
+const facOf = id => SPIRITMARK[id] ? SPIRITMARK[id][2] : piece(id === 'Twins' ? 'Elijah' : id).faction;
 
 /* 勢力の記号。ゲームの紋章ではなく、このアプリのために描いた絵 */
 const LINE = 'fill="none" stroke="currentColor" stroke-linecap="round"';
@@ -29,9 +41,9 @@ const facRow = () => Object.keys(FMARK).map(f => `<span>${facMark(f, 20)}${facNa
 
 /* 英雄の印。右下の丸が勢力。named は、すぐそばに名前を出すとき。名前がないときは、記号でなく名前の最初の2文字を出す */
 function medal(h, named) {
-  const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), color = p.mark ? '#8f6a10' : p.color, name = h === 'Twins' ? L('双子', 'EL') : [...p.name].slice(0, 2).join('');
-  const j = named && jobIcon(h), m = FMARK[p.faction] ? `<i class="fb">${facMark(p.faction)}</i>` : '';
-  return `<span class="mk" aria-hidden="true">${u ? `<i class="medal pic" style="--c:${color}"><img src="${u}" alt=""></i>` : j ? `<i class="medal" style="--c:${color}">${svg(j)}</i>` : hexa(name, color)}${m}</span>`;
+  const p = piece(h === 'Twins' ? 'Elijah' : h), u = faceOf(h), color = p.mark ? '#4a3d33' : p.color, name = h === 'Twins' ? L('双子', 'EL') : [...p.name].slice(0, 2).join('');
+  const j = named && jobIcon(h), fa = facOf(h), m = FMARK[fa] ? `<i class="fb">${facMark(fa)}</i>` : '';
+  return `<span class="mk" aria-hidden="true">${u ? `<i class="medal pic" style="--c:${color}"><img src="${u}" alt=""></i>` : j ? `<i class="medal" style="--c:${color}${p.mark ? `;color:${SPIRITMARK[h][1]}` : ''}">${svg(j)}</i>` : hexa(name, color)}${m}</span>`;
 }
 const shortName = h => h === 'Twins' ? L('双子', 'Twins') : piece(h).name;
 /* 2人の名前は「＆」の後で折り返す */
@@ -39,12 +51,13 @@ const nameHTML = n => esc(n).replace(/＆/g, '＆<wbr>');
 const tagged = h => `<span class="mi">${medal(h, true)}<small>${nameHTML(shortName(h))}</small></span>`;
 
 /* ---------- 顔を取り込む画面 ---------- */
-const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n = Object.keys(faces); return `
+const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n = Object.keys(faces), left = faceless(); return `
   <div class="two"><button type="button" class="btn main" data-a="facepick">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button><button type="button" class="btn" data-a="restore">${svg('box', 20)}${L('ファイル', 'File')}</button></div>
   <input type="file" id="facefile" accept="image/*" hidden><input type="file" id="file" accept=".json,application/json,text/plain" hidden>
-  ${n.length ? `<h3>${L('取り込んだ顔', 'Added faces')}　<span class="num">${n.length}</span></h3><div class="faces">${n.map(tagged).join('')}</div><button type="button" class="btn danger" data-a="wipefaces">${svg('trash', 18)}${L('顔をすべて消す', 'Clear all faces')}</button>`
-    : `<p class="small">${L('英雄が並んだスクショを選び、顔をタップして名前を選ぶと、アイコンが本物の顔に替わります。', 'Choose a screenshot with heroes in it, tap a face and pick the name. The icon then shows that face.')}</p>`}
-  <p class="muted small">${L('顔はこの端末の中だけに保存し、送信しません。', 'Faces stay on this device and are never sent.')}</p>`; }, { help: 'faces' });
+  ${n.length ? `<h3>${L('足した顔', 'Added faces')}　<span class="num">${n.length}</span></h3><div class="faces">${n.map(tagged).join('')}</div><button type="button" class="btn danger" data-a="wipefaces">${svg('trash', 18)}${L('足した顔をすべて消す', 'Clear added faces')}</button>`
+    : ''}
+  ${left.length ? `<h3>${L('顔がまだない英雄', 'Heroes without a face')}　<span class="num">${left.length}</span></h3><p class="small">${L('この英雄が並んだスクショを選び、顔をタップすると足せます。', 'Choose a screenshot showing them and tap a face to add it.')}</p><div class="faces">${left.map(tagged).join('')}</div>` : ''}
+  <p class="muted small">${L('足した顔はこの端末の中だけに保存し、送信しません。はじめから入っている顔は、公式がファン向けに配っている素材集に載っている英雄だけです。', 'Faces you add stay on this device and are never sent. The built-in ones cover only heroes in the official asset library for fan creators.')}</p>`; }, { help: 'faces' });
 /* 切り抜く枠。x と y は画像の中の割合、size は画像の幅に対する割合 */
 function drawFaces(v) {
   const q = kana(v.q || ''), all = [...OFTEN, ...ALLHEROES().filter(h => !OFTEN.includes(h))];
@@ -81,7 +94,7 @@ const faceAct = {
     Object.assign(view, { at: null, q: '', done: [...view.done, view.at] }); redrawFaces(); sheet.scrollTop = 0;
     toast(L(`${heroName(h)}を取り込みました`, `${heroName(h)} added`));
   },
-  wipefaces: () => { if (confirm(L('取り込んだ顔をすべて消しますか？元に戻せません。', 'Clear all added faces? This cannot be undone.')) && keepFaces({})) drawSheet(); },
+  wipefaces: () => { if (confirm(L('足した顔をすべて消しますか？元に戻せません。', 'Clear all added faces? This cannot be undone.')) && keepFaces({})) drawSheet(); },
 };
 document.addEventListener('click', e => {
   const box = e.target.closest?.('.canvas'); if (!box || !view?.bmp) return;

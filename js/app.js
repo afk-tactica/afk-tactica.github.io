@@ -120,7 +120,7 @@ function markTarget(f, side, t) {
   return null;
 }
 /* マスに入りきらない「太一＆アグモン」のような名前は、前の1人だけにする */
-const tileName = n => wide(n) > (LANG === 'en' ? 5 : 6) && /[＆& ]/.test(n) ? n.split(/\s*[＆& ]\s*/)[0] : n;
+const tileName = (n, spirit) => spirit ? (SPLIT[n] || n).replace('|', LANG === 'en' ? ' ' : '') : wide(n) > (LANG === 'en' ? 5 : 6) && /[＆& ]/.test(n) ? n.split(/\s*[＆& ]\s*/)[0] : n;
 /* 顔の切り抜きの名前。1つの画面に盤面がいくつあっても重ならないようにする */
 let clipNo = 0;
 const clipOf = t => `f${clipNo}-${t}`;
@@ -150,11 +150,11 @@ function boardSVG(f, o = {}) {
       const job = p && jobIcon(id), pic = p && !p.mark && faceOf(id);
       if (pic || job) {
         /* 顔か職業の記号の上に、名前の帯と番号を重ねる */
-        const top = `<path d="M${cx - 40.500} ${cy + 11}h81v12.500l-19 11h-43l-19-11z" fill="#2b2220" fill-opacity="${pic ? .8 : .5}"/>${label(tileName(p.name), cx, cy + 20, 18, 72, 'fill="#fff" font-weight="700"')}`
+        const fa = facOf(id), top = `<path d="M${cx - 40.500} ${cy + 11}h81v12.500l-19 11h-43l-19-11z" fill="#2b2220" fill-opacity="${pic ? .8 : .5}"/>${label(tileName(p.name, p.mark), cx, cy + 20, 18, 72, 'fill="#fff" font-weight="700"')}`
           + (pic ? `<circle cx="${cx}" cy="${cy - 36}" r="11" fill="#2b2220" fill-opacity=".75"/>` : '') + label(String(no), cx, cy - 35, 15, 22, 'fill="#fff" font-weight="600"')
-          + (FMARK[p.faction] ? `<circle cx="${cx + 26}" cy="${cy - 19}" r="12.500" fill="#fffdf8"/><g transform="translate(${cx + 17} ${cy - 28}) scale(.750)" fill="currentColor" color="${p.color}">${FMARK[p.faction]}</g>` : '');
+          + (FMARK[fa] ? `<circle cx="${cx + 26}" cy="${cy - 19}" r="12.500" fill="#fffdf8"/><g transform="translate(${cx + 17} ${cy - 28}) scale(.750)" fill="currentColor" color="${FACTIONS[fa]}">${FMARK[fa]}</g>` : '');
         g += pic ? (o.bare ? '' : `<image href="${pic}" x="${cx - 43}" y="${cy - 56}" width="86" height="98.400" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipOf(t)})"/>`)
-          : `<g transform="translate(${cx - 23} ${cy - 23}) scale(1.210)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVGS[job]}</g>`;
+          : `<g transform="translate(${cx - 23} ${cy - 23}) scale(1.210)" fill="none" stroke="${p.mark ? SPIRITMARK[id][1] : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVGS[job]}</g>`;
         if (pic && !o.bare) g += `<clipPath id="${clipOf(t)}"><polygon points="${hex(cx, cy, 45)}"/></clipPath>`;
         g += top; if (pic) over.push(top);
       } else if (p) {

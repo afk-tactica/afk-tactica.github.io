@@ -85,6 +85,7 @@ function resultPart() {
   if (!p) return `<p class="notice">${L('5人そろう編成がまだありません。英雄を足してください。', 'No full team of five yet. Please add more heroes.')}</p>${ask}`;
   return `${result.plans.length > 1 ? `<div class="seg slim">${result.plans.map((x, i) => `<button type="button" data-a="plan" data-v="${i}" aria-pressed="${i === result.show}">${L('案', 'Plan ')}${i + 1}</button>`).join('')}</div>` : ''}
     ${a.n > 1 && got === a.n ? `<div class="sum">${ring(p.all, L('勝ち越す見込み', 'Chance to win the match'))}<div><b class="cap">${L(`${result.need}勝以上`, `${result.need}+ wins`)}${info('match')}</b><div class="pips">${p.teams.map(t => `<i class="${tone(t.p)}" style="height:${Math.round(14 + t.p * 40)}px"></i>`).join('')}</div></div></div>` : ''}
+    <button type="button" class="src" data-a="about">${svg('chart', 18)}<span><b>${L('勝率の出どころ', 'Where the win rates come from')}</b>AFK Stargazer ${L(`${META_INFO.games.toLocaleString()}戦の集計`, `${META_INFO.games.toLocaleString()} battles`)}</span></button>
     ${got < a.n ? `<p class="notice">${L(`英雄が足りず、${got}編成までです。`, `Not enough heroes: ${got} of ${a.n} teams.`)}</p>` : ''}
     ${p.teams.map((t, i) => teamCard(t, i)).join('')}
     ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('まとめて保存', 'Save all')}</button>` : ''}${ask}`;
@@ -94,11 +95,11 @@ function teamCard(t, i) {
   const g = GROUP[t.x.g], n = t.x.w + t.x.l, a = db.auto, k = result.kinds[i], m = mapOf(t.map), f = { ...newDraft(t.map), ally: t.at, art: t.art.n };
   const cut = Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4), on = cards[i] ?? a.n === 1;
   return `<section class="team"><div class="head"><button type="button" class="thumb" data-a="showmap" data-v="${i}" aria-expanded="${on}" aria-label="${esc(`${nth(i)} ${L('並べ方', 'Placement')}`)}">${boardSVG(f, { mini: true })}${a.n > 1 ? `<b class="no num">${i + 1}</b>` : ''}</button>
-      <div class="grow"><p class="art cap">${t.art.n}${info('team')}</p>${n ? wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five')) : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${k && t.v ? `<div class="row small">${svg('sword', 16)}<span class="grow">${wl(t.v[0], t.v[1], L('この相手との記録', 'Record against this enemy'))}</span></div>` : ''}</div>
+      <div class="grow"><p class="art cap">${t.art.n}${info('team')}</p>${n ? `${wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five'))}<small class="rec">${L('この5人の記録', 'these five')}</small>` : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${k && t.v ? `<div class="row small">${svg('sword', 16)}<span class="grow">${wl(t.v[0], t.v[1], L('この相手との記録', 'Record against this enemy'))}</span></div>` : ''}</div>
       ${ring(t.p, L('勝率の見込み', 'Estimated win rate'))}</div>
     <div class="five">${t.x.team.map(h => face(h, 'off', `${heroName(h)} ${L('を外して組み直す', 'remove and rebuild')}`)).join('')}</div>
     ${on ? `<div class="cap"><b>${L('並べ方', 'Placement')}</b>${info('place')}</div>${boardSVG(f, { top: cut, noArt: true })}` : ''}
-    <div class="two"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 18)}${on ? L('閉じる', 'Hide') : L('並べ方', 'Placement')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 18)}${L('動かす・保存', 'Edit, save')}</button></div></section>`;
+    <div class="three"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 20)}${on ? L('閉じる', 'Hide') : L('並べ方', 'Placement')}</button><button type="button" class="btn" data-a="charm" data-v="${i}">${svg('gem', 20)}${L('アクセサリ', 'Accessories')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 20)}${L('動かす・保存', 'Edit, save')}</button></div></section>`;
 }
 const formFrom = (t, i) => {
   const foe = db.auto.foes[i] || [], a = db.auto, set = a.n > 1 ? ((result.sets ||= {})[result.show] ||= uid()) : '';
@@ -168,23 +169,24 @@ const firstNote = () => `<button type="button" class="first" data-a="goto" data-
 let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `
-  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('自分で並べる', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
+  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('自分で並べる', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率の出どころ', 'Where win rates come from'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div></nav>`, {}, 'side');
-const aboutSheet = () => open(L('勝率の見方', 'About the win rates'), () => L(`
-  <p>シーズン8 頂上リーグ ${META_INFO.games.toLocaleString()}戦の集計（<a href="${META_INFO.url}" target="_blank" rel="noopener">AFK Stargazer</a>、${META_INFO.updated}）から出した見込みです。</p>
-  <p>元の記録は、育成がとても進んだ人どうしの対戦が中心です。S+より下の差は記録がなく、仮の値で計算しています。編成を選ぶ順番の目安に使ってください。</p>
-  <p>アクセサリと並べ方の差は入っていません。武器は、+25より下の差が仮の値です。</p>
-  <h3>このアプリ</h3>
-  <p class="small">個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。ゲームの画像は使っていません。入力した内容は、この端末の外に送りません。</p>`, `
-  <p>Estimates come from ${META_INFO.games.toLocaleString()} Season 8 Supreme League battles counted by <a href="${META_INFO.url}" target="_blank" rel="noopener">AFK Stargazer</a> (${META_INFO.updated}).</p>
-  <p>Those battles are mostly between highly invested players. There is no record for ranks below S+, so their gaps use provisional values. Treat the numbers as a guide to which team to try first.</p>
-  <p>Accessories and placement are not counted. Weapon gaps below +25 are provisional.</p>
-  <h3>This app</h3>
-  <p class="small">An unofficial fan tool, not connected with the makers of AFK Journey. It uses no game images, and nothing you enter leaves this device.</p>`));
+const srcRow = (a, b, real) => `<tr><th>${a}</th><td>${b}</td><td><span class="tag ${real ? 'real' : 'temp'}">${real ? L('記録', 'Data') : L('仮', 'Guess')}</span></td></tr>`;
+const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates come from'), () => `
+  <a class="origin" href="${META_INFO.url}" target="_blank" rel="noopener"><small>${L('元のレポート', 'Source report')}</small><b>AFK Stargazer</b><span>${L('シーズン8 頂上リーグ', 'Season 8 Supreme League')}</span><span class="num">${L(`${META_INFO.games.toLocaleString()}戦　${META_INFO.updated.replace(/-/g, '/')} 更新`, `${META_INFO.games.toLocaleString()} battles, updated ${META_INFO.updated}`)}</span></a>
+  <p>${L('プレイヤーが持ち寄った試合結果を、サイトが自動で集計したものです。課金の多い上位の人の対戦が中心で、全部の試合ではありません。', 'The site counts match results shared by players. Most come from top spenders, and not every match is included.')}</p>
+  <h3>${L('勝率への入れ方', 'What goes into the number')}</h3>
+  <table class="srcs">${srcRow(L('型と5人の勝敗', 'Wins and losses of the team'), L('少ない記録は控えめに', 'less weight if few'), 1)}${srcRow(L('相手の型との勝敗', 'Record against the enemy type'), L('入れたとき', 'if entered'), 1)}${srcRow(L('P1つの差', 'One paragon level'), L('約+7%', 'about +7%'), 1)}${srcRow(L('精錬4つの差', 'Four refines'), L('約+3%', 'about +3%'), 1)}${srcRow(L('S+より下の差', 'Ranks below S+'), L('このアプリの値', 'set by this app'), 0)}${srcRow(L('武器+25より下の差', 'Weapon below +25'), L('このアプリの値', 'set by this app'), 0)}</table>
+  <p class="small">${L('「仮」は記録がないので、このアプリで決めた値です。%は互角の相手と戦ったときの目安です。', '"Guess" means there is no record, so this app sets the value. The percentages are for an even match.')}</p>
+  <h3>${L('入っていないもの', 'Not included')}</h3>
+  <p>${L('アクセサリ、並べ方、操作の差。元の記録に、アクセサリの情報はありません。', 'Accessories, placement and play skill. The source has no accessory data.')}</p>
+  <h3>${L('このアプリ', 'This app')}</h3>
+  <p class="small">${L('個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。英雄の絵の権利は開発元と運営会社にあり、公式がファン向けに配っている素材集に載っている英雄だけを使っています。入力した内容は、この端末の外に送りません。', 'An unofficial fan tool, not connected with the makers of AFK Journey. Hero art belongs to them, and only heroes in their asset library for fan creators are shown. Nothing you enter leaves this device.')}</p>`);
 
 /* ---------- 押したとき ---------- */
 const autoAct = {
   menu: menuSheet, about: aboutSheet, help: showTip, tipclose: () => $('#tip').close(), install: async () => { const p = install; install = null; close(); await p?.prompt(); },
+  charm: i => charmSheet(result.plans[result.show].teams[i].x.team),
   showmap: i => { cards[i] = !(cards[i] ?? db.auto.n === 1); render(); },
   goto: v => { show(v); close(); },
   lang: v => { if (v === LANG) return; try { localStorage.setItem('afk-board.lang', v); } catch { return; } location.reload(); },

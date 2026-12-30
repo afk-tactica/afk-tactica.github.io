@@ -42,6 +42,9 @@ const SVGS = {
   jstar: '<path d="M12 2.500l2.500 7 7 2.500-7 2.500-2.500 7-2.500-7-7-2.500 7-2.500z"/>',
   jdagger: '<path d="M20.500 3.500 10 9.500l4.500 4.500zM7.500 9l7.500 7.500M10.500 13.500 4 20"/>',
   jbow: '<path d="M7 3c8.500 2.500 8.500 15.500 0 18M7 3v18M3 12h17.500M16.500 8l4 4-4 4"/>',
+  wedge: '<path d="M6 3h12v7H6zM6 14h12v7H6z"/><path d="M12 4.800v3.400M12 15.800v3.400" stroke-width="3.400"/>',
+  ghost: '<path d="M12 2.500c4.700 0 7.500 3.400 7.500 8V21l-2.500-2-2.500 2-2.500-2-2.500 2L7 19l-2.500 2V10.500c0-4.600 2.800-8 7.500-8z"/><path d="M9.300 10v1.200M14.700 10v1.200" stroke-width="2.800"/>',
+  gem: '<path d="M12 21 3.500 9.500 7 4h10l3.500 5.500zM3.500 9.500h17M9 9.500l3 11.500 3-11.500L12 4z"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const svg = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGS[n]}</svg>`;
