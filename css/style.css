@@ -377,3 +377,7 @@ body { background: repeating-linear-gradient(135deg, rgb(255 255 255 / .5) 0 3px
 .dock { border-radius: 18px 18px 0 0; }
 /* 下から出る画面の頭にも、夜空を敷く */
 .sheethead { color: #fff; background: linear-gradient(rgb(12 28 60 / .3), rgb(12 28 60 / .3)), url("../art/title.webp") 50% 30% / cover #1b466c; text-shadow: 0 1px 6px rgb(6 16 40 / .8); } .sheethead .i { color: var(--gilt); } .sheethead .btn { border-color: rgb(255 255 255 / .28); background: var(--glass); color: #fff; } .body { padding-top: 14px; }
+/* アプリの名前 */
+.top .brand { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: max(17px, env(safe-area-inset-left)); color: #ffe3a1; font-size: 13px; font-weight: 700; line-height: 1.2; letter-spacing: .06em; text-shadow: 0 1px 4px rgb(6 16 40 / .9); }
+.logo { display: inline-block; margin-right: 7px; padding: 0 7px; border: solid var(--gilt); border-width: 0 3px 3px 0; border-radius: 5px; background: #2f9360; }
+.top h1:has(.logo)::first-letter { margin: 0; padding: 0; border: 0; background: none; }

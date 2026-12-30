@@ -1,6 +1,6 @@
 {
-  "name": "編成ボード",
-  "short_name": "編成ボード",
+  "name": "AFK Tactica",
+  "short_name": "AFK Tactica",
   "description": "AFKジャーニーの編成を手持ちから組んで、並べて残す非公式のファンツール",
   "lang": "ja",
   "start_url": "./",

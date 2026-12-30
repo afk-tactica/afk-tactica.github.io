@@ -1,4 +1,4 @@
-/* 編成ボード。データはこの端末の中だけに保存し、どこにも送らない。 */
+/* AFK Tactica。データはこの端末の中だけに保存し、どこにも送らない。 */
 'use strict';
 
 /* ---------- マップの形 ---------- */
@@ -514,12 +514,12 @@ const backupSheet = () => open(L('バックアップ', 'Backup'), () => `
   <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
   <p class="muted small">${L('読み込んでも、今ある編成は消えません。', 'Importing keeps the teams you already have.')}</p>`, { help: 'backup' });
 async function doBackup() {
-  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, faces }, null, 1)], `${L('編成ボード', 'afk-board')}_${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, faces }, null, 1)], `${'AFK-Tactica'}_${today()}.json`, { type: 'application/json' });
   if (await give(file)) { db.backupAt = Date.now(); store(); if (view) drawSheet(); toast(L('書き出しました', 'Exported')); }
 }
 async function restore(file) {
   let raw;
-  try { raw = JSON.parse(await file.text()); if (raw.app !== 'afk-board') throw 0; } catch { return toast(L('編成ボードのファイルではないようです', 'This is not a Team Board file')); }
+  try { raw = JSON.parse(await file.text()); if (raw.app !== 'afk-board') throw 0; } catch { return toast(L('AFK Tacticaのファイルではないようです', 'This is not an AFK Tactica file')); }
   const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt]), c = clean(raw), grown = cleanRoster(raw.roster, raw.rosterV), take = Object.keys(grown).length && (!Object.keys(db.roster).length || +raw.rosterAt > db.rosterAt);
   let add = 0, upd = 0;
   for (const m of c.maps) { const i = db.maps.findIndex(x => x.id === m.id); if (i < 0) db.maps.push(m); }
@@ -607,7 +607,6 @@ document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-
 document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = view.foe ? foeHits(view) : pickHits(view); } });
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) { restore(e.target.files[0]); e.target.value = ''; } });
 
-if (LANG === 'en') document.title = 'Team Board';
 $('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
 load(); loadFaces();
 render();

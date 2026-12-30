@@ -51,10 +51,10 @@ const autoSoon = jump => {
 };
 
 const menuBtn = () => `<button type="button" class="btn icon" data-a="menu" aria-label="${L('メニュー', 'Menu')}">${svg('menu', 24)}</button>`;
-const headBar = (title, help = '', side = '') => `<header class="top"><div class="row"><h1 class="grow">${title}${help ? info(help, title) : ''}</h1>${side}${menuBtn()}</div></header>`;
+const headBar = (title, help = '', side = '') => `<header class="top">${help ? '<p class="brand">AFK Tactica</p>' : ''}<div class="row"><h1 class="grow">${title}${help ? info(help, title) : ''}</h1>${side}${menuBtn()}</div></header>`;
 function autoPage() {
   const a = db.auto, maps = autoMaps(), any = a.foes.slice(0, a.n).some(t => t.length), other = a.mode === 'other';
-  if (!owned()) return `${headBar(L('編成ボード', 'Team Board'))}<div class="stack welcome">
+  if (!owned()) return `${headBar('<span class="logo">AFK</span>Tactica')}<div class="stack welcome">
     <h2>${L('手持ちの英雄で、<br>最強の編成を。', 'Winning teams<br>from the heroes you own.')}</h2>
     <ol>${[['person', L('育成', 'Heroes')], ['chart', L('編成', 'Build')], ['board', L('配置', 'Place')]].map(([i, t]) => `<li><i class="medal big">${svg(i, 30)}</i><b>${t}</b></li>`).join('')}</ol>
     <button type="button" class="btn main go" data-a="tab" data-v="roster">${L('育成を登録', 'Add your heroes first')}</button>
