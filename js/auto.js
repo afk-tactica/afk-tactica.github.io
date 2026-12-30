@@ -181,7 +181,7 @@ const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates co
   <h3>${L('入っていないもの', 'Not included')}</h3>
   <p>${L('アクセサリ、並べ方、操作の差。元の記録に、アクセサリの情報はありません。', 'Accessories, placement and play skill. The source has no accessory data.')}</p>
   <h3>${L('このアプリ', 'This app')}</h3>
-  <p class="small">${L('個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。英雄の絵の権利は開発元と運営会社にあり、公式がファン向けに配っている素材集に載っている英雄だけを使っています。入力した内容は、この端末の外に送りません。', 'An unofficial fan tool, not connected with the makers of AFK Journey. Hero art belongs to them, and only heroes in their asset library for fan creators are shown. Nothing you enter leaves this device.')}</p>`);
+  <p class="small">${L('個人が作った非公式のファンツールで、AFKジャーニーの運営会社とは関係ありません。英雄の絵の権利は、開発元、運営会社、コラボ作品の権利者にあります。100体は公式がファン向けに配っている素材集に載っている英雄です。新しい英雄など34体は載っておらず、公式の配布を確認できていません。権利者から求めがあれば外します。入力した内容は、この端末の外に送りません。', 'An unofficial fan tool, not connected with the makers of AFK Journey. Hero art belongs to them and to the owners of the collab titles. 100 heroes are in the official asset library for fan creators. The other 34, mostly newer ones, are not, and we could not confirm an official release of their art. It will be removed if a rights holder asks. Nothing you enter leaves this device.')}</p>`);
 
 /* ---------- 押したとき ---------- */
 const autoAct = {

@@ -1,5 +1,5 @@
 /* 英雄のアイコン。faces フォルダに顔がある英雄は顔を、ない英雄は職業の記号を出す。使う人が自分のスクショから取り込んだ顔があれば、それを先に使う。
-   faces フォルダの顔は、公式がファンの制作用に配っている素材集（AFK Journey UGC Assets）に載っている英雄だけ。権利は開発元と運営会社にある。
+   faces フォルダの顔の出どころは README に書いた。100体は公式のファン向け素材集に載っている英雄、残り34体は載っていない英雄。権利は開発元、運営会社、コラボ作品の権利者にある。
    取り込んだ顔は端末の中だけに置き、どこにも送らない。 */
 'use strict';
 const FACEKEY = 'afk-board.faces', FW = 104, FH = 119;
@@ -11,7 +11,7 @@ function keepFaces(next) {
   catch { toast(L('保存できませんでした。端末の空きが足りないようです', 'Could not save. The device may be out of space')); return false; }
 }
 /* はじめから入っている顔 */
-const PICS = new Set('Alna|Athalia|Talene|Dunlingr|Scarlita|Dionel|Baelran|Aliceth|Aurora|Phraesto|Mehira|Harak|Reinier|Berial|Cryonaia|Kulu|Saida|Natsu|Lucy|Pandora|Laios|Marcille|Cassadee|Vala|Rowan|Atalanta|Temesia|Sonja|Cyran|Perseus|Valen|Mirael|Marilee|Lucius|Korin|Fay|Walker|Sinbad|Lucca|Hugin|Zanie|Lily May|Eironn|Arden|Tasi|Hewynn|Granny Dahnie|Bryon|Florabelle|Lorsan|Indris|Velara|Pang|Ravion|Solise|Lyca|Damian|Kafra|Parisa|Ulmus|Lenya|Faramor|Thador|Tilaya|Brutus|Lumont|Smokey & Meerky|Rhys|Shakir|Alsa|Mikola|Nazrik|Odie|Seth|Kruger|Satrana|Koko|Antandra|Soren|Gerda|Kordan|Thoran|Carolina|Igor|Cecia|Ludovic|Nara|Hodgkin|Shemira|Daimon|Niru|Silvina|Salazer|Viperian|Bonnie|Valka|Callan|Isabella|Shadewing|Twins|Elijah|Lailah'.split('|'));
+const PICS = new Set('Rolan|Alna|Marene|Athalia|Talene|Dunlingr|Scarlita|Dionel|Baelran|Aliceth|Aurora|Sylphira|Aster|Contess|Phraesto|Gunnar|Mehira|Harak|Reinier|Aneva|Berial|Cryonaia|Kulu|Saida|Lamentis|Frieren|Himmel|Taichi & Agumon|Natsu|Lucy|Pandora|Laios|Marcille|Yamato & Gabumon|Sherlock Holmes|Cassadee|Vala|Rowan|Atalanta|Temesia|Sonja|Cyran|Perseus|Gwyneth|Peggy|Orion|Thane|Valen|Mirael|Marilee|Lucius|Korin|Fay|Walker|Sinbad|Lucca|Hugin|Zanie|Silven|Evie|Estrilda|Lily May|Eironn|Arden|Tasi|Hewynn|Granny Dahnie|Bryon|Florabelle|Lorsan|Indris|Velara|Pang|Ravion|Solise|Pippa|Lyca|Damian|Kafra|Parisa|Ulmus|Lenya|Faramor|Thador|Tilaya|Brutus|Lumont|Smokey & Meerky|Rhys|Shakir|Alsa|Mikola|Zandrok|Nazrik|Galahad|Hepler|Voracia|Odie|Seth|Kruger|Satrana|Koko|Antandra|Soren|Gerda|Kordan|Kazim|Thoran|Carolina|Igor|Cecia|Ludovic|Nara|Hodgkin|Shemira|Daimon|Zorya|Eryndor|Senea|Baden|Tephesia|Niru|Silvina|Salazer|Viperian|Bonnie|Valka|Callan|Isabella|Shadewing|Nerion|Karma|Grizzle|Twins|Elijah|Lailah'.split('|'));
 const picOf = id => PICS.has(id) ? `faces/${id.toLowerCase().replace(/[^a-z]/g, '')}.jpg` : '';
 const faceOf = id => faces[id] || faces[PAIRS[id]] || picOf(id);
 const faceless = () => ALLHEROES().filter(h => !faceOf(h));
@@ -57,7 +57,7 @@ const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n =
   ${n.length ? `<h3>${L('足した顔', 'Added faces')}　<span class="num">${n.length}</span></h3><div class="faces">${n.map(tagged).join('')}</div><button type="button" class="btn danger" data-a="wipefaces">${svg('trash', 18)}${L('足した顔をすべて消す', 'Clear added faces')}</button>`
     : ''}
   ${left.length ? `<h3>${L('顔がまだない英雄', 'Heroes without a face')}　<span class="num">${left.length}</span></h3><p class="small">${L('この英雄が並んだスクショを選び、顔をタップすると足せます。', 'Choose a screenshot showing them and tap a face to add it.')}</p><div class="faces">${left.map(tagged).join('')}</div>` : ''}
-  <p class="muted small">${L('足した顔はこの端末の中だけに保存し、送信しません。はじめから入っている顔は、公式がファン向けに配っている素材集に載っている英雄だけです。', 'Faces you add stay on this device and are never sent. The built-in ones cover only heroes in the official asset library for fan creators.')}</p>`; }, { help: 'faces' });
+  <p class="muted small">${L('新しい英雄の顔を足したり、顔を替えたりできます。足した顔はこの端末の中だけに保存し、送信しません。', 'Add a face for a new hero, or replace one. Faces you add stay on this device and are never sent.')}</p>`; }, { help: 'faces' });
 /* 切り抜く枠。x と y は画像の中の割合、size は画像の幅に対する割合 */
 function drawFaces(v) {
   const q = kana(v.q || ''), all = [...OFTEN, ...ALLHEROES().filter(h => !OFTEN.includes(h))];

@@ -97,7 +97,7 @@ const HELP = {
   faces: [L('英雄の顔', 'Hero faces'), () => [
     [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄のカードが並んだ画面なら、どれでも使えます。顔のまん中をタップし、−と＋で枠の大きさを合わせて、名前を選びます。', 'Any screen with hero cards works. Tap the middle of a face, fit the frame with − and ＋, then pick the name.')],
     [glyph('box'), L('ファイル', 'File'), L('顔の入ったファイルやバックアップから、まとめて読み込めます。', 'Load many faces at once from a face file or a backup.')],
-    ['', '', L('新しい英雄やコラボの英雄は、顔がまだ入っていないので、職業の記号で出します。', 'Newer and collab heroes have no built-in face yet, so they show their class symbol.')],
+    ['', '', L('顔ははじめから入っています。このアプリにまだない新しい顔を足すときや、別の絵に替えるときに使います。', 'Faces are built in. Use this to add a missing one or swap in another picture.')],
     ['', '', `<span class="jobs">${jobRow()}</span>`],
     ['', '', `${L('角の丸は勢力です。', 'The small circle shows the faction.')}<span class="jobs two">${facRow()}</span>`]]],
   backup: [L('バックアップ', 'Backup'), () => [
