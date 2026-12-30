@@ -28,7 +28,7 @@ const HELP = {
     [`<div class="dim">${wl(30, 20, '')}</div>`, L('薄い帯', 'Faded bar'), L('同じ5人の記録がないときに、似た編成の記録を出しています。', 'Shown when these exact five have no record. It is the record of similar teams.')],
     [glyph('sword'), L('剣の付いた帯', 'Bar with swords'), L('入れた相手の型と戦った記録です。', 'The record against the kind of enemy you entered.')],
     ['<b class="gl sm">Tide<br>surge</b>', L('英語の名前', 'The name on top'), L('その編成に合うアーティファクトです。', 'The artifact that suits the team.')],
-    [hexa(L('セレ', 'Se'), FACTIONS['グレイブボーン']), L('英雄', 'Heroes'), L('色は勢力です。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'The color shows the faction. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')]]],
+    [medal('Senea', true), L('英雄', 'Heroes'), L('色は勢力、絵は職業です。取り込んだ顔があれば、顔が出ます。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'The color is the faction and the symbol is the class, or the face you added. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')]]],
   place: [L('並べ方', 'Placement'), () => [
     [dot('#a59a87', '#e8dfcb'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
     [dot('#2b2410', '#ffcf6b'), L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean.')],
@@ -89,8 +89,13 @@ const HELP = {
     [glyph('text'), L('番号と名前', 'Number and name'), L('1行に1つずつ、マスの番号と英雄の名前を書きます。盤面の名前がなければ、今の盤面に置きます。', 'One per line, tile number then hero name. Without a map name, the current map is used.')]]],
   rtext: [L('文字で入れる', 'Enter as text'), () => [
     [glyph('text'), L('書き方', 'Format'), L('「ローランド S+ EX15」「アルナ P1 精錬2」のように、名前、ランク、武器の順に並べます。読めた英雄だけ書き換えます。', 'Name, rank, weapon, like "Rolan S+ EX15" or "Alna P1 R2". Only the heroes it can read are changed.')]]],
+  faces: [L('英雄の顔', 'Hero faces'), () => [
+    [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄のカードが並んだ画面なら、どれでも使えます。顔のまん中をタップし、−と＋で枠の大きさを合わせて、名前を選びます。', 'Any screen with hero cards works. Tap the middle of a face, fit the frame with − and ＋, then pick the name.')],
+    [glyph('box'), L('ファイル', 'File'), L('顔の入ったファイルやバックアップから、まとめて読み込めます。', 'Load many faces at once from a face file or a backup.')],
+    ['', '', L('顔がない英雄は、職業の記号で出します。', 'Heroes without a face show their class symbol.')],
+    ['', '', `<span class="jobs">${jobRow()}</span>`]]],
   backup: [L('バックアップ', 'Backup'), () => [
-    [glyph('share'), L('書き出す', 'Export'), L('編成、育成、自作の盤面を1つのファイルにします。', 'Puts teams, heroes and custom maps in one file.')],
+    [glyph('share'), L('書き出す', 'Export'), L('編成、育成、自作の盤面、取り込んだ顔を1つのファイルにします。', 'Puts teams, heroes, custom maps and added faces in one file.')],
     [glyph('box'), L('読み込む', 'Import'), L('同じ編成や育成があれば、新しいほうを残します。iPhoneとAndroidの間でも移せます。', 'If the same team or hero data exists, the newer one is kept. Works between iPhone and Android too.')]]],
 };
 function showTip(k) {

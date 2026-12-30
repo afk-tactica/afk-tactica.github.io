@@ -119,8 +119,14 @@ function markTarget(f, side, t) {
   for (const d of dirs) { const n = step(t, d, side); if (n && f[side][n] && !isSpirit(f[side][n])) return n; }
   return null;
 }
+/* マスに入りきらない「太一＆アグモン」のような名前は、前の1人だけにする */
+const tileName = n => wide(n) > (LANG === 'en' ? 5 : 6) && /[＆& ]/.test(n) ? n.split(/\s*[＆& ]\s*/)[0] : n;
+/* 顔の切り抜きの名前。1つの画面に盤面がいくつあっても重ならないようにする */
+let clipNo = 0;
+const clipOf = t => `f${clipNo}-${t}`;
 function boardSVG(f, o = {}) {
-  const m = o.map || mapOf(f.map), buff = buffTiles(m), out = [], sel = o.sel;
+  clipNo++;
+  const m = o.map || mapOf(f.map), buff = buffTiles(m), out = [], over = [], sel = o.sel;
   const fr = sel ? step(sel.t, DIR.front, sel.side) : null, bk = sel ? step(sel.t, DIR.back, sel.side) : null;
   for (const t of [...TILES, 'A1', 'A2']) {
     const [cx, cy] = XY(t), tap = o.tap ? ` data-t="${t}" role="button" tabindex="0"` : '';
@@ -141,12 +147,21 @@ function boardSVG(f, o = {}) {
     let g = `<polygon points="${hex(cx, cy, 47)}" fill="${p ? p.color : k === 'ally' ? '#a59a87' : '#a4595f'}" stroke="${edge}" stroke-width="${on ? 8 : p ? 4 : 2.5}"/>`;
     if (near && !on) g += `<polygon points="${hex(cx, cy, 39)}" fill="none" stroke="#ffd23e" stroke-width="3" stroke-dasharray="8 6"/>`;
     if (!o.mini) {
-      if (p) {
+      const job = p && jobIcon(id), pic = p && !p.mark && faceOf(id);
+      if (pic || job) {
+        /* 顔か職業の記号の上に、名前の帯と番号を重ねる */
+        const top = `<path d="M${cx - 40.500} ${cy + 11}h81v12.500l-19 11h-43l-19-11z" fill="#2b2220" fill-opacity="${pic ? .8 : .5}"/>${label(tileName(p.name), cx, cy + 20, 18, 72, 'fill="#fff" font-weight="700"')}`
+          + (pic ? `<circle cx="${cx}" cy="${cy - 36}" r="11" fill="#2b2220" fill-opacity=".75"/>` : '') + label(String(no), cx, cy - 35, 15, 22, 'fill="#fff" font-weight="600"');
+        g += pic ? (o.bare ? '' : `<image href="${pic}" x="${cx - 43}" y="${cy - 56}" width="86" height="98.400" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipOf(t)})"/>`)
+          : `<g transform="translate(${cx - 14.500} ${cy - 23}) scale(1.210)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVGS[job]}</g>`;
+        if (pic && !o.bare) g += `<clipPath id="${clipOf(t)}"><polygon points="${hex(cx, cy, 45)}"/></clipPath>`;
+        g += top; if (pic) over.push(top);
+      } else if (p) {
         const ls = lines(p.name);
         g += label(String(no), cx, cy - 31, 16, 40, 'fill="#fff" fill-opacity=".85"') + ls.map((l, i) => label(l, cx, cy + 2 + (i - (ls.length - 1) / 2) * 22, 21, 76, `fill="${p.mark ? '#f3d88f' : '#fff'}" font-weight="700"`)).join('');
       } else g += label(String(no), cx, cy, 25, 60, `fill="#fff"`);
       const tag = near && !on ? (t === fr ? L('前', 'front') : L('後', 'back')) : buff.includes(t) ? '★' : '';
-      if (tag) g += label(tag, cx, cy + 32, 16, 40, `fill="${near ? '#ffe48a' : '#ffe2a3'}" font-weight="600"`);
+      if (tag) { const s = label(tag, cx, cy + (pic || job ? 38 : 33), 14, 40, `fill="${near ? '#ffe48a' : '#ffe2a3'}" font-weight="700"${pic ? ' stroke="#2b2220" stroke-width="4" paint-order="stroke"' : ''}`); g += s; if (pic) over.push(s); }
     }
     const aria = `${k === 'ally' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${no} ${p ? p.name : L('空き', 'empty')}`;
     out.push(`<g${tap}${o.tap ? ` aria-label="${esc(aria)}"` : ''}>${g}</g>`);
@@ -156,9 +171,10 @@ function boardSVG(f, o = {}) {
     if (!n) continue;
     const [ax, ay] = XY(t), [bx, by] = XY(n), D = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / D, uy = (by - ay) / D, mx = (ax + bx) / 2, my = (ay + by) / 2;
     const q = (a, b) => (mx + ux * a - uy * b).toFixed(1) + ',' + (my + uy * a + ux * b).toFixed(1);
-    out.push(`<polygon points="${q(13, 0)} ${q(-9, 10)} ${q(-9, -10)}" fill="#ffcf6b" stroke="#3d3233" stroke-width="3" pointer-events="none"/>`);
+    const arrow = `<polygon points="${q(13, 0)} ${q(-9, 10)} ${q(-9, -10)}" fill="#ffcf6b" stroke="#3d3233" stroke-width="3" pointer-events="none"/>`;
+    out.push(arrow); over.push(arrow);
   }
-  const top = o.top || 0, body = out.join('');
+  const top = o.top || 0, body = (o.over ? over : out).join('');
   if (o.inner) return body;
   const floor = o.edit || o.tap || !o.mini ? '' : ' mini';
   return `<svg class="board${floor}" viewBox="0 ${top} 630 ${728 - top}" ${FONT}${o.tap ? ` role="group" aria-label="${L('盤面', 'Board')}"` : ' aria-hidden="true"'}>${body}</svg>`;
@@ -173,14 +189,24 @@ function exportSVG(f) {
   return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><rect width="${W}" height="${H}" fill="#f0ece2"/><rect y="${head - 14}" width="${W}" height="${H}" fill="#6a6263"/>`
     + t(title, 36, 76, 50, '#46382f', `font-weight="700" ${fit}`) + t([m.name, f.art].filter(Boolean).join('　'), 36, 132, 32, '#7a675c')
     + t(L('前方 ↗', 'Front ↗'), 1044, 72, 32, '#4a7d3e', 'text-anchor="end" font-weight="600"')
-    + `<g transform="translate(20 ${head - top * k}) scale(${k})"><clipPath id="c"><rect x="0" y="${top}" width="630" height="728"/></clipPath><g clip-path="url(#c)">${boardSVG(f, { inner: true })}</g></g></svg>` };
+    + `<g transform="translate(20 ${head - top * k}) scale(${k})"><clipPath id="c"><rect x="0" y="${top}" width="630" height="728"/></clipPath><g clip-path="url(#c)">${boardSVG(f, { inner: true, bare: true })}</g></g></svg>`,
+    over: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><g transform="translate(20 ${head - top * k}) scale(${k})">${boardSVG(f, { inner: true, bare: true, over: true })}</g></svg>`,
+    at: t => { const [x, y] = XY(t); return [20 + x * k, head - top * k + y * k, k]; } };
 }
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function exportPNG(f) {
-  const { svg, W, H } = exportSVG(f), img = new Image();
-  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  const { svg, over, at, W, H } = exportSVG(f), asUrl = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s), img = await loadImg(asUrl(svg));
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
-  c.getContext('2d').drawImage(img, 0, 0, W, H);
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, W, H);
+  /* 顔は絵の中に入れ子にすると出ない端末があるので、1枚ずつ重ねる */
+  const pics = [...Object.entries(f.ally), ...Object.entries(f.foe)].map(([t, id]) => [+t, isSpirit(id) ? '' : faceOf(id)]).filter(([t, u]) => u && kindOf(mapOf(f.map), t));
+  for (const [t, u] of pics) {
+    const p = await loadImg(u), [x, y, k] = at(t), w = 86 * k, h = w * FH / FW;
+    g.save(); g.beginPath(); hex(x, y, 45 * k).split(' ').forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q.split(',').map(Number))); g.clip();
+    g.drawImage(p, x - w / 2, y - 56 * k, w, h); g.restore();
+  }
+  if (pics.length) g.drawImage(await loadImg(asUrl(over)), 0, 0, W, H);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('image')), 'image/png'));
 }
 
@@ -274,7 +300,7 @@ function boardPage() {
   let strip;
   if (sel) {
     const id = d[sel.side][sel.t], p = piece(id), mk = markTarget(d, sel.side, sel.t);
-    strip = `<div class="row">${hexa([...p.name].slice(0, 2).join(''), p.mark ? '#8f6a10' : p.color)}<div class="grow"><b class="name">${esc(p.name)}</b><p class="small muted">${p.mark ? (mk ? `▶ ${esc(piece(d[sel.side][mk]).name)}` : L('印の付く英雄がいません', 'No hero to mark')) : L('動かす先をタップ', 'Tap a tile to move')}</p></div>
+    strip = `<div class="row">${medal(id, true)}<div class="grow"><b class="name">${esc(p.name)}</b><p class="small muted">${p.mark ? (mk ? `▶ ${esc(piece(d[sel.side][mk]).name)}` : L('印の付く英雄がいません', 'No hero to mark')) : L('動かす先をタップ', 'Tap a tile to move')}</p></div>
       <button type="button" class="btn icon" data-a="replace" aria-label="${L('替える', 'Replace')}">${svg('swap')}</button><button type="button" class="btn icon" data-a="remove" aria-label="${L('外す', 'Remove')}">${svg('trash')}</button></div>`;
   } else {
     const n = heroCount(d.ally), e = heroCount(d.foe);
@@ -318,7 +344,7 @@ function drawPick(v) {
 }
 function pickHits(v) {
   const d = db.draft, m = mapOf(d.map), on = id => Object.keys(d[v.side]).find(t => d[v.side][t] === id);
-  const btn = p => { const t = on(p.id); return `<button type="button" class="hero" data-a="put" data-v="${esc(p.id)}"${t ? ' data-on' : ''}>${hexa([...p.name].slice(0, 2).join(''), p.mark ? '#8f6a10' : p.color)}<b>${esc(p.name)}</b>${t ? `<span>${svg('check', 14)} ${slotNo(m, v.side, t)}</span>` : ''}</button>`; };
+  const btn = p => { const t = on(p.id); return `<button type="button" class="hero" data-a="put" data-v="${esc(p.id)}"${t ? ' data-on' : ''}>${medal(p.id, true)}<b>${esc(p.name)}</b>${t ? `<span>${svg('check', 14)} ${slotNo(m, v.side, t)}</span>` : ''}</button>`; };
   const q = kana(v.q), all = Object.values(PIECE);
   let list = all.filter(p => (!v.fac || p.faction === v.fac) && (!q || kana(p.ja).includes(q) || kana(p.name).includes(q) || p.id.toLowerCase().startsWith(q)));
   const own = v.q.trim(), exact = all.some(p => kana(p.name) === q);
@@ -483,11 +509,11 @@ function doText() {
 const backupSheet = () => open(L('バックアップ', 'Backup'), () => `
   <div class="stats">${[['mark', db.saved.length, L('編成', 'Teams')], ['person', Object.keys(db.roster).length, L('英雄', 'Heroes')], ['board', db.maps.length, L('自作の盤面', 'Custom maps')]].map(([i, n, t]) => `<div>${svg(i, 26)}<b class="num">${n}</b><small>${t}</small></div>`).join('')}</div>
   <p class="small">${L('データはこの端末の中だけにあります。機種変更の前に書き出してください。', 'Your data lives only on this device. Export it before you change phones.')}${db.backupAt ? `<br><span class="muted">${L('前回', 'Last')} ${new Date(db.backupAt).toLocaleDateString(L('ja-JP', 'en-US'))}</span>` : ''}</p>
-  <div class="two"><button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length ? '' : ' disabled'}>${svg('share', 18)}${L('書き出す', 'Export')}</button><button type="button" class="btn" data-a="restore">${svg('box', 18)}${L('読み込む', 'Import')}</button></div>
+  <div class="two"><button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length || Object.keys(faces).length ? '' : ' disabled'}>${svg('share', 18)}${L('書き出す', 'Export')}</button><button type="button" class="btn" data-a="restore">${svg('box', 18)}${L('読み込む', 'Import')}</button></div>
   <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
   <p class="muted small">${L('読み込んでも、今ある編成は消えません。', 'Importing keeps the teams you already have.')}</p>`, { help: 'backup' });
 async function doBackup() {
-  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3 }, null, 1)], `${L('編成ボード', 'afk-board')}_${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, faces }, null, 1)], `${L('編成ボード', 'afk-board')}_${today()}.json`, { type: 'application/json' });
   if (await give(file)) { db.backupAt = Date.now(); store(); if (view) drawSheet(); toast(L('書き出しました', 'Exported')); }
 }
 async function restore(file) {
@@ -506,10 +532,13 @@ async function restore(file) {
     db.saved[i] = { ...newer, mode: at.mode, set: at.set, no: at.no, setName: at.setName, name: newer.mode ? newer.name : other.mode ? other.name : newer.name, battles: [...newer.battles, ...extra] };
   }
   tidy(db.saved);
+  const pics = cleanFaces(raw.faces), nPics = Object.keys(pics).length;
   if (take) { db.roster = grown; db.rosterAt = +raw.rosterAt || Date.now(); result = null; }
   if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt] = JSON.parse(keep); return; }
-  drawSheet();
-  toast((add || upd ? L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`) : L('新しい編成はありませんでした', 'No new teams')) + (take ? L('。育成も読み込みました', '. Heroes imported') : ''));
+  const gotPics = nPics && keepFaces({ ...faces, ...pics });
+  if (view) drawSheet(); else render();
+  if (gotPics && !add && !upd && !take) return toast(L(`${nPics}体の顔を読み込みました`, `${nPics} faces imported`));
+  toast((add || upd ? L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`) : L('新しい編成はありませんでした', 'No new teams')) + (take ? L('。育成も読み込みました', '. Heroes imported') : '') + (gotPics ? L('。顔も読み込みました', '. Faces imported') : ''));
 }
 
 /* ---------- 押したとき ---------- */
@@ -528,7 +557,7 @@ function tapTile(v) {
   pickHero(side, t);
 }
 const act = {
-  ...autoAct, ...setAct,
+  ...autoAct, ...setAct, ...faceAct,
   tab: v => show(v), back: () => show(from, fromY),
   close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other') db.auto.maps[mapSlot] = v; else db.auto.map = v; result = null; store(); close(); }, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
@@ -579,6 +608,6 @@ document.addEventListener('change', e => { if (e.target.id === 'file' && e.targe
 
 if (LANG === 'en') document.title = 'Team Board';
 $('#tabs').innerHTML = [['auto', 'hex', L('組む', 'Build')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
-load();
+load(); loadFaces();
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

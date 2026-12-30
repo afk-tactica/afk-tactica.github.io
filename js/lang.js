@@ -37,6 +37,11 @@ const SVGS = {
   check: '<path d="m4.5 12.5 5 5 10-11"/>',
   undo: '<path d="M8 4 4 8l4 4"/><path d="M4 8h10a6 6 0 0 1 0 12H8"/>',
   back: '<path d="M15 4.5 7.5 12l7.5 7.5"/>',
+  jshield: '<path d="M12 3l7.500 2.800v5.700c0 4.700-3 7.700-7.500 9.500-4.500-1.800-7.500-4.800-7.500-9.500V5.800z"/><path d="M12 7v10M8 11h8"/>',
+  jheart: '<path d="M12 20C6 15.700 3.500 12.500 3.500 9A4.400 4.400 0 0 1 12 7.500 4.400 4.400 0 0 1 20.500 9c0 3.500-2.500 6.700-8.500 11z"/>',
+  jstar: '<path d="M12 2.500l2.500 7 7 2.500-7 2.500-2.500 7-2.500-7-7-2.500 7-2.500z"/>',
+  jdagger: '<path d="M20.500 3.500 10 9.500l4.500 4.500zM7.500 9l7.500 7.500M10.500 13.500 4 20"/>',
+  jbow: '<path d="M7 3c8.500 2.500 8.500 15.500 0 18M7 3v18M3 12h17.500M16.500 8l4 4-4 4"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const svg = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGS[n]}</svg>`;

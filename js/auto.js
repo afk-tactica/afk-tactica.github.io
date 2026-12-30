@@ -16,12 +16,10 @@ const teamOf = side => [...new Set(Object.values(side).filter(id => !isSpirit(id
 const autoMaps = () => { const a = db.auto, w = thisWeek() || nextWeek(), ok = id => MAPS.concat(db.maps).some(m => m.id === id) ? id : 'arena-1'; return a.mode === 'hall' && w ? [...w.maps] : a.mode === 'other' ? a.maps.slice(0, a.n).map(ok) : Array(a.n).fill(ok(a.map)); };
 let mapSlot = 0;   // 盤面を選んでいる編成の番号
 const pc = p => Math.round(p * 100) + '%';
-const heroColor = h => piece(h === 'Twins' ? 'Elijah' : h).color;
 const nth = i => L(`第${i + 1}`, `Team ${i + 1}`);
-/* 英雄の印。画像の代わりに、勢力の色と名前の最初の2文字で見分ける */
+/* 六角の印。英雄のアイコンは faces.js の medal */
 const hexa = (name, color) => `<i class="medal" style="--c:${color}" aria-hidden="true">${esc(name)}</i>`;
-const medal = h => hexa(h === 'Twins' ? L('双子', 'EL') : [...heroName(h)].slice(0, 2).join(''), heroColor(h));
-const face = (h, a, note) => `<button type="button" class="face" data-a="${a}" data-v="${esc(h)}" aria-label="${esc(note)}">${medal(h)}<span>${esc(heroName(h))}</span></button>`;
+const face = (h, a, note) => `<button type="button" class="face" data-a="${a}" data-v="${esc(h)}" aria-label="${esc(note)}">${medal(h, true)}<span>${nameHTML(heroName(h))}</span></button>`;
 const owned = () => Object.values(db.roster).filter(usable).length;
 /* 勝率の輪と、勝ち負けの帯 */
 const tone = p => p >= .55 ? 'good' : p >= .45 ? 'even' : 'bad';
@@ -66,7 +64,7 @@ function autoPage() {
   const fight = i => {
     const t = a.foes[i], m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${a.mode === 'hall' ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('盤面を変える', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
-      <button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('相手の英雄を選ぶ', 'Choose enemy heroes')}`)}"><b>${svg('sword', 18)}${L('相手', 'Enemy')}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? medal(t[j]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button></div>`; };
+      <button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('相手の英雄を選ぶ', 'Choose enemy heroes')}`)}"><b>${svg('sword', 18)}${L('相手', 'Enemy')}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button></div>`; };
   return `${headBar(L('組む', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('自分の育成', 'My heroes')}">${svg('person', 20)}<span class="num">${owned()}</span></button>`)}<div class="stack">
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${a.mode === k}">${cluster(n)}${t}</button>`).join('')}</div>
     ${other ? `<div class="row wrap"><div class="step"><button type="button" class="btn icon" data-a="acount" data-v="${a.n - 1}"${a.n < 2 ? ' disabled' : ''} aria-label="${L('編成を減らす', 'Fewer teams')}">−</button><b class="num" aria-live="polite">${a.n}</b><button type="button" class="btn icon" data-a="acount" data-v="${a.n + 1}"${a.n > 4 ? ' disabled' : ''} aria-label="${L('編成を増やす', 'More teams')}">＋</button></div>
@@ -124,7 +122,7 @@ function foeHits(v) {
   const t = db.auto.foes[v.i], q = kana(v.q), fac = h => piece(h === 'Twins' ? 'Elijah' : h).faction;
   const base = q || v.fac ? [...OFTEN, ...ALLHEROES().filter(h => !OFTEN.includes(h))] : OFTEN.slice(0, 40);
   const list = base.filter(h => (!v.fac || fac(h) === v.fac) && (!q || (kana(heroName(h)).includes(q) || h.toLowerCase().includes(q))));
-  return `<div class="heroes">${list.map(h => `<button type="button" class="hero" data-a="foehero" data-v="${esc(h)}"${t.includes(h) ? ' data-on' : ''}>${medal(h)}<b>${esc(heroName(h))}</b></button>`).join('')}</div>${list.length ? '' : `<p class="muted small">${L('見つかりません', 'Nothing found')}</p>`}`;
+  return `<div class="heroes">${list.map(h => `<button type="button" class="hero" data-a="foehero" data-v="${esc(h)}"${t.includes(h) ? ' data-on' : ''}>${medal(h, true)}<b>${esc(heroName(h))}</b></button>`).join('')}</div>${list.length ? '' : `<p class="muted small">${L('見つかりません', 'Nothing found')}</p>`}`;
 }
 
 /* ---------- 育成 ---------- */
@@ -134,7 +132,7 @@ const radios = (name, label, list, now) => `<div class="radios" role="radiogroup
 /* 1体の行。w は一緒に組める英雄 */
 function heroRow(h, w = []) {
   const r = db.roster[h], n = heroName(h), up = r && r.k > 0;
-  return `<div class="hr${r ? ' done' : ''}" data-h="${esc(h)}" data-w="${esc(w.join('|'))}"><div class="who">${medal(h)}<b>${esc(n)}</b>${w.length ? `<span class="with" aria-label="${esc(w.map(heroName).join(' '))}">${svg('plus', 14)}${w.map(medal).join('')}</span>` : ''}</div>
+  return `<div class="hr${r ? ' done' : ''}" data-h="${esc(h)}" data-w="${esc(w.join('|'))}"><div class="who">${medal(h, true)}<b>${esc(n)}</b>${w.length ? `<span class="with" aria-label="${esc(w.map(heroName).join(' '))}">${svg('plus', 14)}${w.map(x => medal(x)).join('')}</span>` : ''}</div>
     ${radios(`rank:${h}`, `${n} ${L('のランク', 'rank')}`, PICKS, r ? (up ? 'p' : r.k) : '')}
     ${up ? `<div class="more"><b>P</b>${radios(`para:${h}`, `${n} P`, [1, 2, 3, 4].map(x => [x, x]), r.k)}</div>` : ''}
     ${r && r.k >= -2 ? `<div class="more"><b>${L('武器', 'EX')}</b>${radios(`gear:${h}`, `${n} ${L('武器の+', 'weapon level')}`, [0, 5, 10, 15, 20, 25].map(x => [x, '+' + x]), r.e > 25 ? 25 : r.e)}</div>${r.e >= 25 ? `<div class="more"><b>${L('精錬', 'Refine')}</b>${radios(`fine:${h}`, `${n} ${L('精錬', 'refine')}`, [0, 1, 2, 3, 4].map(x => [25 + x, x]), r.e)}</div>` : ''}` : ''}</div>`;
@@ -170,7 +168,7 @@ const firstNote = () => `<button type="button" class="first" data-a="goto" data-
 let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `
-  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('自分で並べる', 'Place by hand'), ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
+  <nav class="menu">${[['goto', 'roster', 'person', L('自分の育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('自分で並べる', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['about', '', 'info', L('勝率とこのアプリ', 'Win rates and this app'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div></nav>`, {}, 'side');
 const aboutSheet = () => open(L('勝率の見方', 'About the win rates'), () => L(`
   <p>シーズン8 頂上リーグ ${META_INFO.games.toLocaleString()}戦の集計（<a href="${META_INFO.url}" target="_blank" rel="noopener">AFK Stargazer</a>、${META_INFO.updated}）から出した見込みです。</p>

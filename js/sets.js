@@ -59,7 +59,7 @@ function groups(mode) {
 const crew = f => [...new Set(slots(mapOf(f.map), 'ally').map(t => f.ally[t]).filter(id => id && !isSpirit(id)).map(id => PAIRS[id] || id))].slice(0, 6);
 function teamRow(f) {
   return `<li><button type="button" class="card" data-a="open" data-v="${f.id}" aria-label="${esc(titleOf(f))}"><span class="thumb">${boardSVG(f, { mini: true })}${f.set ? `<b class="no num">${f.no + 1}</b>` : ''}</span>
-    <div>${f.name || !crew(f).length ? `<h2>${esc(nameOf(f))}</h2>` : ''}<span class="medals">${crew(f).map(id => PIECE[id] || id === 'Twins' ? medal(id) : hexa([...piece(id).name].slice(0, 2).join(''), piece(id).color)).join('')}</span></div></button></li>`;
+    <div>${f.name || !crew(f).length ? `<h2>${esc(nameOf(f))}</h2>` : ''}<span class="medals">${crew(f).map(tagged).join('')}</span></div></button></li>`;
 }
 function setCard(g) {
   const { mode, set, setName } = g[0], n = seated(mode) ? sizeOf(mode) : 0;
