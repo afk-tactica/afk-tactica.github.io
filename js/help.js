@@ -29,7 +29,7 @@ const HELP = {
     [`<div class="dim">${wl(30, 20, '')}</div>`, L('薄い帯', 'Faded bar'), L('同じ5人の記録がないときに、似た編成の記録を出しています。', 'Shown when these exact five have no record. It is the record of similar teams.')],
     [glyph('sword'), L('剣の付いた帯', 'Bar with swords'), L('入れた相手の型と戦った記録です。', 'The record against the kind of enemy you entered.')],
     ['<b class="gl sm">Tide<br>surge</b>', L('英語の名前', 'The name on top'), L('その編成に合うアーティファクトです。', 'The artifact that suits the team.')],
-    [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左の丸がアクセサリです。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
+    [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左下の丸がアクセサリです。タップすると、その英雄を外して組み直します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the lower left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
   place: [L('並べ方', 'Placement'), () => [
     [dot('#a59a87', '#e8dfcb'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],

@@ -153,7 +153,7 @@ function boardSVG(f, o = {}) {
         const fa = facOf(id), top = `<path d="M${cx - 40.500} ${cy + 11}h81v12.500l-19 11h-43l-19-11z" fill="#2b2220" fill-opacity="${pic ? .8 : .5}"/>${label(tileName(p.name, p.mark), cx, cy + 20, 18, 72, 'fill="#fff" font-weight="700"')}`
           + (pic ? `<circle cx="${cx}" cy="${cy - 36}" r="11" fill="#2b2220" fill-opacity=".75"/>` : '') + label(String(no), cx, cy - 35, 15, 22, 'fill="#fff" font-weight="600"')
           + (FMARK[fa] ? `<circle cx="${cx + 26}" cy="${cy - 19}" r="12.500" fill="#fffdf8"/><g transform="translate(${cx + 17} ${cy - 28}) scale(.750)" fill="currentColor" color="${FACTIONS[fa]}">${FMARK[fa]}</g>` : '');
-        g += pic ? (o.bare ? '' : `<image href="${pic}" x="${cx - 43}" y="${cy - 56}" width="86" height="98.400" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipOf(t)})"/>`)
+        g += pic ? (o.bare ? '' : `<image href="${pic}" x="${cx - 39}" y="${cy - 57}" width="78" height="89.200" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipOf(t)})"/>`)
           : `<g transform="translate(${cx - 23} ${cy - 23}) scale(1.210)" fill="none" stroke="${p.mark ? SPIRITMARK[id][1] : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVGS[job]}</g>`;
         if (pic && !o.bare) g += `<clipPath id="${clipOf(t)}"><polygon points="${hex(cx, cy, 45)}"/></clipPath>`;
         g += top; if (pic) over.push(top);
@@ -203,9 +203,9 @@ async function exportPNG(f) {
   /* 顔は絵の中に入れ子にすると出ない端末があるので、1枚ずつ重ねる */
   const pics = [...Object.entries(f.ally), ...Object.entries(f.foe)].map(([t, id]) => [+t, isSpirit(id) ? '' : faceOf(id)]).filter(([t, u]) => u && kindOf(mapOf(f.map), t));
   for (const [t, u] of pics) {
-    const p = await loadImg(u), [x, y, k] = at(t), w = 86 * k, h = w * FH / FW;
+    const p = await loadImg(u), [x, y, k] = at(t), w = 78 * k, h = w * FH / FW;
     g.save(); g.beginPath(); hex(x, y, 45 * k).split(' ').forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q.split(',').map(Number))); g.clip();
-    g.drawImage(p, x - w / 2, y - 56 * k, w, h); g.restore();
+    g.drawImage(p, x - w / 2, y - 57 * k, w, h); g.restore();
   }
   if (pics.length) g.drawImage(await loadImg(asUrl(over)), 0, 0, W, H);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('image')), 'image/png'));

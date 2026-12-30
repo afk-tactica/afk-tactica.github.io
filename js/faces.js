@@ -12,7 +12,7 @@ function keepFaces(next) {
 }
 /* はじめから入っている顔 */
 const PICS = new Set('Rolan|Alna|Marene|Athalia|Talene|Dunlingr|Scarlita|Dionel|Baelran|Aliceth|Aurora|Sylphira|Aster|Contess|Phraesto|Gunnar|Mehira|Harak|Reinier|Aneva|Berial|Cryonaia|Kulu|Saida|Lamentis|Frieren|Himmel|Taichi & Agumon|Natsu|Lucy|Pandora|Laios|Marcille|Yamato & Gabumon|Sherlock Holmes|Cassadee|Vala|Rowan|Atalanta|Temesia|Sonja|Cyran|Perseus|Gwyneth|Peggy|Orion|Thane|Valen|Mirael|Marilee|Lucius|Korin|Fay|Walker|Sinbad|Lucca|Hugin|Zanie|Silven|Evie|Estrilda|Lily May|Eironn|Arden|Tasi|Hewynn|Granny Dahnie|Bryon|Florabelle|Lorsan|Indris|Velara|Pang|Ravion|Solise|Pippa|Lyca|Damian|Kafra|Parisa|Ulmus|Lenya|Faramor|Thador|Tilaya|Brutus|Lumont|Smokey & Meerky|Rhys|Shakir|Alsa|Mikola|Zandrok|Nazrik|Galahad|Hepler|Voracia|Odie|Seth|Kruger|Satrana|Koko|Antandra|Soren|Gerda|Kordan|Kazim|Thoran|Carolina|Igor|Cecia|Ludovic|Nara|Hodgkin|Shemira|Daimon|Zorya|Eryndor|Senea|Baden|Tephesia|Niru|Silvina|Salazer|Viperian|Bonnie|Valka|Callan|Isabella|Shadewing|Nerion|Karma|Grizzle|Twins|Elijah|Lailah'.split('|'));
-const picOf = id => PICS.has(id) ? `faces/${id.toLowerCase().replace(/[^a-z]/g, '')}.jpg` : '';
+const picOf = id => PICS.has(id) ? `faces/${id.toLowerCase().replace(/[^a-z]/g, '')}.webp` : '';
 const faceOf = id => faces[id] || faces[PAIRS[id]] || picOf(id);
 const faceless = () => ALLHEROES().filter(h => !faceOf(h));
 const jobIcon = id => SPIRITMARK[id]?.[0] || ({ 'サポート': 'jheart', 'タンク': 'jshield', '魔導士': 'jstar', '暗殺者': 'jdagger', '戦士': 'sword', '射手': 'jbow' })[piece(id === 'Twins' ? 'Elijah' : id).job];
