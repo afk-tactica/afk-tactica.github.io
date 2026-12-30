@@ -54,7 +54,8 @@ function drawTour() {
   tourWait = 0;
   tourTeam();
   const v = tourNow();
-  if (!v || (v.at === null || v.at === undefined) && v.id !== 'home') { tourBox.hidden = true; tourSeen = ''; return; }
+  const room = px => document.documentElement.style.setProperty('--tour', px + 'px');   // 吹き出しの下に隠れる分だけ、一覧の下を空ける
+  if (!v || (v.at === null || v.at === undefined) && v.id !== 'home') { tourBox.hidden = true; tourSeen = ''; return room(0); }
   const b = tourBox.lastChild, key = [v.id, v.key, v.go, v.add].join();
   if (tourBox.hidden || key !== tourSeen) {
     const no = STEPS.indexOf(v.id) + 1;
@@ -67,6 +68,7 @@ function drawTour() {
   tourBox.classList.toggle('one', !!v.add);
   tourBox.classList.toggle('open', !v.shade);
   placeTour(v);
+  room(v.shade ? 0 : b.offsetHeight + 26);
 }
 /* 明るく残す所と、吹き出しの位置 */
 function placeTour(v) {

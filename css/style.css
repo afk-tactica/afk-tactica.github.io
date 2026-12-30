@@ -387,6 +387,7 @@ body { background: repeating-linear-gradient(135deg, rgb(255 255 255 / .5) 0 3px
 .bubble .say > div { flex: 1; min-width: 0; } .nth { align-self: flex-start; flex: none; padding: 3px 9px; border-radius: 99px; background: #e8f5ee; color: #0d6a48; font-size: 13px; font-weight: 700; }
 .bubble .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; min-height: 44px; } .bubble .btn { min-height: 44px; padding: 6px 18px; font-size: 15px; white-space: nowrap; }
 .bubble .skip { min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; background: none; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.stack:has(+ .dock) { padding-bottom: var(--tour, 0px); }
 /* 登録しながら進む段階は、下の列をふさがない小さめの吹き出しにする。one は案内の後の登録 */
 #tour.open .bubble { padding: 10px 12px 6px 16px; } #tour.open .bubble b { font-size: 16px; } #tour.open .foot { margin-top: 2px; } #tour.open .btn { min-height: 40px; }
 #tour.one .bubble { display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; } #tour.one .say { flex: 1; } #tour.one .foot { margin: 0; } #tour.one .skip { margin: 0; font-size: 14px; }
