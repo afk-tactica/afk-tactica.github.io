@@ -539,6 +539,7 @@ async function restore(file) {
   const gotPics = nPics && keepFaces({ ...faces, ...pics });
   if (view) drawSheet(); else render();
   if (gotPics && !add && !upd && !take) return toast(L(`${nPics}体の顔を読み込みました`, `${nPics} faces imported`));
+  if (take && !add && !upd && !gotPics) return toast(L(`${Object.keys(grown).length}体の育成を読み込みました`, `${Object.keys(grown).length} heroes imported`));
   toast((add || upd ? L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`) : L('新しい編成はありませんでした', 'No new teams')) + (take ? L('。育成も読み込みました', '. Heroes imported') : '') + (gotPics ? L('。顔も読み込みました', '. Faces imported') : ''));
 }
 
