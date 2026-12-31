@@ -198,7 +198,7 @@ const firstNote = () => `<button type="button" class="first" data-a="goto" data-
 let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `
-  <nav class="menu">${[['goto', 'roster', 'person', L('英雄育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('手動配置', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['tour', '', 'tap', L('使い方', 'How to use'), ''], ['about', '', 'info', L('勝率の出どころ', 'Where win rates come from'), ''], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
+  <nav class="menu">${[['goto', 'roster', 'person', L('英雄育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('手動配置', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['tour', '', 'tap', L('使い方', 'How to use'), ''], ['about', '', 'info', L('勝率の出どころ', 'Where win rates come from'), ''], ['log', '', 'clock', L('更新履歴', 'Update history'), LOG[0].v], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div></nav><p class="muted small mid">${L('非公式のファンツール', 'Unofficial fan tool')}</p>`, {}, 'side');
 const srcRow = (a, b, real) => `<tr><th>${a}</th><td>${b}</td><td><span class="tag ${real ? 'real' : 'temp'}">${real ? L('記録', 'Data') : L('仮', 'Guess')}</span></td></tr>`;
 const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates come from'), () => `
@@ -217,7 +217,7 @@ const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates co
 /* ---------- 押したとき ---------- */
 let wiped = null;   // リセットする前の相手
 const autoAct = {
-  menu: menuSheet, about: aboutSheet, help: showTip, tipclose: () => $('#tip').close(), install: async () => { const p = install; install = null; close(); await p?.prompt(); },
+  menu: menuSheet, about: aboutSheet, log: logSheet, help: showTip, tipclose: () => $('#tip').close(), install: async () => { const p = install; install = null; close(); await p?.prompt(); },
   charm: i => charmSheet(result.plans[result.show].teams[i].x.team),
   showmap: i => { cards[i] = !(cards[i] ?? db.auto.n === 1); render(); },
   goto: v => { show(v); close(); },

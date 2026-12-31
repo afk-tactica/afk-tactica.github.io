@@ -1,0 +1,12 @@
+/* 更新履歴。公開のたびに、いちばん上に1つ足す（tools/check.js が足し忘れを止める）
+   v は使う人に見せる番号。新しい機能は 1.2、直しや改良は 1.1.3 のように上げる。
+   n は data.js の VERSION と同じ数。has は [記号, 日本語, 英語] で、できるようになったことを短く書く */
+'use strict';
+const LOG = [
+  { v: '1.1.2', n: 36, on: '2026-12-31', has: [['clock', 'メニューに更新履歴を追加', 'Update history in the menu']] },
+  { v: '1.1.1', n: 35, on: '2026-12-31', has: [['camera', 'スクショで読める英雄が増えた', 'Screenshots now recognize more heroes, including some skins'], ['check', '迷った英雄は決めつけず、確認に回す', 'Unclear heroes are left for you to check']] },
+  { v: '1.1', n: 34, on: '2026-12-31', has: [['camera', '英雄ホールのスクショで、英雄、ランク、武器をまとめて登録', 'Add heroes, ranks and weapons at once from hero hall screenshots']] },
+  { v: '1.0', n: 33, on: '2026-12-30', has: [['person', '自分の育成に合わせて自動編成', 'Teams built from your own heroes'], ['sword', '相手の編成に合わせて組み直し', 'Teams that change to beat the enemy'], ['two', '頂上リーグの2連戦に対応', 'Two matches in a row in Supreme League'], ['link', '編成の保存と、リンクでの共有', 'Save teams and share them by link']] },
+];
+const logSheet = () => open(L('更新履歴', 'Update history'), () => `
+  <ol class="log">${LOG.map((x, i) => `<li${i ? '' : ' class="now"'}><h3><b class="num">${x.v}</b>${i ? '' : `<span class="tag real">${L('今の版', 'Current')}</span>`}<time class="num" datetime="${x.on}">${x.on.replace(/-/g, '/')}</time></h3>${x.has.map(([p, ja, en]) => `<p>${svg(p, 22)}<span>${L(ja, en)}</span></p>`).join('')}</li>`).join('')}</ol>`);

@@ -47,6 +47,8 @@ const SVGS = {
   gem: '<path d="M12 21 3.500 9.500 7 4h10l3.500 5.500zM3.500 9.500h17M9 9.500l3 11.500 3-11.500L12 4z"/>',
   copy: '<path d="M9 8.500h11V21H9z"/><path d="M15 8.500V3H4v12.500h5"/>',
   link: '<path d="M10 14a4.300 4.300 0 0 0 6.100 0l3.300-3.300a4.300 4.300 0 0 0-6.100-6.100L11.500 6.400"/><path d="M14 10a4.300 4.300 0 0 0-6.100 0l-3.300 3.300a4.300 4.300 0 0 0 6.100 6.100l1.800-1.800"/>',
+  clock: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17z"/><path d="M12 7.500V12l3.200 2"/>',
+  two: '<path d="M5 5l7 7-7 7M12.500 5l7 7-7 7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const svg = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGS[n]}</svg>`;
