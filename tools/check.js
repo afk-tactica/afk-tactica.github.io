@@ -10,7 +10,7 @@ const box = vm.createContext({ console, URL, document: dummy, window: dummy, nav
 /* app.js と tour.js は画面を描き始めるので読まない */
 const code = scripts.filter(f => !['js/app.js', 'js/tour.js'].includes(f)).map(f => read(f).replace("'use strict';", '')).join('\n');
 const D = vm.runInContext(`(() => { ${code}
-  return { LOG, SVGS: Object.keys(SVGS), VERSION, RENAMED, MODES, PRESETS, WEEKS, MAPS, ARTIFACTS, CHARM: Object.keys(CHARM), PICS: [...PICS].map(h => [h, picOf(h)]), used: [...new Set(LINES.flatMap(x => x.team).concat(GROUPS.flatMap(g => [...g.core, ...Object.keys(g.flex)])))],
+  return { INFO, TAGS: Object.keys(INFO_TAGS), LOG, SVGS: Object.keys(SVGS), VERSION, RENAMED, MODES, PRESETS, WEEKS, MAPS, ARTIFACTS, CHARM: Object.keys(CHARM), PICS: [...PICS].map(h => [h, picOf(h)]), used: [...new Set(LINES.flatMap(x => x.team).concat(GROUPS.flatMap(g => [...g.core, ...Object.keys(g.flex)])))],
     ids: { hero: Object.values(HEROES).flat().concat(SPIRITS).map(h => h[0]), map: MAPS.map(m => m.id), art: ARTIFACTS, mode: Object.keys(MODES), charm: Object.keys(CMARK) } }; })()`, box);
 const FILE = at('tools/ids.json'), old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, maps = new Set(D.ids.map), heroes = new Set([...D.ids.hero, 'Twins']);
 for (const [kind, list] of Object.entries(old)) for (const id of list) {
@@ -28,6 +28,8 @@ D.LOG.forEach((x, i) => {
   need(x.has.length && x.has.every(h => h.length === 3 && D.SVGS.includes(h[0]) && h[1] && h[2]), `js/log.js の ${x.v} に、記号、日本語、英語のどれかがありません`);
   const y = D.LOG[i + 1]; if (y) need(older(y.v, x.v) && y.n === x.n - 1 && y.on <= x.on, `js/log.js の ${x.v} と ${y.v} の順番か番号が正しくありません`);
 });
+/* 英雄の説明。新しい英雄を足したら js/info.js にも書く */
+for (const h of [...D.ids.hero, 'Twins']) if (!h.startsWith('spirit-') && !['Elijah', 'Lailah'].includes(h)) need(D.INFO[h]?.length === 3 && D.INFO[h][0] && D.INFO[h][1] && [...D.INFO[h][2]].every(t => D.TAGS.includes(t)), `js/info.js に ${h} の説明、英語、印のどれかがありません`);
 for (const w of D.WEEKS) { need(w.maps.length === 3 && w.maps.every(m => maps.has(m)), `WEEKS の ${w.from} に、ないマップがあります`); need(new Date(w.from + 'T00:00:00Z').getUTCDay() === 1, `WEEKS の ${w.from} が月曜ではありません`); }
 for (const [k, [, n, m]] of Object.entries(D.MODES)) { need(n >= 0 && n <= 5, `MODES の ${k} は5編成までです`); if (m) need(m.length === n && m.every(x => maps.has(x)), `MODES の ${k} のマップが、数と合わないか、ありません`); }
 for (const [k, [, m]] of Object.entries(D.PRESETS)) need(m.length <= 5 && m.every(x => maps.has(x)), `PRESETS の ${k} に、ないマップがあります`);

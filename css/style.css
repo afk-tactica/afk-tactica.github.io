@@ -49,7 +49,7 @@ i { font-style: normal; }
 .top.slim { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 6px; margin-bottom: 0; padding-inline: 10px; }
 
 #tabs {
-  position: fixed; inset: auto 0 0 0; z-index: 3; display: grid; grid-template-columns: repeat(2, 1fr);
+  position: fixed; inset: auto 0 0 0; z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr);
   height: var(--tabs); padding: 0 max(8px, calc(50% - 300px)) env(safe-area-inset-bottom);
   background: rgb(255 255 255 / .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid var(--line);
 }
@@ -439,3 +439,33 @@ ul.in { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-s
 .chip.pick { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; font-size: 13px; } .chip.pick .medal { width: 28px; height: 32px; } .chip.pick .fb { display: none; }
 .kinds { display: flex; gap: 6px; } .kinds img { width: 58px; height: 84px; border-radius: 6px; }
 .stick { position: sticky; bottom: 0; display: grid; gap: 8px; margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 14px); }
+
+/* 英雄とAFKステージ */
+.devmark { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 3px 14px; border-radius: 99px; background: var(--gilt); color: #4a2a00; font-size: 13px; line-height: 1.5; }
+.heroes.four { grid-template-columns: repeat(4, 1fr); } .four .hero { min-height: 0; padding: 8px 2px; } .four .hero b { font-size: 11.5px; line-height: 1.25; letter-spacing: -.03em; } .four .medal { width: 46px; height: 53px; }
+html[lang=en] .four .hero b { font-size: 11px; }
+.stack > .chips { margin: 0 -14px; padding: 2px 14px; } .stack > .seg button { box-shadow: none; }
+#hhits, #shits { display: grid; gap: 8px; }
+.g { display: inline-grid; place-items: center; min-width: 34px; height: 26px; padding: 0 5px; border-radius: 8px 3px 8px 3px; background: #9aa3b5; color: #fff; font-size: 15px; line-height: 1; }
+.g[data-g="S+"] { background: #d9302f; } .g[data-g=S] { background: #c65a00; } .g[data-g="A+"] { background: #8a6a00; } .g[data-g=A] { background: #1b7f4c; } .g[data-g=B] { background: #2f6fb5; } .g[data-g=C] { background: #68728a; }
+.tiers { display: grid; border-radius: var(--cut); overflow: hidden; background: var(--card); border: 1px solid var(--line); box-shadow: var(--lift); }
+.tiers > div { display: grid; grid-template-columns: 46px 1fr; min-height: 62px; } .tiers > div + div { border-top: 1px solid var(--line); }
+.tiers > div > .g { height: auto; border-radius: 0; font-size: 19px; }
+.tiers > div > div, .tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px 2px; padding: 7px 6px; justify-items: center; }
+.tiers button, .tray button { display: grid; place-items: center; min-width: 44px; min-height: 50px; padding: 0; border: 0; background: none; } .tiers .medal, .tray .medal { width: 41px; height: 47px; } .few { opacity: .5; }
+.bio { display: flex; gap: 14px; align-items: flex-start; } .bio .kc { width: 92px; } .bio > .mk .medal { width: 84px; height: 96px; } .bio > div { flex: 1; } .bio p { font-size: 15px; line-height: 1.65; } .bio .kind { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--muted); } .kind span { display: inline-flex; align-items: center; gap: 5px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; } .tags span { padding: 3px 11px; border-radius: 99px; background: #e2f6ed; color: #0d6a48; font-size: 13px; font-weight: 600; }
+.votes { display: grid; gap: 12px; } .votes p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 28px; margin-bottom: 4px; font-size: 14px; } .votes p > b { margin-right: auto; }
+.from { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.grades { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .grades button { min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px 4px 10px 4px; background: var(--card); font-size: 16px; font-weight: 700; color: var(--muted); }
+.grades [aria-pressed=true] { border-color: transparent; color: #fff; } .grades [aria-pressed=true][data-g="S+"] { background: #d9302f; } .grades [aria-pressed=true][data-g=S] { background: #c65a00; } .grades [aria-pressed=true][data-g="A+"] { background: #8a6a00; } .grades [aria-pressed=true][data-g=A] { background: #1b7f4c; } .grades [aria-pressed=true][data-g=B] { background: #2f6fb5; } .grades [aria-pressed=true][data-g=C] { background: #68728a; }
+.memo { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--cut); background: var(--card); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.75; } .memo small { color: var(--muted); line-height: 1.5; }
+.recs { display: grid; gap: 8px; } .recs > div { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--cut); background: var(--card); } .recs .mi { flex: none; width: 46px; }
+a.src { text-decoration: none; }
+.stage h2 { font: 800 30px/1.1 var(--head); } .stage .art { align-self: flex-end; }
+.six { display: flex; align-items: flex-start; gap: 3px; } .six > .mi { flex: 1 1 0; } .six .plus { align-self: center; flex: none; color: var(--muted); }
+.lend { position: relative; } .six > .lend { flex: 1 1 0; max-width: 58px; } .lent { position: absolute; z-index: 1; top: -7px; left: -5px; padding: 1px 6px; border-radius: 99px; background: #7443dc; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.5; }
+.slots.six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .slots.six .medal { width: 46px; height: 53px; } .slots.six .face { font-size: 11px; } .slots.six .lend .medal.none { border: 2px dashed #a98bea; background: none; color: #7443dc; } .find .slots.six { padding-top: 6px; }
+.tools { display: flex; gap: 8px; } .tools:empty { display: none; } .tools .btn:not(.icon) { flex: 1; } .tools a { text-decoration: none; color: var(--ink); } .tools small { display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+.sending .btn { opacity: .6; pointer-events: none; }
+@media (max-width: 360px) { .stage .kc { width: 41px; } .slots.six .medal { width: 40px; height: 46px; } .four .medal { width: 42px; height: 48px; } }

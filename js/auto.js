@@ -67,7 +67,7 @@ const autoSoon = jump => {
 };
 
 const menuBtn = () => `<button type="button" class="btn icon" data-a="menu" aria-label="${L('メニュー', 'Menu')}">${svg('menu', 24)}</button>`;
-const headBar = (title, help = '', side = '') => `<header class="top">${help ? '<p class="brand">AFK Tactica</p>' : ''}<div class="row"><h1 class="grow">${title}${help ? info(help, title) : ''}</h1>${side}${menuBtn()}</div></header>`;
+const headBar = (title, help = '', side = '') => `<header class="top">${help ? '<p class="brand">AFK Tactica</p>' : ''}${DEV ? `<b class="devmark">${L('開発版', 'Preview')}</b>` : ''}<div class="row"><h1 class="grow">${title}${help ? info(help, title) : ''}</h1>${side}${menuBtn()}</div></header>`;
 function autoPage() {
   const a = db.auto, maps = autoMaps(), two = isTwo(), filled = side => foeAt(side).filter(i => a.foes[i].length).length, any = filled() > 0, other = a.mode === 'other';
   const vs = i => {
@@ -221,7 +221,7 @@ const autoAct = {
   charm: i => charmSheet(result.plans[result.show].teams[i].x.team),
   showmap: i => { cards[i] = !(cards[i] ?? db.auto.n === 1); render(); },
   goto: v => { show(v); close(); },
-  lang: v => { if (v === LANG) return; try { localStorage.setItem('afk-board.lang', v); } catch { return; } location.reload(); },
+  lang: v => { if (v === LANG) return; try { localStorage.setItem(PRE + '.lang', v); } catch { return; } location.reload(); },
   acount: v => { if (v < 1 || v > 5) return; db.auto.count = db.auto.n = +v; result = null; store(); render(); },
   preset: k => { const m = PRESETS[k][1], a = db.auto; a.count = a.n = m.length; a.maps = [...m, ...a.maps.slice(m.length)]; result = null; store(); render(); },
   amap: i => { mapSlot = +i; pickMap(); },

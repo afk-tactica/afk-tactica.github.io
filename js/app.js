@@ -28,9 +28,9 @@ const isSpirit = id => piece(id).faction === '幻霊';
 const heroCount = side => new Set(Object.values(side).filter(id => !isSpirit(id)).map(id => PAIRS[id] || id)).size;
 
 /* ---------- 保存 ---------- */
-const KEY = 'afk-board.v1';
+const KEY = PRE + '.v1';
 const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '', code: '', codeOf: '' });
-const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [], app: VERSION, tour: '', kept: { roster: {}, saved: [] } };
+const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [], app: VERSION, tour: '', votes: {}, sent: '', clears: [], kept: { roster: {}, saved: [] } };
 let storageOk = true;
 function load() {
   let text = null;
@@ -46,7 +46,7 @@ function load() {
       const roster = cleanRoster(raw.roster, raw.rosterV);
       db.kept = leftover(raw, roster, c.saved);
       tidy(c.saved);
-      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster, rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks), tour: ['done', 'home', 'heroes', 'rank', 'five', 'team', 'foe', 'add'].includes(raw.tour) ? raw.tour : '' });
+      Object.assign(db, c, { recent: Array.isArray(raw.recent) ? raw.recent.filter(x => typeof x === 'string').slice(0, 9) : [], backupAt: +raw.backupAt || 0, roster, rosterAt: +raw.rosterAt || 0, auto: cleanAuto(raw.auto), looks: cleanLooks(raw.looks), votes: cleanVotes(raw.votes), sent: str(raw.sent, 60000), clears: cleanClears(raw.clears), tour: ['done', 'home', 'heroes', 'rank', 'five', 'team', 'foe', 'add'].includes(raw.tour) ? raw.tour : '' });
       const d = raw.draft && cleanForm(raw.draft, db.maps);
       if (d) db.draft = Object.assign(core(d), { id: db.saved.some(f => f.id === raw.draft.id) ? raw.draft.id : null });
     }
@@ -307,7 +307,7 @@ function show(v, y = 0) {
 addEventListener('popstate', () => { if (tab === 'board' && !history.state?.board) { close(); show(from, fromY); } });
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === (tab === 'board' ? from : tab) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  app.innerHTML = { board: boardPage, auto: autoPage, roster: rosterPage, list: listPage, shared: sharedPage }[tab]();
+  app.innerHTML = { board: boardPage, auto: autoPage, roster: rosterPage, list: listPage, shared: sharedPage, heroes: heroesPage, stage: stagePage }[tab]();
 }
 
 const pips = (n, cls) => `<span class="dots ${cls}" role="img" aria-label="${cls === 'foe' ? L('敵', 'Enemy') : L('味方', 'Ally')} ${n}/5">${Array.from({ length: Math.max(5, n) }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
@@ -528,13 +528,13 @@ function doText() {
 
 /* バックアップ */
 const backupSheet = () => open(L('バックアップ', 'Backup'), () => `
-  <div class="stats">${[['mark', db.saved.length, L('編成', 'Teams')], ['person', Object.keys(db.roster).length, L('英雄', 'Heroes')], ['board', db.maps.length, L('自作のマップ', 'Custom maps')]].map(([i, n, t]) => `<div>${svg(i, 26)}<b class="num">${n}</b><small>${t}</small></div>`).join('')}</div>
+  <div class="stats">${[['mark', db.saved.length, L('編成', 'Teams')], ['person', Object.keys(db.roster).length, L('英雄', 'Heroes')], ['peak', db.clears.length, 'AFK']].map(([i, n, t]) => `<div>${svg(i, 26)}<b class="num">${n}</b><small>${t}</small></div>`).join('')}</div>
   <p class="small">${L('データはこの端末の中だけにあります。機種変更の前に書き出してください。', 'Your data lives only on this device. Export it before you change phones.')}${db.backupAt ? `<br><span class="muted">${L('前回', 'Last')} ${new Date(db.backupAt).toLocaleDateString(L('ja-JP', 'en-US'))}</span>` : ''}</p>
-  <div class="two"><button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length || Object.keys(faces).length ? '' : ' disabled'}>${svg('share', 18)}${L('書き出し', 'Export')}</button><button type="button" class="btn" data-a="restore">${svg('box', 18)}${L('読み込む', 'Import')}</button></div>
+  <div class="two"><button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length || Object.keys(faces).length || nVotes(db.votes) || db.clears.length ? '' : ' disabled'}>${svg('share', 18)}${L('書き出し', 'Export')}</button><button type="button" class="btn" data-a="restore">${svg('box', 18)}${L('読み込む', 'Import')}</button></div>
   <input type="file" id="file" hidden>
   <p class="muted small">${L('読み込んでも、今ある編成は消えません。', 'Importing keeps the teams you already have.')}</p>${before() ? `<button type="button" class="btn" data-a="swapback">${svg('undo', 18)}${L('更新前の内容に戻す', 'Go back to before the update')}</button>` : ''}`, { help: 'backup' });
 async function doBackup() {
-  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, by: VERSION, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, kept: db.kept, faces }, null, 1)], `${'AFK-Tactica'}_${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'afk-board', version: 1, by: VERSION, savedAt: new Date().toISOString(), saved: db.saved, maps: db.maps, roster: db.roster, rosterAt: db.rosterAt, rosterV: 3, kept: db.kept, votes: db.votes, clears: db.clears, faces }, null, 1)], `${'AFK-Tactica'}_${today()}.json`, { type: 'application/json' });
   if (await give(file)) { db.backupAt = Date.now(); store(); if (view) drawSheet(); toast(L('書き出しました', 'Exported')); }
 }
 async function restore(file) {
@@ -547,6 +547,8 @@ let waiting = null;
 function restoreText(text) {
   let raw;
   try { raw = JSON.parse(text.replace(/^\uFEFF/, '').trim()); if (raw.app !== 'afk-board') throw 0; } catch { return toast(L('AFK Tacticaのファイルではないようです', 'This is not an AFK Tactica file')); }
+  /* 英雄メモのファイル。ほかの内容には触らない */
+  if (raw.notes) { const n = keepNotes(raw.notes); if (n > 0) { hv.src = ''; close(); toast(L(`${n}体のメモを読み込みました`, `Notes for ${n} heroes imported`)); } else if (!n) toast(L('メモが入っていませんでした', 'The file has no notes')); return; }
   raw = carry(raw);
   const grown = cleanRoster(raw.roster, raw.rosterV), differ = Object.keys(grown).filter(h => db.roster[h] && !sameGrow(blend(h, grown[h]), db.roster[h]));
   if (!differ.length) return bringIn(raw, grown);
@@ -562,7 +564,7 @@ function restoreText(text) {
 const blend = (h, r) => { const o = db.roster[h]; return o ? { ...r, e: r.e ?? (r.k >= -2 ? o.e : null), c: r.c ?? (r.k === NONE ? null : o.c) } : r; };
 const sameGrow = (a, b) => ['k', 'e', 'c'].every(x => (a[x] ?? null) === (b[x] ?? null));
 function bringIn(raw, grown, mine) {
-  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt, db.kept]), c = clean(raw), got = Object.keys(grown);
+  const keep = JSON.stringify([db.saved, db.maps, db.roster, db.rosterAt, db.kept, db.votes, db.clears]), c = clean(raw), got = Object.keys(grown);
   const put = Object.fromEntries(got.filter(h => !db.roster[h] || (!mine && !sameGrow(blend(h, grown[h]), db.roster[h]))).map(h => [h, blend(h, grown[h])])), nPut = Object.keys(put).length;
   const rest = leftover(raw, grown, c.saved), held = new Set(rest.saved.map(f => f.id));
   db.kept = { roster: mine ? { ...rest.roster, ...db.kept.roster } : { ...db.kept.roster, ...rest.roster }, saved: [...db.kept.saved.filter(f => !held.has(f.id)), ...rest.saved] };
@@ -578,17 +580,22 @@ function bringIn(raw, grown, mine) {
     db.saved[i] = { ...newer, mode: at.mode, set: at.set, no: at.no, setName: at.setName, name: newer.mode ? newer.name : other.mode ? other.name : newer.name, battles: [...newer.battles, ...extra] };
   }
   tidy(db.saved);
+  /* 投票は、まだ付けていないところだけを足す。突破の記録は、ないものを足す */
+  const votes = cleanVotes(raw.votes), clears = cleanClears(raw.clears).filter(x => !db.clears.some(y => y.id === x.id)).map(x => ({ ...x, hub: '' })), nWas = nVotes(db.votes);
+  for (const h in votes) db.votes[h] = { ...votes[h], ...db.votes[h] };
+  db.clears = [...db.clears, ...clears]; const nNew = nVotes(db.votes) - nWas;
   const pics = cleanFaces(raw.faces), nPics = Object.keys(pics).length;
   if (nPut) { Object.assign(db.roster, put); db.rosterAt = Date.now(); result = null; }
-  if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt, db.kept] = JSON.parse(keep); return; }
+  if (!store()) { [db.saved, db.maps, db.roster, db.rosterAt, db.kept, db.votes, db.clears] = JSON.parse(keep); return; }
   const gotPics = nPics && keepFaces({ ...faces, ...pics });
   render(); if (view) drawSheet();
   const done = [
     nPut && (mine ? L(`${nPut}体の育成を足しました`, `${nPut} heroes added`) : L(`${got.length}体の育成を読み込みました`, `${got.length} heroes imported`)),
     (add || upd) && L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`),
+    clears.length && L(`AFKステージの記録を${clears.length}件足しました`, `${clears.length} stage clears added`), nNew > 0 && L(`ティアを${nNew}件足しました`, `${nNew} ratings added`),
     gotPics && L(`${nPics}体の顔を読み込みました`, `${nPics} faces imported`),
   ].filter(Boolean);
-  toast(done.length ? done.join(L('。', '. ')) : got.length || c.saved.length || nPics ? L('ファイルの内容は、もう全部入っています', 'Everything in the file is already here') : L('ファイルに育成も編成も入っていませんでした', 'The file has no heroes or teams'));
+  toast(done.length ? done.join(L('。', '. ')) : got.length || c.saved.length || nPics || Object.keys(votes).length || raw.clears?.length ? L('ファイルの内容は、もう全部入っています', 'Everything in the file is already here') : L('ファイルに育成も編成も入っていませんでした', 'The file has no heroes or teams'));
 }
 
 /* ---------- 押したとき ---------- */
@@ -607,7 +614,7 @@ function tapTile(v) {
   pickHero(side, t);
 }
 const act = {
-  ...autoAct, ...setAct, ...faceAct, ...linkAct,
+  ...autoAct, ...setAct, ...faceAct, ...linkAct, ...hubAct, ...heroAct, ...stageAct,
   tab: v => show(v), back: () => show(from, fromY),
   close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other' || db.auto.mode === 'hall') db.auto.maps[mapSlot] = v; else db.auto.map = v; result = null; store(); close(); }, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
@@ -656,8 +663,8 @@ document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-
 document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = view.foe ? foeHits(view) : pickHits(view); } });
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) restore(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
-$('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
-load(); loadFaces();
+$('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['heroes', 'person', L('英雄', 'Heroes')], ['stage', 'peak', L('AFK', 'AFK')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
+load(); loadFaces(); loadNotes(); loadCrowd();
 $('#newer').innerHTML = `${svg('fresh', 20)}<span>${L('新しい版があります。タップで更新', 'New version. Tap to update')}</span>`;
 takeLink();
 render();

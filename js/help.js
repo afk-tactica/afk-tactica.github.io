@@ -5,6 +5,20 @@ const dot = (fill, stroke = fill) => `<svg width="40" height="44" viewBox="-20 -
 const glyph = n => `<span class="gl">${svg(n, 28)}</span>`;
 const pill = (t, r) => `<b class="pill" data-r="${r}">${t}</b>`;
 const HELP = {
+  heroes: [L('英雄', 'Heroes'), () => [
+    [glyph('person'), L('一覧', 'List'), L('名前、勢力、できることで探せます。タップすると、役割と頂上リーグの記録が出ます。', 'Search by name, faction or what they do. Tap a hero for the role and Supreme League record.')],
+    [glyph('chart'), L('ティア', 'Tiers'), L('S+がいちばん上で、Cがいちばん下です。遊ぶ場面ごとに分かれています。', 'S+ is the top and C the bottom, with a separate list for each mode.')],
+    ...(HUB ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
+  tier: [L('ティアの付け方', 'How to rate'), () => [
+    [`<b class="g" data-g="S+">S+</b>`, L('S+とS', 'S+ and S'), L('その場面で、いつも候補に入る英雄。', 'Heroes you always consider for that mode.')],
+    [`<b class="g" data-g="A">A</b>`, L('A+とA', 'A+ and A'), L('編成が合えば、しっかり働く英雄。', 'Strong when the team fits.')],
+    [`<b class="g" data-g="C">C</b>`, L('BとC', 'B and C'), L('ほかの英雄で足りることが多い英雄。もう一度押すと外れます。', 'Usually replaced by others. Press again to remove a rating.')]]],
+  hrec: [L('頂上リーグの記録', 'Supreme League record'), () => [
+    [wl(30, 20, ''), L('組み合わせの勝敗', 'Record of the core'), L(`シーズン8の${META_INFO.games.toLocaleString()}戦の集計で、その英雄がよく入る組み合わせの勝ちと負けです。出どころは「勝率の出どころ」にあります。`, `Wins and losses of cores that include this hero, from ${META_INFO.games.toLocaleString()} season 8 battles. See "Where win rates come from".`)]]],
+  stage: [L('AFKステージ', 'AFK Stages'), () => [
+    [glyph('peak'), L('突破した編成を残す', 'Keep what worked'), L('ステージ番号と英雄を入れて保存します。登録済みの英雄は、ランクと武器も一緒に残ります。', 'Enter the stage and heroes. Ranks and weapons of heroes you registered are kept too.')],
+    [`<span class="lend">${medal('Rolan')}${lentMark()}</span>`, L('借りた英雄', 'Borrowed hero'), L('ほかの人から英雄を借りて6人で勝ったときは、6人目に入れます。', 'If you borrowed a hero and won with six, put them in the sixth spot.')],
+    [glyph('link'), L('送る', 'Send'), L('リンクを送ると、相手の画面に同じ編成が出ます。', 'Send the link and the same team opens on their screen.')]]],
   build: [L('編成', 'Build'), () => [
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],

@@ -1,7 +1,13 @@
 /* 表示の言語。端末の言語に合わせ、メニューで変えられる */
 'use strict';
+/* 開発版（/dev/ に置いたもの）は、本番と同じ住所の中にあるので、保存する場所の名前を分ける。
+   最初に開いたときだけ、本番に入れてある内容を写して始める。本番の内容には書き込まない */
+const DEV = typeof location !== 'undefined' && /\/dev\//.test(String(location.pathname)), PRE = DEV ? 'afk-dev' : 'afk-board';
+if (DEV) try {
+  if (!localStorage.getItem('afk-dev.v1')) for (const k of ['v1', 'lang', 'faces', 'skins']) { const v = localStorage.getItem('afk-board.' + k); if (v !== null) localStorage.setItem('afk-dev.' + k, v); }
+} catch { /* 保存が使えないか、空きがない。空の状態で始める */ }
 const LANG = (() => {
-  try { const v = localStorage.getItem('afk-board.lang'); if (v === 'ja' || v === 'en') return v; } catch { /* 保存が使えない */ }
+  try { const v = localStorage.getItem(PRE + '.lang'); if (v === 'ja' || v === 'en') return v; } catch { /* 保存が使えない */ }
   return typeof navigator !== 'undefined' && navigator.language && !/^ja/i.test(navigator.language) ? 'en' : 'ja';
 })();
 const L = (ja, en) => LANG === 'en' ? en : ja;
@@ -50,5 +56,8 @@ const SVGS = {
   clock: '<path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17z"/><path d="M12 7.500V12l3.200 2"/>',
   two: '<path d="M5 5l7 7-7 7M12.500 5l7 7-7 7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  star: '<path d="M12 3l2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>',
+  peak: '<path d="M2.500 20 9.500 8.500l4 6.500 2.500-3.500 5.500 8.500z"/><path d="M9.500 8.500V3l5 1.800-5 1.900"/>',
+  play: '<path d="M4 5h16v14H4z"/><path d="M10 9.200v5.600l4.800-2.800z"/>',
 };
 const svg = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGS[n]}</svg>`;

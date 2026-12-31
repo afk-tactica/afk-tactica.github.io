@@ -256,7 +256,7 @@ async function scPage(img, book, facs, hint, tick = async () => {}) {
   main.side = side; return main;
 }
 /* ==== ここから画面 ==== */
-const SKINS = 'afk-board.skins', scSame = (a, b) => a.v.reduce((n, v, i) => n + v * b.v[i], 0);
+const SKINS = PRE + '.skins', scSame = (a, b) => a.v.reduce((n, v, i) => n + v * b.v[i], 0);
 /* 自分で名前を直した顔。衣装ちがいなどを次から読めるように、小さな顔だけをこの端末に覚える */
 const cleanSkins = a => (Array.isArray(a) ? a : []).filter(x => x && okHero(x.h) && typeof x.u === 'string' && x.u.length < 2e4 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(x.u)).slice(-60);
 const readSkins = () => { try { return cleanSkins(JSON.parse(localStorage.getItem(SKINS) || '[]')); } catch { return []; } };

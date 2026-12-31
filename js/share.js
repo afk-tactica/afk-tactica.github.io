@@ -101,11 +101,12 @@ async function copy(text, msg) {
 let shared = null;   // 今見ている、送られてきた編成
 const dropHash = () => { if (location.hash) history.replaceState(history.state, '', location.href.split('#')[0]); };
 function takeLink() {
-  const r = openPack(location.hash); if (!r) return false;
+  const r = openStage(location.hash) || openPack(location.hash); if (!r) return false;
   shared = r; tab = 'shared'; return true;
 }
 const codeChip = (f, id) => f.code ? `<button type="button" class="code" data-a="copycode" data-v="${id}" aria-label="${L('ゲームのコード', 'Game code')} ${f.code} ${L('をコピー', 'copy')}"><small>${L('ゲームのコード', 'Game code')}</small><b class="num">${f.code}</b>${svg('copy', 18)}</button>` : '';
 function sharedPage() {
+  if (shared.stage) return stageShared();
   const v = shared, head = headBar(L('届いた編成', 'Shared'), 'link');
   if (v.bad) return `${head}<div class="stack"><div class="empty"><i class="medal big none">${svg('link', 34)}</i><p>${v.bad === 'newer' ? L('新しい版のリンクです。ページを読み込み直してください。', 'This link is from a newer version. Please reload the page.') : L('リンクが途中で切れているようです。もう一度送ってもらってください。', 'The link seems to be cut off. Please ask for it again.')}</p>${v.bad === 'newer' ? `<button type="button" class="btn main" data-a="reload">${L('読み込み直す', 'Reload')}</button>` : ''}<button type="button" class="btn${v.bad === 'newer' ? ' text' : ' main'}" data-a="tab" data-v="auto">${L('アプリを開く', 'Open the app')}</button></div></div>`;
   const many = v.teams.length > 1, mode = v.teams[0].mode;
@@ -169,7 +170,7 @@ const linkAct = {
   linkset: set => linkSheet(db.saved.filter(f => f.set === set).sort(byNo)),
   linkplan: () => linkSheet(result.plans[result.show].teams.map((t, i) => formFrom(t, i))),
   keepshared: keepShared, pastelink: pasteLink,
-  readlink: () => { const r = openPack($('#inlink').value); if (!r) return toast(L('AFK Tacticaのリンクではないようです', 'This is not an AFK Tactica link')); shared = r; show('shared'); close(); },
+  readlink: () => { const r = openStage($('#inlink').value) || openPack($('#inlink').value); if (!r) return toast(L('AFK Tacticaのリンクではないようです', 'This is not an AFK Tactica link')); shared = r; show('shared'); close(); },
   copycode: v => copy((v[0] === '#' ? shared.teams[+v.slice(1)] : formOf(v)).code, L('コードをコピーしました', 'Code copied')),
   codeedit: () => { view.codeEdit = true; drawKeep(); $('#fcode').select(); },
   codeoff: () => setCode(formOf(view.id), ''),

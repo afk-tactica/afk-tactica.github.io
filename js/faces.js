@@ -2,7 +2,7 @@
    faces フォルダの顔の出どころは README に書いた。100体は公式のファン向け素材集に載っている英雄、残り34体は載っていない英雄。権利は開発元、運営会社、コラボ作品の権利者にある。
    取り込んだ顔は端末の中だけに置き、どこにも送らない。 */
 'use strict';
-const FACEKEY = 'afk-board.faces', FW = 104, FH = 119;
+const FACEKEY = PRE + '.faces', FW = 104, FH = 119;
 let faces = {};
 const cleanFaces = o => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, u]) => /^[A-Za-z][\w&'. -]{0,39}$/.test(h) && typeof u === 'string' && u.length < 6e4 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(u)));
 function loadFaces() { try { faces = cleanFaces(byHero(JSON.parse(localStorage.getItem(FACEKEY) || '{}'))); } catch { /* 読めないときは記号のまま */ } }
