@@ -27,18 +27,47 @@ function scTable(pic, tw, th) {
   for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) { v[k * 3 + c] = m[k] * (s[k * 4 + c] - mu[c] / W); e += v[k * 3 + c] ** 2; }
   e = Math.sqrt(e) || 1; for (let k = 0; k < n * 3; k++) v[k] /= e; return { v, m, W };
 }
-/* 似ている度合い。1 が同じ、0 が無関係 */
-function scLike(T, g, W, x, y, tw, th) {
-  let a = 0, b = 0, c = 0, q = 0, d = 0;
-  for (let j = 0, k = 0; j < th; j++) for (let i = 0, o = ((y + j) * W + x) * 4; i < tw; i++, k++, o += 4) { if (!T.m[k]) continue; const r = g[o], s = g[o + 1], l = g[o + 2], t = k * 3; a += r; b += s; c += l; q += r * r + s * s + l * l; d += T.v[t] * r + T.v[t + 1] * s + T.v[t + 2] * l; }
-  const e = q - (a * a + b * b + c * c) / T.W; return e > 150 * T.W ? d / Math.sqrt(e) : 0;
+/* 表の一覧と、画像の1か所を比べる。似ている度合いは 1 が同じ、0 が無関係。色の散らばりは、比べる範囲が同じ表どうしで使い回す */
+function scLikes(T, tw, th) {
+  const n = tw * th, N3 = n * 3;
+  if (!T.sheet) {   // 全部の表を1本につなぐ
+    const seen = new Map(); T.kinds = []; T.kind = new Uint8Array(T.length); T.sheet = new Float32Array(T.length * N3);
+    T.forEach((t, i) => { const s = t.m.join(''); if (!seen.has(s)) { seen.set(s, T.kinds.length); T.kinds.push({ N: t.W, off: [...t.m.keys()].filter(k => !t.m[k]).map(k => k * 3) }); } T.kind[i] = seen.get(s); T.sheet.set(t.v, i * N3); });
+  }
+  const { sheet, kinds, kind } = T, w = new Float32Array(N3), root = new Float32Array(kinds.length), out = new Float32Array(T.length);
+  return (g, W, x, y, ids) => scCompare(sheet, kinds, kind, w, root, out, g, W, x, y, tw, th, ids);
+}
+function scCompare(sheet, kinds, kind, w, root, out, g, W, x, y, tw, th, ids) {
+  const N3 = w.length;
+  for (let j = 0, k = 0; j < th; j++) for (let i = 0, o = ((y + j) * W + x) * 4; i < tw; i++, o += 4, k += 3) { w[k] = g[o]; w[k + 1] = g[o + 1]; w[k + 2] = g[o + 2]; }
+  let A = 0, B = 0, C = 0, Q = 0; for (let t = 0; t < N3; t += 3) { const r = w[t], s = w[t + 1], l = w[t + 2]; A += r; B += s; C += l; Q += r * r + s * s + l * l; }
+  for (let u = 0; u < kinds.length; u++) {   // 全体の合計から、比べない所を引く
+    const { N, off } = kinds[u]; let a = A, b = B, c = C, q = Q;
+    for (let k = 0; k < off.length; k++) { const t = off[k], r = w[t], s = w[t + 1], l = w[t + 2]; a -= r; b -= s; c -= l; q -= r * r + s * s + l * l; }
+    const e = q - (a * a + b * b + c * c) / N; root[u] = e > 150 * N ? Math.sqrt(e) : 0;
+  }
+  for (let h = 0, z = ids ? ids.length : out.length; h < z; h++) {
+    const i = ids ? ids[h] : h, r = root[kind[i]]; if (r === 0) { out[i] = 0; continue; }
+    let d = 0; for (let k = 0, t = i * N3; k < N3; k += 3, t += 3) d += sheet[t] * w[k] + sheet[t + 1] * w[k + 1] + sheet[t + 2] * w[k + 2];
+    out[i] = d / r;
+  }
+  return out;
+}
+/* 文字にした見た目（js/looks.js）を、顔の絵と同じ大きさの画像に戻す */
+function scLook(text) {
+  const s = atob(text), d = new Uint8Array(144 * 165 * 4);
+  for (let y = SCBOX[1]; y < SCBOX[3]; y++) for (let x = SCBOX[0]; x < SCBOX[2]; x++) {
+    const k = (Math.floor((y + .5 - SCBOX[1]) / (SCBOX[3] - SCBOX[1]) * 17) * 20 + Math.floor((x + .5 - SCBOX[0]) / (SCBOX[2] - SCBOX[0]) * 20)) * 3, o = (y * 144 + x) * 4;
+    for (let c = 0; c < 3; c++) d[o + c] = s.charCodeAt(k + c); d[o + 3] = 255;
+  }
+  return { data: d, width: 144, height: 165 };
 }
 /* pics は { 英雄: ImageData }。大きさごとの表を作って使い回す */
 const scBook = pics => { const ids = Object.keys(pics), kept = {}; return { ids, at: (tw, th) => kept[tw + '_' + th] ||= ids.map(h => scTable(pics[h], tw, th)) }; };
 /* 画像全体を粗く探す。fw は顔の絵の幅（画素） */
 async function scRough(img, book, fw, cols, tick, tw = 8, th = 7) {
-  const k = tw / ((SCBOX[2] - SCBOX[0]) / 144 * fw), W = Math.round(img.width * k), H = Math.round(img.height * k), g = scShrink(img, W, H), T = book.at(tw, th), hits = [], out = [], near = cols && Uint8Array.from({ length: W }, (_, x) => cols.some(c => Math.abs((c + SCBOX[0] / 144 * fw) * k - x) < 1.2) ? 1 : 0);
-  for (let y = 0; y + th <= H; y++, await tick()) for (let x = 0; x + tw <= W; x++) { if (near && !near[x]) continue; let b = .55, i = -1; for (let n = 0; n < T.length; n++) { const s = scLike(T[n], g, W, x, y, tw, th); if (s > b) { b = s; i = n; } } if (i >= 0) hits.push([b, x, y, i]); }
+  const k = tw / ((SCBOX[2] - SCBOX[0]) / 144 * fw), W = Math.round(img.width * k), H = Math.round(img.height * k), g = scShrink(img, W, H), T = book.at(tw, th), L = scLikes(T, tw, th), hits = [], out = [], near = cols && Uint8Array.from({ length: W }, (_, x) => cols.some(c => Math.abs((c + SCBOX[0] / 144 * fw) * k - x) < 1.2) ? 1 : 0);
+  for (let y = 0; y + th <= H; y++, await tick()) for (let x = 0; x + tw <= W; x++) { if (near && !near[x]) continue; const l = L(g, W, x, y); let b = .55, i = -1; for (let n = 0; n < l.length; n++) { const s = l[n]; if (s > b) { b = s; i = n; } } if (i >= 0) hits.push([b, x, y, i]); }
   hits.sort((a, b) => b[0] - a[0]);
   for (const t of hits) if (!out.some(o => Math.abs(o[1] - t[1]) < tw * .7 && Math.abs(o[2] - t[2]) < th * .7)) out.push(t);
   return out.slice(0, 60).map(([s, x, y]) => ({ s, x: x / k - SCBOX[0] / 144 * fw, y: y / k - SCBOX[1] / 144 * fw }));
@@ -46,8 +75,8 @@ async function scRough(img, book, fw, cols, tick, tw = 8, th = 7) {
 /* 1か所を細かく比べる。少しずらしながら、英雄ごとのいちばん良い値を返す。x と y は顔の絵の左上 */
 function scFine(img, book, x, y, fw, slide = .05, tw = 20, th = 17, only) {
   const T = book.at(tw, th), f = fw / 144, cw = (SCBOX[2] - SCBOX[0]) * f / tw, ch = (SCBOX[3] - SCBOX[1]) * f / th, p = Math.ceil(slide * fw / cw), W = tw + 2 * p, ox = x + SCBOX[0] * f - p * cw, oy = y + SCBOX[1] * f - p * ch;
-  const g = scShrink(img, W, th + 2 * p, ox, oy, ox + W * cw, oy + (th + 2 * p) * ch), best = T.map((_, i) => ({ i, s: 0, x, y, fw })), ids = only || best.map(b => b.i);
-  for (let b = 0; b <= 2 * p; b++) for (let a = 0; a <= 2 * p; a++) for (const i of ids) { const s = scLike(T[i], g, W, a, b, tw, th); if (s > best[i].s) best[i] = { i, s, x: x + (a - p) * cw, y: y + (b - p) * ch, fw }; }
+  const g = scShrink(img, W, th + 2 * p, ox, oy, ox + W * cw, oy + (th + 2 * p) * ch), best = T.map((_, i) => ({ i, s: 0, x, y, fw })), ids = only || best.map(b => b.i), L = scLikes(T, tw, th);
+  for (let b = 0; b <= 2 * p; b++) for (let a = 0; a <= 2 * p; a++) { const l = L(g, W, a, b, only); for (const i of ids) { const s = l[i]; if (s > best[i].s) best[i] = { i, s, x: x + (a - p) * cw, y: y + (b - p) * ch, fw }; } }
   return best;
 }
 const scTop = list => list.map(b => b).sort((a, b) => b.s - a.s);
@@ -101,10 +130,10 @@ function scRowFix(img, row, f) {
   const cards = row.filter(c => c.card); if (!cards.length) return;
   /* 枠の上の両角とまん中が、すぐ上の地の色と同じなら、カードの上が切れている。星は数えない */
   const cut = c => { const up = scSpot(img, c.x, c.y, f, 16, -20, 34, -13); return [[16, 34], [62, 82], [108, 126]].every(([a, b]) => scFar(scSpot(img, c.x, c.y, f, a, -4, b, 3), up) < 16); };
-  if (cards.filter(cut).length * 2 > cards.length) { for (const c of cards) { c.cut = c.star.n > 0; c.star = { n: 0, far: 0, k: '', near: 99, low: 99 }; const a = scRank(img, c.x, c.y, f, 0); if (a.sure || c.rank.k === null) c.rank = { ...a, guess: null }; } return; }
+  if (cards.filter(cut).length * 2 > cards.length) { for (const c of cards) { c.cut = c.star.n > 0; c.star = { n: 0, far: 0, k: '', near: 99, low: 99 }; const a = scRankNear(img, c.x, c.y, f, 0); if (a.sure || c.rank.k === null) c.rank = { ...a, guess: null }; } return; }
   const maps = cards.map(c => scStarMap(img, c.x, c.y, f)), sum = maps[0].map((_, i) => maps.reduce((n, m) => n + Math.min(20, m[i].far), 0)), i = sum.indexOf(Math.min(...sum)); if (sum[i] > 0) return;
   const { dx, dy } = maps[0][i]; if (Math.abs(dx) > 1.4) return;   // ずれが大きすぎる段は、1枚ずつ読んだまま
-  cards.forEach((c, n) => { c.star = maps[n][i]; c.x += (dx - .5) * 2 * f; c.y += (dy - 11) * 2 * f; const a = scRank(img, c.x, c.y, f, c.star.n), b = c.rank; c.rank = !a.sure && b.k === 4 && (b.sure || a.k === null) ? b : a; });
+  cards.forEach((c, n) => { c.star = maps[n][i]; c.x += (dx - .5) * 2 * f; c.y += (dy - 11) * 2 * f; const a = scRankNear(img, c.x, c.y, f, c.star.n), b = c.rank; c.rank = !a.sure && b.k === 4 && (b.sure || a.k === null) ? b : a; });
 }
 /* 枠の飾りから、S+より上のランクを見分ける。sure は、決め手の色がはっきり出ているか */
 const SCHUE = {
@@ -138,6 +167,12 @@ function scRank(img, x, y, f, stars) {
   const bg = scSpot(img, x, y, f, 118, -4, 132, 8), warm = bg[0] > 180 && bg[0] - bg[2] > 80, pale = Math.min(...bg) > 175;
   return { k: null, guess: metal < .7 && navy < .1 ? warm ? -4 : pale ? -3 : null : null, sure: false, sig };
 }
+/* 枠の位置が少しずれて読めなかったときは、上下にわずかにずらして見直す。確かな読みがそろったときだけ使う */
+function scRankNear(img, x, y, f, stars) {
+  const r = scRank(img, x, y, f, stars); if (r.sure) return r;
+  const near = [-3, -1.5, 1.5, 3].map(d => scRank(img, x, y + d * f, f, stars)).filter(n => n.sure);
+  return near.length && near.every(n => n.k === near[0].k) && (r.k === null || r.k === near[0].k) ? near[0] : r;
+}
 /* 左下の印から勢力を読む。はっきりしなければ空 */
 function scMark(img, x, y, f, lim = 24) {
   const m = scSpot(img, x, y, f, 22, 137, 42, 157, true), l = Object.entries(SCFAC).map(([k, v]) => [k, scFar(v, m)]).sort((a, b) => a[1] - b[1]);
@@ -148,7 +183,7 @@ async function scSeeds(img, book, facs, fw, cols, tick) {
   const out = [];
   for (const h of await scRough(img, book, fw, cols, tick)) {
     await tick();
-    const [a, b] = scTop(scFine(img, book, h.x, h.y, fw, .09, 16, 14)), id = book.ids[a.i];
+    const all = scTop(scFine(img, book, h.x, h.y, fw, .09, 16, 14)), a = all[0], id = book.ids[a.i], b = all.find(x => book.ids[x.i] !== id);
     if (a.s > .7 && a.s - b.s > .12 && [1, .95, 1.05].some(m => scMark(img, a.x + (fw - fw * m) / 2, a.y + (fw - fw * m) * .54, fw * m / 144, 40)[0] === facs[id])) out.push({ ...a, h: id });
   }
   const most = Math.max(...out.map(s => s.s)); return out.filter(s => s.s > most - .2);
@@ -191,7 +226,7 @@ async function scGrid(img, book, facs, hint, tick, sizes) {
     for (const x of xs) {
       await tick();
       const fa = scMark(img, x, y, f);
-      let star = scStars(img, x, y, f), rank = scRank(img, x, y, f, star.n); const ids = book.ids.map((h, i) => i).filter(i => !fa.length || fa.includes(facs[book.ids[i]]));
+      let star = scStars(img, x, y, f), rank = scRankNear(img, x, y, f, star.n); const ids = book.ids.map((h, i) => i).filter(i => !fa.length || fa.includes(facs[book.ids[i]]));
       let list = [{ h: '', s: 0 }];
       if (fa.length || star.n && rank.k !== null) {
         const all = scFine(img, book, x, y, fw, .05, 20, 17, ids), top = () => scTop(all)[0].s;
@@ -199,9 +234,9 @@ async function scGrid(img, book, facs, hint, tick, sizes) {
         const best = {}; for (const b of scTop(all)) if (b.s > 0) best[book.ids[b.i]] ??= b;   // 同じ英雄の顔が2つあれば、良いほう
         list = [...Object.entries(best).map(([h, b]) => ({ h, s: b.s, at: b })), { h: '', s: 0 }];
       }
-      const sure = fa.length > 0 && list[0].s > .6 && list[0].s - (list[1]?.s || 0) > .1;
+      const sure = fa.length > 0 && list[0].s > .78 && list[0].s - (list[1]?.s || 0) > .1;   // 知らない衣装が、よその英雄に似るのは .76 まで
       /* 顔がはっきり合ったのに並びから少しずれていれば、顔に合わせて星と枠を読み直す */
-      if (sure) { const b = list[0].at, u = b.x - (fw - b.fw) / 2, v = b.y - (fw - b.fw) * .54; if (Math.hypot(u - x, v - y) > fw * .02) { star = scStars(img, u, v, f); rank = scRank(img, u, v, f, star.n); } }
+      if (sure) { const b = list[0].at, u = b.x - (fw - b.fw) / 2, v = b.y - (fw - b.fw) * .54; if (Math.hypot(u - x, v - y) > fw * .02) { star = scStars(img, u, v, f); rank = scRankNear(img, u, v, f, star.n); } }
       row.push({ x, y, fw, list: list.slice(0, 12), at: list[0].at, sure, fac: fa, star, rank, card: sure && (star.n > 0 || (rank.k ?? rank.guess ?? null) !== null || list[0].s > .72) || fa.length > 0 && (star.n > 0 || rank.sure || rank.guess !== undefined && rank.guess !== null && list[0].s > .4) });
     }
     scRowFix(img, row, f);
@@ -232,7 +267,8 @@ async function scFaces() {
     const one = async (h, u) => { const im = new Image(); im.src = u; await im.decode(); const g = canvasOf(144, 165).getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 144, 165); return [h, g.getImageData(0, 0, 144, 165)]; };
     const all = [...ALLHEROES().filter(picOf).map(h => [h, picOf(h)]), ...readSkins().map(x => [x.h, x.u])];
     const got = (await Promise.all(all.map(([h, u]) => one(h, u).catch(() => null)))).filter(Boolean);
-    if (got.length < 40) throw new Error('faces');   // 電波がなくて顔が足りない
+    if (got.length < all.length * .7) throw new Error('faces');   // 電波がなくて顔が足りない
+    for (const h of ALLHEROES()) if (LOOKS[h]) got.push([h, scLook(LOOKS[h])]);
     scPics = { ids: got.map(g => g[0]), pics: got.map(g => g[1]) };
   }
   const kept = {}; return { ids: scPics.ids, at: (tw, th) => kept[tw + '_' + th] ||= scPics.pics.map(p => scTable(p, tw, th)) };
