@@ -3,17 +3,20 @@
 /* 遊び方の一覧。[名前, 編成の数, マップの並び]。数は5まで、0は自由。マップが決まっているイベントは3つ目に並べて書く。
    例 duel: [L('ギルド対決', 'Guild Duel'), 3, ['arena-1', 'sa-1', 'sa-11']] */
 const MODES = { arena: [L('通常アリーナ', 'Arena'), 1], hall: [L('殿堂アリーナ', 'Supreme Arena'), 3], peak: [L('頂上リーグ', 'Supreme League'), 5], other: [L('その他', 'Other'), 0] };
-/* 「その他」で一度に入れられる組み合わせ。マップは後から1つずつ変えられる */
+/* 「その他」の中身。フリー編成（free）は1〜5編成とマップを自由に選ぶ。ほかは数とマップが一度に入り、マップは後から1つずつ変えられる */
 const PRESETS = { duel: [L('ギルド対決', 'Guild Duel'), ['arena-1', 'sa-1', 'sa-11']], statue: [L('神像紛争', 'Statue event'), Array(5).fill('arena-1')] };
 const LEVELS = { '-15': L('格下', 'Low'), 0: L('同格', 'Same'), 15: L('格上', 'High') };
 /* foes と grow は、0〜4 が1人目（相手A）の第1〜第5、5〜9 が2連戦の2人目（相手B）の第1〜第5。two は頂上リーグの2連戦 */
 const SECOND = 5;
-const newAuto = () => ({ mode: 'arena', two: false, n: 1, lv: 0, map: 'arena-1', count: 3, maps: [...PRESETS.duel[1], 'arena-1', 'arena-1'], foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), off: [] });
+const newAuto = () => ({ mode: 'arena', two: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), off: [] });
 const okHero = h => h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark && !PAIRS[h]);
 const cleanAuto = a => {
   const d = newAuto(); if (!a || typeof a !== 'object') return d;
   const mode = Object.hasOwn(MODES, a.mode) ? a.mode : { 3: 'hall', 5: 'peak' }[a.n] || 'arena', count = [1, 2, 3, 4, 5].includes(a.count) ? a.count : 3;
-  return { mode, two: a.two === true, count, n: MODES[mode][1] || count, maps: d.maps.map((m, i) => okId(a.maps?.[i]) ? a.maps[i] : m), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
+  const five = l => d.maps.map((m, i) => okId(l?.[i]) ? nowName('map', l[i]) : m), fits = k => PRESETS[k][1].length === count && PRESETS[k][1].every((m, i) => m === a.maps?.[i]);
+  /* 前の版には kind がなく、初めの形がギルド対決だった。触っていないその形は、フリー編成の初めの形にする */
+  const kind = a.kind === 'free' || has(PRESETS, a.kind) ? a.kind : fits('statue') ? 'statue' : 'free', fresh = !a.kind && fits('duel'), was = obj(a.free);
+  return { mode, two: a.two === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
 };
 const isTwo = () => db.auto.mode === 'peak' && db.auto.two;
 /* 今の遊び方で使う、相手の番号 */
@@ -80,8 +83,8 @@ function autoPage() {
   return `${headBar(L('編成', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('英雄育成', 'My heroes')}">${svg('person', 20)}${owned() ? `<span class="num">${owned()}</span>` : `<span>${L('育成', 'Heroes')}</span>`}</button>`)}<div class="stack">
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${a.mode === k}">${cluster(n)}${t}</button>`).join('')}</div>
     ${a.mode === 'peak' ? `<div class="row"><div class="seg slim grow">${[[0, L('1戦', 'One match')], [1, L('2連戦', 'Two in a row')]].map(([k, t]) => `<button type="button" data-a="two" data-v="${k}" aria-pressed="${+a.two === k}">${t}</button>`).join('')}</div>${info('peak')}</div>${two ? '' : `<p class="hint">${L('予選とスイスは、相手が空のままで編成', 'Qualifiers and Swiss: leave enemies empty')}</p>`}` : ''}
-    ${other ? `<div class="row wrap"><div class="step"><button type="button" class="btn icon" data-a="acount" data-v="${a.n - 1}"${a.n < 2 ? ' disabled' : ''} aria-label="${L('編成を減らす', 'Fewer teams')}">−</button><b class="num" aria-live="polite">${a.n}</b><button type="button" class="btn icon" data-a="acount" data-v="${a.n + 1}"${a.n > 4 ? ' disabled' : ''} aria-label="${L('編成を増やす', 'More teams')}">＋</button></div>
-      ${Object.entries(PRESETS).map(([k, [t, m]]) => `<button type="button" class="chip" data-a="preset" data-v="${k}" aria-pressed="${m.length === a.n && m.every((x, i) => x === maps[i])}">${t}</button>`).join('')}</div>` : ''}
+    ${other ? `<div class="seg slim evts">${[['free', [L('フリー編成', 'Free build')]], ...Object.entries(PRESETS)].map(([k, [t]]) => `<button type="button" data-a="preset" data-v="${k}" aria-pressed="${a.kind === k}">${t}</button>`).join('')}</div>
+    ${a.kind === 'free' ? `<div class="seg count" role="group" aria-label="${L('編成の数', 'Number of teams')}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-a="acount" data-v="${n}" aria-pressed="${a.n === n}" aria-label="${L(`${n}編成`, `${n} ${n > 1 ? 'teams' : 'team'}`)}">${cluster(n)}<b class="num">${n}</b></button>`).join('')}</div>` : ''}` : ''}
     <div class="cap"><b>${a.mode === 'peak' ? L('マップと相手の予想', 'Map and expected enemy') : L('マップと対戦相手', 'Map and enemy')}</b>${info(a.mode === 'peak' ? 'peak' : 'fight')}${two ? '' : filled() > 1 ? `<button type="button" class="wipe all" data-a="foewipe" data-v="all">${svg('trash', 15)}${L('すべてリセット', 'Reset all')}</button>` : ''}</div>${two && any ? `<div class="row clears">${['A', 'B'].filter(k => filled(k)).map(k => `<button type="button" class="wipe" data-a="foewipe" data-v="${k}">${svg('trash', 15)}${L(`相手${k}をリセット`, `Reset enemy ${k}`)}</button>`).join('')}</div>` : ''}
     <div class="fights">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
     ${any ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
@@ -223,7 +226,13 @@ const autoAct = {
   goto: v => { show(v); close(); },
   lang: v => { if (v === LANG) return; try { localStorage.setItem(PRE + '.lang', v); } catch { return; } location.reload(); },
   acount: v => { if (v < 1 || v > 5) return; db.auto.count = db.auto.n = +v; result = null; store(); render(); },
-  preset: k => { const m = PRESETS[k][1], a = db.auto; a.count = a.n = m.length; a.maps = [...m, ...a.maps.slice(m.length)]; result = null; store(); render(); },
+  /* フリー編成の数とマップは、ほかを選んでいる間も取っておく */
+  preset: k => {
+    const a = db.auto; if (a.kind === k) return;
+    if (a.kind === 'free') a.free = { n: a.n, maps: a.maps };
+    const m = k === 'free' ? a.free?.maps || a.maps : PRESETS[k][1];
+    a.kind = k; a.count = a.n = k === 'free' ? a.free?.n || a.n : m.length; a.maps = [...m, ...a.maps.slice(m.length)]; result = null; store(); render();
+  },
   amap: i => { mapSlot = +i; pickMap(); },
   mode: v => { const a = db.auto; a.mode = v; a.n = MODES[v][1] || a.count; result = null; store(); render(); },
   two: v => { db.auto.two = !!+v; result = null; store(); render(); },
