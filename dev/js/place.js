@@ -60,16 +60,18 @@ function scBars(img, dy = (img.height - FIGHTH) / 2) {
     const out = {};
     for (const o of l) {
       if (o.n < 3 || o.y1 - o.y0 > 24) continue; const cy = (o.y0 + o.y1) / 2; let best = null;
-      for (const [t, x, y, half] of spots) { const a = Math.abs(o.s - x + half), b = Math.abs(o.e - x - half), low = cy - y, q = low > 0 ? low * .6 : -low; if (low < -60 || low > 155 ||   /* 小さい英雄の帯は、低い所に出る */ Math.min(a, b) > 9 || o.e - o.s < 100 && a > 9 && b > 6) continue; const c = Math.min(a, b) + (Math.max(a, b) > 14 ? 8 : 0) + (a > 9 ? 6 : 0) + q * .2;   /* 帯の右側が隠れることは少なく、左は前の帯に隠れることがある */ if (!best || c < best.c) best = { t, x, y: cy, c }; }
+      for (const [t, x, y, half] of spots) { const a = Math.abs(o.s - x + half), b = Math.abs(o.e - x - half), low = cy - y, q = low > 0 ? low * .6 : -low; if (low < -60 || low > 155 ||   /* 小さい英雄の帯は、低い所に出る */ Math.min(a, b) > 9 || o.e - o.s < 100 && a > 9 && b > 6) continue; const c = Math.min(a, b) + (Math.max(a, b) > 14 ? 8 : 0) + (a > 9 ? 6 : 0) + q * .2;   /* 帯の右側が隠れることは少なく、左は前の帯に隠れることがある */ if (!best || c < best.c) best = { t, x, y: cy, c, full: Math.max(a, b) < 12 }; }
       if (best && (!out[best.t] || out[best.t].c > best.c)) { let on = 0; for (let y = o.y1 + 3; y < o.y1 + 12; y++) for (let x = Math.round(best.x) - 74; x < best.x - 64; x++) { const i = (y * w + x) * 4; if (Math.min(d[i], d[i + 1], d[i + 2]) > 125 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 90) on++; } out[best.t] = { ...best, up: on > 12 }; }
     }
     return out;
   };
-  const mine = read(runs[0]), foes = read(runs[1]); return Object.keys(mine).length + !!Object.keys(foes).length > 2 ? { mine, foes } : null;   // 相手がボスだけのときは、敵の帯の形がちがう
+  const mine = read(runs[0]), foes = read(runs[1]); /* ほかの画面の緑や赤と取り違えないように、両端まで合う帯が続けてあるときだけ戦いとみなす */
+  const full = k => Object.values(k).filter(o => o.full).length; return full(mine) > 1 && (full(mine) + Math.min(2, full(foes)) > 3 || Object.keys(mine).length > 3) ? { mine, foes } : null;
 }
-/* 何コマか重ねて、2コマ以上で見えたマスだけを使う。力の線が1度も伸びないものは、幻霊かもしれない */
+/* 何コマか重ねて、2コマ以上で見えたマスだけを使う。動き出した英雄を別のマスと取り違えないように、始まりの0.2秒より後に初めて出たものは使わない。
+   力の線がほとんど見えないものは、幻霊かもしれない */
 function plVote(list) {
-  const need = list.length > 2 ? 2 : 1, sum = k => { const n = {}; for (const f of list) for (const [t, o] of Object.entries(f[k])) { (n[t] ||= { t: +t, x: o.x, y: o.y, n: 0, up: false }).n++; n[t].up ||= o.up; } return Object.values(n).filter(o => o.n >= need).sort((a, b) => b.t - a.t); };
+  const need = list.length > 2 ? 2 : 1, sum = k => { const n = {}; for (const f of list) for (const [t, o] of Object.entries(f[k])) { if (!n[t] && f.at > .25) continue; (n[t] ||= { t: +t, x: o.x, y: o.y, n: 0, up: 0 }).n++; n[t].up += o.up * (need > 1 ? 1 : 9); } return Object.values(n).filter(o => o.n >= need).sort((a, b) => b.t - a.t); };
   const mine = sum('mine'), foes = sum('foes').filter(o => !mine.some(m => m.t === o.t)).map(o => o.t); return mine.length > 1 && mine.length < 10 ? { mine, foes } : null;
 }
 /* 札の左の印から勢力を読む。印のまん中の 9×9 の色を、見本と比べる。はっきりしなければ空 */
@@ -119,17 +121,18 @@ function placeWays(v) {
   const c = v.c, tiles = v.tiles, order = v.order; if (!tiles || !order || order.some(h => !h) || [...order].sort().join() !== [...c.team, c.help].filter(Boolean).sort().join()) return null;
   const twin = order.includes('Twins'), names = order.map(h => h === 'Twins' ? 'Elijah' : h), more = tiles.length - names.length - twin; if (more < -1 || more > 3) return null;
   /* 編成から出るはずの幻霊の数。読んだ数と合わないときは、1体見えていない場合も数えて、決めつけない */
-  const n = {}; for (const h of names) { const f = ['セレスチアル', 'カタストロフ'].includes(facOf(h)) ? '楔' : facOf(h); n[f] = (n[f] || 0) + 1; } const due = Object.entries(n).reduce((a, [f, k]) => a + (k > 2 && !tiles.every(o => o.lv) ? f === '楔' ? 2 : 1 : 0), 0), out = [];   // 「Lv.」の札は英雄だけに付く
-  let still = false;
+  const due = tiles.every(o => o.lv) ? 0 : plDue(names), out = [];   // 「Lv.」の札は英雄だけに付く
+  let still = 0;   // 幻霊は、力の線がいちばん見えないものから選ぶ。1コマだけなら、ほかの光が重なったものとみなす
+  const power = o => Math.max(0, o.up - 1);
   const go = (i, k, left, lai, at, miss) => {
     if (miss && k < names.length) go(i, k + 1, left, lai, at, miss - 1);
     if (i === tiles.length) { if (k === names.length && !left && !lai && !miss) out.push(at); return; }
     const o = tiles[i], was = c.pos[o.t], put = h => (!o.fac || facOf(h) === o.fac) && (was ? was === h : !Object.values(c.pos).includes(h));
     if (k < names.length && put(names[k])) go(i + 1, k + 1, left, lai, { ...at, [o.t]: names[k] }, miss);
     if (lai && put('Lailah')) go(i + 1, k, left, false, { ...at, [o.t]: 'Lailah' }, miss);
-    if (left && !was && !o.fac && (!still || !o.up)) go(i + 1, k, left - 1, lai, { ...at, [o.t]: '' }, miss);
+    if (left && !was && !o.fac && power(o) <= still) go(i + 1, k, left - 1, lai, { ...at, [o.t]: '' }, miss);
   };
-  for (const s of more === due ? [due] : [0, 1, 2, 3]) if (s >= more && s - more < 2) { still = tiles.filter(o => !o.up).length >= s; go(0, 0, s, twin, {}, s - more); }
+  for (const s of more === due ? [due] : [0, 1, 2, 3]) if (s >= more && s - more < 2) { still = s ? tiles.map(power).sort((a, b) => a - b)[s - 1] : 0; go(0, 0, s, twin, {}, s - more); }
   return out.length ? out : null;
 }
 /* どの並び方でも同じになるマスを決める。残ったら、いちばん絞れるマスを1つだけ聞く */
@@ -164,21 +167,32 @@ function placeSVG(c, o = {}) {
   return `<svg class="board place" viewBox="0 0 630 728" ${FONT}${o.tap ? ` role="group" aria-label="${L('配置', 'Placement')}"` : ` role="img" aria-label="${L('配置', 'Placement')}"`}>${cells.join('')}</svg>`;
 }
 const placeBox = (c, open) => Object.keys(c.pos || {}).length ? `<details class="box"${open ? ' open' : ''}><summary>${svg('board', 18)}${L('配置', 'Placement')}</summary>${placeSVG(c)}</details>` : '';
+/* 編成から出るはずの幻霊の数。楔は、セレスチアルとカタストロフを合わせて3体で2つ、ほかは同じ勢力3体で1つ */
+function plDue(names) { const n = {}; for (const h of names) if (h !== 'Lailah') { const f = ['セレスチアル', 'カタストロフ'].includes(facOf(h)) ? '楔' : facOf(h); n[f] = (n[f] || 0) + 1; } return Object.entries(n).reduce((a, [f, k]) => a + (k > 2 ? f === '楔' ? 2 : 1 : 0), 0); }
+/* 次に置くもの。何も読めていないときは、1体目から順に、マスを押すだけで置いていける。'@' は幻霊 */
+const plNext = c => placed(c).find(h => !Object.values(c.pos).includes(h)) || (c.wed.length < plDue(placed(c)) ? '@' : '');
+const plSel = v => v.psel || (!Object.keys(v.c.pos).length && !v.spots?.length ? plNext(v.c) : '');
 /* 直す画面。英雄を押してから、マスを押す */
 function placeField(v) {
-  const c = v.c, who = placed(c); if (!who.length) return ''; placeFit(v);
-  const ask = (v.spots || []).map((s, i) => `<div class="seen"><img src="${s.img}" alt="${L('編成画面の英雄', 'Hero on the board')}"><div><p class="small">${L('この英雄はだれ？', 'Who is this?')}</p><div class="offs">${whoAt(v, s).map(h => h === '' ? `<button type="button" class="chip pick" data-a="stwho" data-v="${i}|">${svg('ghost', 18)}${L('幻霊', 'Phantimal')}</button>` : `<button type="button" class="chip pick" data-a="stwho" data-v="${i}|${esc(h)}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div></div></div>`).join('');
-  return `<details class="box" data-k="stplace"${v.popen || ask ? ' open' : ''}><summary>${svg('board', 18)}${L('配置', 'Placement')}</summary>${ask}<div class="offs who">${who.map(h => `<button type="button" class="chip pick${Object.values(c.pos).includes(h) ? ' in' : ''}" data-a="stsel" data-v="${esc(h)}" aria-pressed="${v.psel === h}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div><p class="muted small">${L('英雄を押してから、マスを押します', 'Tap a hero, then a tile')}</p>${placeSVG(c, { tap: true, sel: v.psel })}</details>`;
+  const c = v.c, who = placed(c); if (!who.length) return ''; placeFit(v); const sel = plSel(v), due = Math.max(plDue(who), c.wed.length), ghost = plSpirit(c) === 'wedge' ? [svg('wedge', 20), L('楔', 'Wedge')] : [svg('ghost', 20), L('幻霊', 'Phantimal')];
+  const wait = !!v.tiles && !!v.order?.some(h => !h), ask = (wait ? [] : v.spots || []).map((s, i) => `<div class="seen"><img src="${s.img}" alt="${L('編成画面の英雄', 'Hero on the board')}"><div><p class="small">${L('この英雄はだれ？', 'Who is this?')}</p><div class="offs">${whoAt(v, s).map(h => h === '' ? `<button type="button" class="chip pick" data-a="stwho" data-v="${i}|">${svg('ghost', 18)}${L('幻霊', 'Phantimal')}</button>` : `<button type="button" class="chip pick" data-a="stwho" data-v="${i}|${esc(h)}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div></div></div>`).join('');
+  return `<details class="box" data-k="stplace"${v.popen || ask ? ' open' : ''}><summary>${svg('board', 18)}${L('配置', 'Placement')}</summary>${ask}<div class="offs who">${who.map(h => `<button type="button" class="chip pick${Object.values(c.pos).includes(h) ? ' in' : ''}" data-a="stsel" data-v="${esc(h)}" aria-pressed="${sel === h}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}${due ? `<button type="button" class="chip pick${c.wed.length >= due ? ' in' : ''}" data-a="stsel" data-v="@" aria-pressed="${sel === '@'}">${ghost[0]}${ghost[1]} <small class="num">${c.wed.length}/${due}</small></button>` : ''}</div>
+    <p class="small plhint">${wait ? L('先に、上の英雄を選んでください。並びは自動で入ります', 'Choose the hero above first. The placement then fills in') : sel ? L(`<b>${sel === '@' ? ghost[1] : nameHTML(shortName(sel))}</b>のいたマスを押す`, `Tap the tile of <b>${sel === '@' ? ghost[1] : nameHTML(shortName(sel))}</b>`) : `<span class="muted">${L('動かすときは、英雄を押してからマスを押す', 'To move one, tap a hero, then a tile')}</span>`}${wait || Object.keys(c.pos).length ? '' : `<span class="muted">${L('。空のままでも残せます', '. You can leave this empty')}</span>`}</p>${placeSVG(c, { tap: true, sel })}</details>`;
 }
 const placeAct = {
   stsel: h => { keepStage(); view.popen = true; view.psel = view.psel === h ? '' : h; drawKeep(); },
   sttile: t => {
-    keepStage(); const v = view, c = v.c, h = c.pos[t]; v.popen = true;
+    keepStage(); const v = view, c = v.c, h = c.pos[t]; v.popen = true; v.psel = plSel(v);
+    if (v.psel === '@') {
+      v.tiles = null; if (c.wed.includes(+t)) c.wed = c.wed.filter(x => x !== +t); else if (h) { v.psel = h; return drawKeep(); } else { c.wed = [...c.wed, +t].slice(-Math.max(1, plDue(placed(c)))); c.foes = c.foes.filter(x => x !== +t); }
+      v.psel = c.wed.length < plDue(placed(c)) ? '@' : ''; return drawKeep();
+    }
+    if (!v.psel && c.wed.includes(+t)) { v.psel = '@'; return drawKeep(); }
     if (!v.psel) { if (h) v.psel = h; else return toast(L('先に英雄を選んでください', 'Pick a hero first')); return drawKeep(); }
     if (h === v.psel) { delete c.pos[t]; v.psel = ''; v.tiles = null; return drawKeep(); }   // 同じマスをもう一度押すと外れる
     v.tiles = null;   // 手で動かした後は、読んだ順で上書きしない
     const from = Object.keys(c.pos).find(x => c.pos[x] === v.psel); if (from) { delete c.pos[from]; if (h) c.pos[from] = h; } c.pos[t] = v.psel; c.foes = c.foes.filter(x => x !== +t); c.wed = c.wed.filter(x => x !== +t);
-    v.psel = from ? '' : placed(c).find(x => !Object.values(c.pos).includes(x)) || ''; drawKeep();
+    v.psel = from ? '' : plNext(c); drawKeep();
   },
   stwho: x => { keepStage(); const [i, h] = x.split('|'), v = view, s = v.spots[+i]; v.popen = true; if (h) v.c.pos[s.t] = h; else { v.c.wed.push(s.t); v.tiles = v.tiles.filter(o => o.t !== s.t); } drawKeep(); },
 };
