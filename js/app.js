@@ -616,7 +616,7 @@ function tapTile(v) {
   pickHero(side, t);
 }
 const act = {
-  ...autoAct, ...setAct, ...faceAct, ...linkAct, ...hubAct, ...heroAct, ...stageAct,
+  ...autoAct, ...setAct, ...faceAct, ...linkAct, ...hubAct, ...heroAct, ...termAct, ...stageAct,
   tab: v => show(v), back: () => show(from, fromY),
   close, maps: pickMap, setmap: v => { if (tab !== 'auto') return setMap(v); if (db.auto.mode === 'other' || db.auto.mode === 'hall') db.auto.maps[mapSlot] = v; else db.auto.map = v; result = null; store(); close(); }, art: pickArt,
   setart: v => { const k = view.side === 'ally' ? 'art' : 'foeArt'; change(d => { d[k] = v; }); close(); },
