@@ -1,6 +1,6 @@
 /* 編成をリンクで送る、受け取る。ゲームの編成コードのメモ欄もここにある。
    リンクの中身は # より後ろに入れる。ブラウザはそこをサーバーに送らないので、見られるのはリンクを受け取った人だけ。
-   入れるのは、マップ、並び、アーティファクト、編成の名前、ゲームのコードだけ。育成とメモは入れない。
+   入れるのは、マップ、並び、残響、編成の名前、ゲームのコードだけ。育成とメモは入れない。
    並びは [マスの1文字、英雄の番号] で詰める。番号は ids.js の順で、そこは後ろに足すだけなので、前に送ったリンクも読める。 */
 'use strict';
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', LINKV = 1;
@@ -87,7 +87,7 @@ function linkSheet(forms) {
   open(L('リンクで送る', 'Send as a link'), () => `
     <div class="lk">${forms.map(f => `<div><span class="thumb">${boardSVG(f, { mini: true })}${f.set ? `<b class="no num">${f.no + 1}</b>` : ''}</span><small>${esc(f.name || mapOf(f.map).name)}</small></div>`).join('')}</div>
     <div class="two">${navigator.share ? `<button type="button" class="btn main" data-a="sendlink">${svg('share', 18)}${L('送る', 'Send')}</button>` : ''}<button type="button" class="btn${navigator.share ? '' : ' main wide'}" data-a="copylink">${svg('copy', 18)}${L('コピー', 'Copy')}</button></div>
-    <ul class="in"><li class="yes">${svg('check', 18)}${L('マップ、並び、アーティファクト、名前、コード', 'Map, layout, artifact, name, code')}</li><li>${svg('close', 18)}${L('育成とメモは入りません', 'Your levels and notes are not included')}</li></ul>`,
+    <ul class="in"><li class="yes">${svg('check', 18)}${L('マップ、並び、残響、名前、コード', 'Map, layout, artifact, name, code')}</li><li>${svg('close', 18)}${L('育成とメモは入りません', 'Your levels and notes are not included')}</li></ul>`,
   { url, say: ['AFK Tactica', mode, forms.length > 1 ? L(`${forms.length}編成`, `${forms.length} teams`) : forms[0].name].filter(Boolean).join(' '), help: 'link' });
 }
 async function copy(text, msg) {
@@ -101,20 +101,21 @@ async function copy(text, msg) {
 let shared = null;   // 今見ている、送られてきた編成
 const dropHash = () => { if (location.hash) history.replaceState(history.state, '', location.href.split('#')[0]); };
 function takeLink() {
-  const r = openPack(location.hash); if (!r) return false;
+  const r = openStage(location.hash) || openPack(location.hash); if (!r) return false;
   shared = r; tab = 'shared'; return true;
 }
 const codeChip = (f, id) => f.code ? `<button type="button" class="code" data-a="copycode" data-v="${id}" aria-label="${L('ゲームのコード', 'Game code')} ${f.code} ${L('をコピー', 'copy')}"><small>${L('ゲームのコード', 'Game code')}</small><b class="num">${f.code}</b>${svg('copy', 18)}</button>` : '';
 function sharedPage() {
+  if (shared.stage) return stageShared();
   const v = shared, head = headBar(L('届いた編成', 'Shared'), 'link');
   if (v.bad) return `${head}<div class="stack"><div class="empty"><i class="medal big none">${svg('link', 34)}</i><p>${v.bad === 'newer' ? L('新しい版のリンクです。ページを読み込み直してください。', 'This link is from a newer version. Please reload the page.') : L('リンクが途中で切れているようです。もう一度送ってもらってください。', 'The link seems to be cut off. Please ask for it again.')}</p>${v.bad === 'newer' ? `<button type="button" class="btn main" data-a="reload">${L('読み込み直す', 'Reload')}</button>` : ''}<button type="button" class="btn${v.bad === 'newer' ? ' text' : ' main'}" data-a="tab" data-v="auto">${L('アプリを開く', 'Open the app')}</button></div></div>`;
   const many = v.teams.length > 1, mode = v.teams[0].mode;
   return `${head}<div class="stack"><div class="row got">${cluster(sizeOf(mode))}<b class="grow">${MODES[mode][0]}${many ? ` <span class="num">${L(`${v.teams.length}編成`, `${v.teams.length} teams`)}</span>` : ''}</b></div>
     ${v.odd.includes('hero') || v.odd.includes('map') ? `<p class="notice">${L('この版にない英雄かマップが入っています。読み込み直すと出ることがあります。', 'It has a hero or map this version does not know. Reloading may help.')}</p>` : ''}
     ${v.teams.map((f, i) => { const m = mapOf(f.map), foe = Object.keys(f.foe).length || f.foeArt, cut = foe ? 0 : Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4); return `<section class="team">
-      <div class="row">${many || seated(f.mode) ? `<b class="seat num">${f.no + 1}</b>` : ''}<div class="grow"><h2>${esc(f.name || m.name)}</h2>${f.name ? `<small class="muted">${esc(m.name)}</small>` : ''}</div>${f.art ? `<b class="art">${esc(f.art)}</b>` : ''}</div>
+      <div class="row">${many || seated(f.mode) ? `<b class="seat num">${f.no + 1}</b>` : ''}<div class="grow"><h2>${esc(f.name || m.name)}</h2>${f.name ? `<small class="muted">${esc(m.name)}</small>` : ''}</div>${f.art ? `<b class="art">${artTag(f.art)}</b>` : ''}</div>
       ${boardSVG(f, { top: cut, noArt: !foe })}${codeChip(f, '#' + i)}</section>`; }).join('')}
-    ${owned() ? '' : firstNote()}${installed ? '' : `<p class="small muted">${L('ホーム画面のアプリに残すときは、リンクをコピーして、アプリの「保存」にある「リンクを開く」に貼ってください。', 'To keep it in the home screen app, copy the link, then use "Open a link" under Saved in the app.')}</p>`}</div>
+    ${owned() ? '' : firstNote()}${installed ? '' : `<p class="small muted">${L('ホーム画面のアプリに残すときは、リンクをコピーして、アプリの「保存編成」にある「リンクを開く」に貼ってください。', 'To keep it in the home screen app, copy the link, then use "Open a link" under Saved teams in the app.')}</p>`}</div>
     <div class="dock pair"><button type="button" class="btn" data-a="tab" data-v="auto">${L('閉じる', 'Close')}</button><button type="button" class="btn main" data-a="keepshared">${svg('mark', 18)}${L('自分の保存に入れる', 'Save to mine')}</button></div>`;
 }
 /* 押したときだけ、自分の保存に足す。前からある編成には触らない */
@@ -169,7 +170,7 @@ const linkAct = {
   linkset: set => linkSheet(db.saved.filter(f => f.set === set).sort(byNo)),
   linkplan: () => linkSheet(result.plans[result.show].teams.map((t, i) => formFrom(t, i))),
   keepshared: keepShared, pastelink: pasteLink,
-  readlink: () => { const r = openPack($('#inlink').value); if (!r) return toast(L('AFK Tacticaのリンクではないようです', 'This is not an AFK Tactica link')); shared = r; show('shared'); close(); },
+  readlink: () => { const r = openStage($('#inlink').value) || openPack($('#inlink').value); if (!r) return toast(L('AFK Tacticaのリンクではないようです', 'This is not an AFK Tactica link')); shared = r; show('shared'); close(); },
   copycode: v => copy((v[0] === '#' ? shared.teams[+v.slice(1)] : formOf(v)).code, L('コードをコピーしました', 'Code copied')),
   codeedit: () => { view.codeEdit = true; drawKeep(); $('#fcode').select(); },
   codeoff: () => setCode(formOf(view.id), ''),

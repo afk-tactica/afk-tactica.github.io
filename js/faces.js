@@ -2,7 +2,7 @@
    faces フォルダの顔の出どころは README に書いた。100体は公式のファン向け素材集に載っている英雄、残り34体は載っていない英雄。権利は開発元、運営会社、コラボ作品の権利者にある。
    取り込んだ顔は端末の中だけに置き、どこにも送らない。 */
 'use strict';
-const FACEKEY = 'afk-board.faces', FW = 104, FH = 119;
+const FACEKEY = PRE + '.faces', FW = 104, FH = 119;
 let faces = {};
 const cleanFaces = o => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, u]) => /^[A-Za-z][\w&'. -]{0,39}$/.test(h) && typeof u === 'string' && u.length < 6e4 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(u)));
 function loadFaces() { try { faces = cleanFaces(byHero(JSON.parse(localStorage.getItem(FACEKEY) || '{}'))); } catch { /* 読めないときは記号のまま */ } }
@@ -52,7 +52,7 @@ const tagged = (h, r) => `<span class="mi">${r ? card(h, r) : medal(h, true)}<sm
 
 /* ---------- 顔を取り込む画面 ---------- */
 const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n = Object.keys(faces), left = faceless(); return `
-  <div class="two"><button type="button" class="btn main" data-a="facepick">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button><button type="button" class="btn" data-a="restore">${svg('box', 20)}${L('ファイル', 'File')}</button></div>
+  <div class="two"><button type="button" class="btn main" data-a="facepick">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button><button type="button" class="btn" data-a="restore">${svg('box', 20)}${L('ファイル', 'File')}</button></div>${egBox('face')}
   <input type="file" id="facefile" accept="image/*" hidden><input type="file" id="file" hidden>
   ${n.length ? `<h3>${L('足した顔', 'Added faces')}　<span class="num">${n.length}</span></h3><div class="faces">${n.map(tagged).join('')}</div><button type="button" class="btn danger" data-a="wipefaces">${svg('trash', 18)}${L('足した顔をすべて消す', 'Clear added faces')}</button>`
     : ''}

@@ -92,7 +92,7 @@ const artOptions = g => {
   const o = GROUP[g].arts.map(a => ({ n: a.n, w: a.w, l: a.l, d: a.w + a.l ? logit((a.w + 25 * lower(GROUP[g], .25)) / (a.w + a.l + 25)) - logit(GROUP[g].raw) : 0 }));
   return o.sort((a, b) => b.d - a.d);
 };
-const OTHER_ART = -.3;   // 型の記録にないアーティファクトを使うとき
+const OTHER_ART = -.3;   // 型の記録にない残響を使うとき
 /* n 編成のうち need 勝以上する見込み */
 function atLeast(ps, need) { let d = [1]; for (const p of ps) { const e = Array(d.length + 1).fill(0); d.forEach((v, i) => { e[i] += v * (1 - p); e[i + 1] += v * p; }); d = e; } return d.slice(Math.max(0, need)).reduce((a, b) => a + b, 0); }
 
@@ -127,7 +127,7 @@ function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, o
     done = [...own, ...polish([...done.slice(0, 24), ...own], done, pool, [0, 1], n, need).slice(0, 300)];
   } else if (hard) done = [...new Map([...done, ...polish(all.filter((_, i) => i < 40 || i % 12 === 0), [], pool, [0], n, need)].map(t => [t.join(), t])).values()];   // 前からの候補は全部残すので、見込みは下がらない
   done = done.map(t => ({ ...arr(t), t })).sort(order);
-  /* 順番を入れ替えるだけで見込みが変わることがある。上の案だけ、アーティファクトも決めた上で確かめる */
+  /* 順番を入れ替えるだけで見込みが変わることがある。上の案だけ、残響も決めた上で確かめる */
   if (hard) done = done.slice(0, 30).map(d => { for (let up = true; up;) { up = false; for (let i = 0; i < d.t.length; i++) for (let j = i + 1; j < d.t.length; j++) { const t = [...d.t]; [t[i], t[j]] = [t[j], t[i]]; const e = arr(t); if (e.all > d.all + 1e-9 || e.all === d.all && e.v > d.v + 1e-9) { d = { ...e, t }; up = true; } } } return d; }).sort(order);
   /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
   const plans = [];
@@ -181,7 +181,7 @@ function polish(seeds, rest, pool, use, n, need) {
   rest.forEach(add);
   return [...out.values()].sort((x, y) => y.v - x.v).map(o => o.t);
 }
-/* 同じアーティファクトを2編成で使わないように割り当てる。相手が2人のときは、編成ごとの2人目との見込みを b に、1人ずつに勝つ見込みを wins に入れる */
+/* 同じ残響を2編成で使わないように割り当てる。相手が2人のときは、編成ごとの2人目との見込みを b に、1人ずつに勝つ見込みを wins に入れる */
 function arrange(cs, sides, need) {
   let best = null;
   const all = ARTIFACTS;
@@ -278,7 +278,7 @@ const GEARS = [[0, 'なし'], [5, '+5'], [10, '+10'], [15, '+15'], [20, '+20'], 
 const heroName = h => h === 'Twins' ? L('エリア＆ライラ', 'Elijah & Lailah') : piece(h).name;
 /* 前の版は -2 が未所持、-1 がS+未満のまとめだった */
 const cleanRoster = (o, v) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([h, r]) => (h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark)) && r && typeof r === 'object').map(([h, r]) => [h, v >= 2 ? r : { ...r, k: { '-2': NONE, '-1': -4 }[r.k] ?? r.k }]).filter(([, r]) => RANKS.some(x => x[0] === r.k)).map(([h, r]) => [h, { k: r.k, e: r.k >= -2 && GEARS.some(x => x[0] === r.e) && (r.e || v >= 3) ? r.e : null, c: r.c === '' || (typeof r.c === 'string' && Object.hasOwn(CMARK, r.c)) ? r.c : null }]));
-const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e !== null ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}${r.c ? ' ' + r.c : ''}`).join(L('、', ', '));
+const rosterText = o => Object.entries(o).map(([h, r]) => `${heroName(h)} ${r.k === NONE ? L('未所持', 'none') : r.k === -4 ? L('L+以下', 'L') : RANKS.find(x => x[0] === r.k)[1]}${r.e !== null ? ' ' + (r.e > 25 ? L('精錬', 'R') + (r.e - 25) : 'EX' + r.e) : ''}${r.c ? ' ' + charmName(r.c) : ''}`).join(L('、', ', '));
 function readRoster(text) {
   const names = [['エリア＆ライラ', 'Twins'], ['双子', 'Twins'], ['Elijah & Lailah', 'Twins'], ['Elijah ＆ Lailah', 'Twins'], ['エリア', 'Twins'], ['ライラ', 'Twins'], ['Grezhul', 'Grizzle'], ['Grizzle', 'Grizzle'], ['ウォルク', 'Walker'], ...Object.entries(ALIASES).filter(([, id]) => !id.startsWith('spirit'))]
     .concat(Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).flatMap(p => [[p.ja, p.id], [p.id, p.id]])).map(([n, id]) => [n.normalize('NFKC').replace(/＆/g, '&').toLowerCase(), id]).sort((a, b) => b[0].length - a[0].length);
@@ -292,7 +292,7 @@ function readRoster(text) {
       : w ? { 's+': 0, s: -1, 'm+': -2, m: -3 }[w[1] + w[2]] ?? -4 : null;
     if (k === null) continue;
     const f = rest.match(/(?:精錬|(?:^|\s)(?:r|refine)\s*)\s*([1-4])/), x = rest.match(/ex\s*\+?(\d+)/) || rest.replace(/s\+/, '').match(/\+(\d+)/);
-    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : null, c: Object.keys(CMARK).find(t => new RegExp(`(^|[^a-z])${t.toLowerCase()}([^a-z]|$)`).test(rest)) ?? null };
+    out[hit[1]] = { k, e: f ? 25 + +f[1] : x ? Math.min(25, Math.floor(+x[1] / 5) * 5) : null, c: Object.keys(CMARK).find(t => [t, CHARMJA[t]].some(n => /^[a-z]+$/i.test(n) ? new RegExp(`(^|[^a-z])${n.toLowerCase()}([^a-z]|$)`).test(rest) : rest.includes(n))) ?? null };
     if (k < -2) out[hit[1]].e = null;
   }
   return out;

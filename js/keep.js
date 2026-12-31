@@ -4,7 +4,7 @@
    3. 版が変わった最初の1回だけ、更新前の内容をまるごと控える（BEFORE）
    4. 開いたままの画面が古いときは、更新の案内を出す */
 'use strict';
-const BEFORE = 'afk-board.before', BROKEN = 'afk-board.broken';
+const BEFORE = PRE + '.before', BROKEN = PRE + '.broken';
 const has = (o, k) => !!o && Object.hasOwn(o, k), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
 const nowName = (kind, v) => { for (let i = 0; i < 9 && has(RENAMED[kind], v); i++) v = RENAMED[kind][v]; return v; };
 /* 一覧にない英雄として手で足した名前（c:名前）は、その英雄が一覧に入ったら置き換える */
@@ -28,7 +28,7 @@ function carry(raw) {
     else for (const x of ['e', 'c']) roster[h] = { ...roster[h], [x]: roster[h][x] ?? r[x] };
   }
   return {
-    ...raw, roster, saved: [...saved, ...(Array.isArray(k.saved) ? k.saved : []).filter(f => !ids.has(f?.id))].map(formNow), draft: raw.draft && formNow(raw.draft),
+    ...raw, roster, votes: byHero(raw.votes), saved: [...saved, ...(Array.isArray(k.saved) ? k.saved : []).filter(f => !ids.has(f?.id))].map(formNow), draft: raw.draft && formNow(raw.draft),
     ...(raw.auto && { auto: { ...a, mode: nowName('mode', a.mode), map: nowName('map', a.map), maps: Array.isArray(a.maps) ? a.maps.map(m => nowName('map', m)) : a.maps, foes: Array.isArray(a.foes) ? a.foes.map(t => Array.isArray(t) ? t.map(nowHero) : t) : a.foes, grow: Array.isArray(a.grow) ? a.grow.map(byHero) : a.grow, off: Array.isArray(a.off) ? a.off.map(nowHero) : a.off } }),
   };
 }
@@ -63,7 +63,7 @@ async function lookNewer() {
   if (document.hidden || Date.now() - lookedAt < 6e5) return;
   lookedAt = Date.now();
   try {
-    const n = +(await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/afk-board-(\d+)/)[1];
+    const n = +(await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/afk-(?:board|dev)-(\d+)/)[1];
     if (n > VERSION) $('#newer').hidden = false;
   } catch { /* 電波がないときは、次に開いたときに見る */ }
 }
