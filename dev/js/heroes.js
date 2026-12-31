@@ -25,7 +25,7 @@ function tierRows() {
 function heroesPage() {
   hubGet();
   const s = sources(), src = srcNow(), pick = (a, k, t, on) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${on}">${t}</button>`;
-  return `${headBar(L('英雄', 'Heroes'), 'heroes')}<div class="stack">
+  return `${headBar(L('英雄情報', 'Heroes'), 'heroes')}<div class="stack">
     <div class="seg slim">${pick('hshow', 'list', `${svg('person', 17)} ${L('一覧', 'List')}`, hv.show === 'list')}${pick('hshow', 'tier', `${svg('chart', 17)} ${L('ティア', 'Tiers')}`, hv.show === 'tier')}</div>
     ${hv.show === 'list' ? `<input type="search" id="hq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(hv.q)}">
       ${facChips('hfac', hv.fac, L('すべて', 'All'))}<div class="chips">${Object.entries(INFO_TAGS).map(([k, t]) => pick('htag', k, L(...t), hv.tag === k)).join('')}</div><div id="hhits">${heroHits()}</div>`
@@ -38,19 +38,41 @@ const voteDock = () => unsent() ? `<div class="dock"><button type="button" class
 /* ---------- 1体の画面 ---------- */
 /* 集計にある型のうち、その英雄が入るもの。戦った数の多い順 */
 const recordOf = h => GROUPS.filter(g => g.core.includes(h) && g.w + g.l >= 10).sort((a, b) => b.w + b.l - a.w - a.l);
+/* 上から 基礎情報、スキル、頂上リーグの記録、Prydwenのティア、ティアの入力 */
+const ROLES = { d: L('アタッカー', 'Damage dealer'), s: L('スペシャリスト', 'Specialist'), u: L('サポート', 'Support'), t: L('タンク', 'Tank') };
+const SLOTS = [[L('必殺', 'Ultimate'), 'Lv1'], [L('スキル1', 'Skill 1'), 'Lv11'], [L('スキル2', 'Skill 2'), 'Lv31'], [L('天賦', 'Focus'), 'L+'], [L('武器', 'Weapon'), 'M+'], [L('覚醒', 'Enhance'), 'S+']];
+function heroFacts(h) {
+  const [role, dmg, range, on] = FACTS[h] || [];
+  return role ? `<dl class="facts">${[[L('役割', 'Role'), ROLES[role]], [L('ダメージ', 'Damage'), dmg === 'p' ? L('物理', 'Physical') : L('魔法', 'Magic')], [L('射程', 'Range'), range >= 20 ? L('全体', 'All') : L(`${range}マス`, `${range} ${range > 1 ? 'tiles' : 'tile'}`)], [L('登場', 'Released'), on.slice(0, 7).replace('-', '/')]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>` : '';
+}
+/* 武器の段（+5、+10、+15）だけを太くして、どこまで上げると何が増えるかを拾えるようにする */
+const steps = t => esc(t).replace(/\+(?:5|10|15)(?=で)|at \+(?:5|10|15)/gi, '<b>$&</b>');
+function heroSkills(h) {
+  const list = SKILLS[h];
+  if (!list) return `<p class="soon">${svg('clock', 20)}${L('準備中', 'Coming soon')}</p>`;
+  return `<ol class="skills">${list.map(([ja, en, cd, tja, ten], i) => { const n = L(ja || en, en); return `<li data-k="${i}"><p><span class="slot">${SLOTS[i][0]}</span>${n ? `<b>${esc(n)}</b>` : ''}<small class="num">${cd ? `${svg('clock', 13)}${L(`${cd}秒`, `${cd}s`)} ` : ''}${SLOTS[i][1]}</small></p><p>${i === 4 ? steps(L(tja, ten)) : esc(L(tja, ten))}</p></li>`; }).join('')}</ol>
+    <p class="muted small">${L(`数値は、いちばん上まで上げたとき。${SKILLS_ON.replace(/-/g, '/')}の`, `Numbers are at max level, from `)}<a href="https://github.com/arnecls/afjk-characters" target="_blank" rel="noopener noreferrer">afjk-characters</a>${L('を元に、短く書き直したもの', ` on ${SKILLS_ON}, reworded`)}</p>`;
+}
+const prydwen = `<a class="src" href="https://www.prydwen.gg/afk-journey/characters" target="_blank" rel="noopener noreferrer">${svg('globe', 22)}<span><b>Prydwen</b>${L('ティアとくわしい評価（英語）', 'Tiers and full reviews')}</span></a>`;
+function heroMemo(h) {
+  const m = notes.heroes[h]; if (!m) return prydwen;
+  return `<div class="marks">${Object.entries(FIELDS_S).map(([k, t]) => `<div>${gmark(m.t[k])}<small>${t}</small></div>`).join('')}</div>
+    ${m.n ? `<div class="memo">${m.n.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}<small>${esc(notes.by)}<br>${L('この端末だけに出ています', 'Shown on this device only')}</small></div>` : `<p class="muted small">${esc(notes.by)}</p>`}${prydwen}`;
+}
 function heroVotes(h) {
-  return `<div class="votes">${Object.entries(FIELDS).map(([k, t]) => { const c = HUB && crowdOf(h, k), m = notes.heroes[h]?.t[k]; return `<div><p><b>${t}</b>${c ? `<span class="from${c.few ? ' few' : ''}">${L('みんな', 'All')}${gmark(c.g)}<small class="num">${L(`${c.n}人`, `${c.n}`)}</small></span>` : ''}${m ? `<span class="from">${L('メモ', 'Notes')}${gmark(m)}</span>` : ''}</p>
+  return `<div class="votes">${Object.entries(FIELDS).map(([k, t]) => { const c = HUB && crowdOf(h, k); return `<div><p><b>${t}</b>${c ? `<span class="from${c.few ? ' few' : ''}">${L('みんな', 'All')}${gmark(c.g)}<small class="num">${L(`${c.n}人`, `${c.n}`)}</small></span>` : ''}</p>
     <div class="grades" role="group" aria-label="${esc(`${t} ${L('に付けるティア', 'my rating')}`)}">${GRADES.map(g => `<button type="button" data-a="vote" data-v="${k}|${g}" data-g="${g}" aria-pressed="${db.votes[h]?.[k] === g}">${g}</button>`).join('')}</div></div>`; }).join('')}</div>`;
 }
 const heroSheet = h => open(heroName(h), v => {
-  const [ja, en, tags] = INFO[v.h] || ['', '', ''], fa = heroFac(v.h), rec = recordOf(v.h), memo = notes.heroes[v.h]?.n, mine = db.roster[v.h];
+  const [ja, en, tags] = INFO[v.h] || ['', '', ''], fa = heroFac(v.h), rec = recordOf(v.h), mine = db.roster[v.h];
   return `<div class="bio">${mine && usable(mine) ? card(v.h, mine) : medal(v.h, true)}<div><p class="kind"><span>${facMark(fa, 18)}${facName(fa)}</span><span>${svg(jobIcon(v.h), 18)}${heroJob(v.h)}</span></p><p>${L(ja, en)}</p></div></div>
+    ${heroFacts(v.h)}
     ${tags ? `<div class="tags">${[...tags].map(k => `<span>${L(...INFO_TAGS[k])}</span>`).join('')}</div>` : ''}
-    ${memo ? `<h3>${L('総評', 'Review')}</h3><div class="memo">${memo.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}<small>${esc(notes.by)}<br>${L('この端末だけに出ています', 'Shown on this device only')}</small></div>` : ''}
-    <h3 class="cap">${HUB ? L('ティアを投票', 'Rate this hero') : L('自分のティア', 'My tiers')}${info('tier')}</h3>${heroVotes(v.h)}
-    ${unsent() ? `<button type="button" class="btn main" data-a="sendvotes">${svg('share', 18)}${L('投票を送る', 'Send my ratings')}</button>` : ''}
+    <h3 class="cap">${L('スキル', 'Skills')}${info('skills')}</h3>${heroSkills(v.h)}
     ${rec.length ? `<h3 class="cap">${L('頂上リーグの記録', 'Supreme League record')}${info('hrec')}</h3><div class="recs">${rec.slice(0, 3).map(g => `<div><span class="medals">${g.core.map(x => tagged(x)).join('')}</span>${wl(g.w, g.l, L('この組み合わせの記録', 'Record of this core'))}</div>`).join('')}</div>` : ''}
-    <a class="src" href="https://www.prydwen.gg/afk-journey/characters" target="_blank" rel="noopener noreferrer">${svg('globe', 22)}<span><b>Prydwen</b>${L('くわしい評価とスキル（英語）', 'Full reviews and skills')}</span></a>`;
+    <h3>${L('Prydwenのティア', 'Prydwen tiers')}</h3>${heroMemo(v.h)}
+    <h3 class="cap">${HUB ? L('ティアを投票', 'Rate this hero') : L('自分のティアを付ける', 'My tiers')}${info('tier')}</h3>${heroVotes(v.h)}
+    ${unsent() ? `<button type="button" class="btn main" data-a="sendvotes">${svg('share', 18)}${L('投票を送る', 'Send my ratings')}</button>` : ''}`;
 }, { h }, 'full');
 const heroAct = {
   hero: h => heroSheet(h),

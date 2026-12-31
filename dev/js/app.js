@@ -664,7 +664,7 @@ document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-
 document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = view.foe ? foeHits(view) : pickHits(view); } });
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) restore(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
-$('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['heroes', 'person', L('英雄', 'Heroes')], ['stage', 'peak', L('ステージ', 'Stages')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
+$('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['heroes', 'person', L('英雄情報', 'Heroes')], ['stage', 'peak', L('ステージ', 'Stages')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
 load(); loadFaces(); loadNotes(); loadCrowd();
 $('#newer').innerHTML = `${svg('fresh', 20)}<span>${L('新しい版があります。タップで更新', 'New version. Tap to update')}</span>`;
 takeLink();
