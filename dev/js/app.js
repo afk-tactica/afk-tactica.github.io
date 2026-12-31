@@ -354,21 +354,21 @@ sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
 
 /* 英雄を選ぶ */
 const kana = s => s.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).replace(/[\s＆&・]/g, '');
-const pickHero = (side, t) => open(`${side === 'ally' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${slotNo(mapOf(db.draft.map), side, t)}`, drawPick, { side, t, q: '', fac: '' }, 'full');
+const pickHero = (side, t) => open(`${side === 'ally' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${slotNo(mapOf(db.draft.map), side, t)}`, drawPick, { side, t, q: '', f: noSift() }, 'full');
 function drawPick(v) {
   return `<div class="find"><input type="search" id="q" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">
-    ${facChips('fac', v.fac, L('すべて', 'All'), ['幻霊'])}</div>
+    ${sifter('hits', v.f, { spirits: true })}</div>
     <div id="hits">${pickHits(v)}</div>`;
 }
 function pickHits(v) {
   const d = db.draft, m = mapOf(d.map), on = id => Object.keys(d[v.side]).find(t => d[v.side][t] === id);
   const btn = p => { const t = on(p.id); return `<button type="button" class="hero" data-a="put" data-v="${esc(p.id)}"${t ? ' data-on' : ''}>${medal(p.id, true)}<b>${esc(p.name)}</b>${t ? `<span>${svg('check', 14)} ${slotNo(m, v.side, t)}</span>` : ''}</button>`; };
   const q = kana(v.q), all = Object.values(PIECE);
-  let list = all.filter(p => (!v.fac || p.faction === v.fac) && (!q || kana(p.ja).includes(q) || kana(p.name).includes(q) || p.id.toLowerCase().startsWith(q)));
+  let list = all.filter(p => fits(p.id, v.f) && (!q || kana(p.ja).includes(q) || kana(p.name).includes(q) || p.id.toLowerCase().startsWith(q)));
   const own = v.q.trim(), exact = all.some(p => kana(p.name) === q);
   let html = '';
-  if (!q && !v.fac && db.recent.length) html += `<h3>${L('最近', 'Recent')}</h3><div class="heroes" style="margin:6px 0 14px">${db.recent.map(id => btn(piece(id))).join('')}</div><h3 style="margin-bottom:6px">${L('すべて', 'All')}</h3>`;
-  html += `<div class="heroes">${list.map(btn).join('')}</div>`;
+  if (!q && !sifted(v.f) && db.recent.length) html += `<h3>${L('最近', 'Recent')}</h3><div class="heroes" style="margin:6px 0 14px">${db.recent.map(id => btn(piece(id))).join('')}</div><h3 style="margin-bottom:6px">${L('すべて', 'All')}</h3>`;
+  html += `${siftLine(v.f, list.length, own && !exact ? '' : q)}<div class="heroes">${list.map(btn).join('')}</div>`;
   if (own && !exact) html += `<p style="margin-top:14px"></p><button type="button" class="btn" data-a="put" data-v="${esc('c:' + own.slice(0, 20))}">${svg('plus', 18)}${esc(own.slice(0, 20))}</button>`;
   return html;
 }
@@ -444,7 +444,8 @@ function paint(t) {
   keepMapForm(); drawKeep();
 }
 const keepMapForm = () => { view.m.name = $('#mapname').value; view.mirror = $('#mirror').checked; };
-const drawKeep = () => { const y = sheet.scrollTop; drawSheet(); sheet.scrollTop = y; };
+/* 描き直しても、縦の位置と、絞り込みの列を横に送った位置を保つ */
+const drawKeep = () => { const y = sheet.scrollTop, x = sheet.querySelector('.sift .chips')?.scrollLeft; drawSheet(); sheet.scrollTop = y; const c = sheet.querySelector('.sift .chips'); if (x && c) c.scrollLeft = x; };
 
 /* 保存する */
 function saveSheet() {
@@ -622,7 +623,6 @@ const act = {
   undo: () => { const s = undo.pop(); if (!s) return; db.draft = JSON.parse(s); if (db.draft.id && !savedOf(db.draft)) db.draft.id = null; sel = null; store(); $('#toast').classList.remove('on'); render(); },
   replace: () => pickHero(sel.side, sel.t),
   remove: () => { const s = sel; sel = null; change(d => { delete d[s.side][s.t]; }); },
-  fac: v => { view.fac = v; view.q = $('#q').value; drawSheet(); sheet.scrollTop = 0; },
   put,
   save: () => saveSheet(),
   dosave: v => doSave(v === 'new'),

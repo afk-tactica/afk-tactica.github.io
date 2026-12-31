@@ -6,7 +6,7 @@ const glyph = n => `<span class="gl">${svg(n, 28)}</span>`;
 const pill = (t, r) => `<b class="pill" data-r="${r}">${t}</b>`;
 const HELP = {
   heroes: [L('英雄情報', 'Heroes'), () => [
-    [glyph('person'), L('一覧', 'List'), L('名前、勢力、できることで探せます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction or what they do. Tap a hero for the basics, skills and Supreme League record.')],
+    [glyph('person'), L('一覧', 'List'), L('名前、勢力、役割、できることで探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or what they do. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
     [glyph('chart'), L('ティア', 'Tiers'), L('S+がいちばん上で、Cがいちばん下です。遊ぶ場面ごとに分かれています。', 'S+ is the top and C the bottom, with a separate list for each mode.')],
     ...(HUB ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
   skills: [L('スキルの見方', 'Reading skills'), () => [

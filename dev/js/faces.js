@@ -60,16 +60,17 @@ const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n =
   <p class="muted small">${L('新しい英雄の顔を足したり、顔を替えたりできます。足した顔はこの端末の中だけに保存し、送信しません。', 'Add a face for a new hero, or replace one. Faces you add stay on this device and are never sent.')}</p>`; }, { help: 'faces' });
 /* 切り抜く枠。x と y は画像の中の割合、size は画像の幅に対する割合 */
 function drawFaces(v) {
-  const q = kana(v.q || ''), all = [...OFTEN, ...ALLHEROES().filter(h => !OFTEN.includes(h))];
-  const list = all.filter(h => (!v.fac || piece(h === 'Twins' ? 'Elijah' : h).faction === v.fac) && (!q || kana(heroName(h)).includes(q) || h.toLowerCase().includes(q)));
   const box = (p, c) => `<i class="cut ${c}" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${p.size * 100}%"></i>`;
   return `<div class="pane" id="pane"><div class="canvas" data-a="facetap"><img src="${v.url}" alt="${L('選んだスクショ', 'Your screenshot')}">${v.done.map(p => box(p, 'ok')).join('')}${v.at ? box(v.at, '') : ''}</div></div>
   ${v.at ? `<div class="row"><img class="prev" src="${v.img}" alt="${L('切り抜いた顔', 'Cut out face')}"><div class="step grow"><button type="button" class="btn icon" data-a="facesize" data-v="-1" aria-label="${L('枠を小さく', 'Smaller')}">−</button><button type="button" class="btn icon" data-a="facesize" data-v="1" aria-label="${L('枠を大きく', 'Larger')}">＋</button></div><button type="button" class="btn" data-a="facestop">${L('キャンセル', 'Cancel')}</button></div>
     <input type="search" id="fq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q || '')}">
-    ${facChips('facefac', v.fac || '', L('人気順', 'Popular'))}<div id="fhits">${faceHits(list)}</div>`
+    ${sifter('fhits', v.f)}<div id="fhits">${faceHits(v)}</div>`
     : `<p class="tip">${svg('tap')}${v.done.length ? L('次の顔をタップ', 'Tap the next face') : L('顔をタップ', 'Tap a face')}</p><button type="button" class="btn main" data-a="faces">${svg('check', 20)}${L('終わる', 'Finish')}</button>`}`;
 }
-const faceHits = list => `<div class="heroes">${list.slice(0, 60).map(h => `<button type="button" class="hero" data-a="faceput" data-v="${esc(h)}"${faces[h] ? ' data-on' : ''}>${medal(h, true)}<b>${esc(heroName(h))}</b></button>`).join('')}</div>`;
+function faceHits(v) {
+  const q = kana(v.q || ''), list = [...OFTEN, ...ALLHEROES().filter(h => !OFTEN.includes(h))].filter(h => fits(h, v.f) && (!q || kana(heroName(h)).includes(q) || h.toLowerCase().includes(q)));
+  return `${siftLine(v.f, list.length, q)}<div class="heroes">${list.slice(0, 60).map(h => `<button type="button" class="hero" data-a="faceput" data-v="${esc(h)}"${faces[h] ? ' data-on' : ''}>${medal(h, true)}<b>${esc(heroName(h))}</b></button>`).join('')}</div>`;
+}
 function cutFace(v) {
   const c = document.createElement('canvas'), b = v.bmp, w = v.at.size * b.width, h = w * FH / FW; c.width = FW; c.height = FH;
   const g = c.getContext('2d'); g.fillStyle = '#e9e6e0'; g.fillRect(0, 0, FW, FH); g.imageSmoothingQuality = 'high';
@@ -81,14 +82,13 @@ const redrawFaces = () => { const y = $('#pane')?.scrollTop || 0; drawKeep(); if
 async function startFaces(file) {
   let bmp; try { bmp = await createImageBitmap(file); } catch { return toast(L('この画像は読めませんでした', 'Could not read this image')); }
   if (sheet.open && !view) return;
-  open(L('顔をタップ', 'Tap a face'), drawFaces, { bmp, url: URL.createObjectURL(file), done: [], at: null, size: .125, q: '', fac: '', help: 'faces' }, 'full');
+  open(L('顔をタップ', 'Tap a face'), drawFaces, { bmp, url: URL.createObjectURL(file), done: [], at: null, size: .125, q: '', f: noSift(), help: 'faces' }, 'full');
 }
 const faceAct = {
   faces: () => { if (view?.url) URL.revokeObjectURL(view.url); facesSheet(); },
   facepick: () => $('#facefile').click(),
   facesize: d => { const v = view; v.size = Math.min(.9, Math.max(.04, v.size * (d > 0 ? 1.15 : 1 / 1.15))); v.at.size = v.size; cutFace(v); redrawFaces(); },
   facestop: () => { view.at = null; redrawFaces(); },
-  facefac: k => { view.fac = k; view.q = $('#fq').value; redrawFaces(); },
   faceput: h => {
     if (!keepFaces({ ...faces, [h]: view.img })) return;
     Object.assign(view, { at: null, q: '', done: [...view.done, view.at] }); redrawFaces(); sheet.scrollTop = 0;
