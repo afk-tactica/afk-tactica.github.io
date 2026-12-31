@@ -79,15 +79,15 @@ function stageHits(from, mine) {
 /* ---------- 記録する ---------- */
 function stageForm(c) {
   const last = db.clears[0], season = seasonOf();
-  open(c ? L('記録を直す', 'Edit') : L('突破した編成', 'A team that cleared'), drawStage, { c: c ? { ...structuredClone(c), blank: c.team.filter(h => !c.grow[h]) } : { id: '', kind: sv.kind || last?.kind || 'n', phase: sv.phase || (last?.season === season ? last.phase : 0), no: '', team: [], help: '', art: '', grow: {}, url: '', note: '', video: null, season, hub: '', pos: {}, foes: [], wed: [] }, film: null, spots: [], psel: '', popen: !!c && Object.keys(c.pos || {}).length > 0, pick: '', q: '', fac: '', seen: [], more: false }, 'full');
+  open(c ? L('記録を直す', 'Edit') : L('突破した編成', 'A team that cleared'), drawStage, { c: c ? { ...structuredClone(c), blank: c.team.filter(h => !c.grow[h]) } : { id: '', kind: sv.kind || last?.kind || 'n', phase: sv.phase || (last?.season === season ? last.phase : 0), no: '', team: [], help: '', art: '', grow: {}, url: '', note: '', video: null, season, hub: '', pos: {}, foes: [], wed: [] }, film: null, spots: [], psel: '', popen: !!c && Object.keys(c.pos || {}).length > 0, pick: '', q: '', f: noSift(), seen: [], more: false }, 'full');
 }
 const stageSlots = v => { const c = v.c, slot = (h, lend) => h ? `<button type="button" class="face${lend ? ' lend' : ''}" data-a="stpick" data-v="${lend ? 'help' : 'team'}" aria-label="${esc([heroName(h), cardNote(stageGrow(c, h))].filter(Boolean).join(' '))}">${card(h, stageGrow(c, h))}<span>${nameHTML(heroName(h))}</span>${lend ? lentMark() : ''}</button>` : `<button type="button" class="face${lend ? ' lend' : ''}" data-a="stpick" data-v="${lend ? 'help' : 'team'}" aria-label="${lend ? L('借りた英雄を選ぶ', 'Pick the borrowed hero') : L('英雄を選ぶ', 'Pick a hero')}"><i class="medal none">${svg('plus', 20)}</i><span>${lend ? L('借りた', 'Lent') : ''}</span></button>`; return `<div class="slots six">${Array.from({ length: 5 }, (_, i) => slot(c.team[i])).join('')}${slot(c.help, true)}</div>`; };
 function drawStage(v) {
   const c = v.c, all = [...c.team, c.help].filter(Boolean);
   if (v.pick === 'art') return `${artGrid('start', c.art)}<button type="button" class="btn ghost" data-a="start" data-v="">${c.art ? L('外す', 'Remove') : L('選ばない', 'None')}</button>`;
   if (v.pick) {
-    return `<div class="find">${stageSlots(v)}<div class="two"><div class="seg slim">${[['team', `${c.team.length}/5`], ['help', L('借りる', 'Borrow')]].map(([k, t]) => `<button type="button" data-a="stpick" data-v="${k}" aria-pressed="${v.pick === k}">${t}</button>`).join('')}</div><button type="button" class="btn main" data-a="stpick" data-v="">${svg('check', 20)}${L('決定', 'Done')}</button></div>
-      <input type="search" id="stq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">${facChips('stfac', v.fac, L('すべて', 'All'))}</div><div id="sthits">${pickStage(v)}</div>`;
+    return `<div class="find">${stageSlots(v)}<div class="two"><div class="seg slim">${[['team', `${c.team.length}/5`], ['help', L('借りる', 'Borrow')]].map(([k, t]) => `<button type="button" data-a="stpick" data-v="${k}" aria-pressed="${v.pick === k}">${t}</button>`).join('')}</div><button type="button" class="btn main" data-a="stpick" data-v="">${svg('check', 20)}${L('決定', 'Done')}</button></div></div>
+      <div class="finder"><input type="search" id="stq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">${sifter('sthits', v.f)}</div><div id="sthits">${pickStage(v)}</div>`;
   }
   const list = seasonList(db.clears.concat(c));
   return `${list.length > 1 ? `<div class="chips seasons">${list.map(n => `<button type="button" data-a="stseason" data-v="${n}" aria-pressed="${c.season === n}">${seasonName(n)}</button>`).join('')}</div>` : ''}<div class="phases"><div class="seg slim" id="stphases">${PHASES.map(p => `<button type="button" data-a="stphase" data-v="${p}" aria-pressed="${c.phase === p}">${phaseName(p)}</button>`).join('')}</div>
@@ -107,8 +107,8 @@ function drawStage(v) {
     ${c.id ? `<button type="button" class="btn danger" data-a="stdel">${svg('trash', 18)}${L('削除', 'Delete')}</button>` : ''}`;
 }
 function pickStage(v) {
-  const q = kana(v.q), c = v.c, list = ALLHEROES().filter(h => (!v.fac || heroFac(h) === v.fac) && (!q || found(h, q))), on = h => v.pick === 'help' ? c.help === h : c.team.includes(h);
-  return `<div class="heroes four">${list.map(h => `<button type="button" class="hero" data-a="stput" data-v="${esc(h)}"${on(h) ? ' data-on' : ''}>${medal(h, true)}<b>${nameHTML(heroName(h))}</b></button>`).join('')}</div>`;
+  const q = kana(v.q), c = v.c, list = ALLHEROES().filter(h => fits(h, v.f) && (!q || found(h, q))), on = h => v.pick === 'help' ? c.help === h : c.team.includes(h);
+  return `${siftLine(v.f, list.length, q)}<div class="heroes four">${list.map(h => `<button type="button" class="hero" data-a="stput" data-v="${esc(h)}"${on(h) ? ' data-on' : ''}>${medal(h, true)}<b>${nameHTML(heroName(h))}</b></button>`).join('')}</div>`;
 }
 const keepStage = () => { if ($('#stno')) Object.assign(view.c, { no: $('#stno').value, url: $('#sturl').value, note: $('#stnote').value }); };
 async function saveStage() {
@@ -215,7 +215,7 @@ const stageAct = {
   skind: v => { sv.kind = sv.kind === v ? '' : v; redraw(); }, sphase: v => { sv.phase = sv.phase === +v ? 0 : +v; redraw(); },
   stnew: () => stageForm(), stedit: id => stageForm(db.clears.find(c => c.id === id)),
   stkind: v => { keepStage(); view.c.kind = v; drawKeep(); }, stphase: v => { keepStage(); view.c.phase = +v; drawKeep(); }, stseason: v => { keepStage(); view.c.season = +v; drawKeep(); },
-  stpick: v => { keepStage(); if (!view.pick) view.top = sheet.scrollTop; view.pick = v; if (v === 'art') { drawSheet(); sheet.scrollTop = 0; } else if (v) { drawKeep(); } else { view.q = view.fac = ''; drawSheet(); } }, stfac: v => { view.fac = v; view.q = $('#stq').value; drawSheet(); sheet.scrollTop = 0; },
+  stpick: v => { keepStage(); if (!view.pick) view.top = sheet.scrollTop; view.pick = v; if (v === 'art') { drawSheet(); sheet.scrollTop = 0; } else if (v) { drawKeep(); } else { view.q = ''; view.f = noSift(); drawSheet(); } },
   stput: h => {
     const c = view.c;
     if (view.pick === 'help') { if (c.team.includes(h)) return lendTo(h); delete c.grow[c.help]; c.help = c.help === h ? '' : h; delete c.grow[h]; }

@@ -1,6 +1,6 @@
 /* 英雄の一覧と、1体ずつの画面 */
 'use strict';
-const hv = { q: '', fac: '', tag: '', show: 'list', field: 'p', src: '' };
+const hv = { q: '', f: noSift(), show: 'list', field: 'p', src: '' };
 const heroFac = h => piece(h === 'Twins' ? 'Elijah' : h).faction, JOB_EN = { 'タンク': 'Tank', '戦士': 'Warrior', '暗殺者': 'Rogue', '射手': 'Marksman', '魔導士': 'Mage', 'サポート': 'Support' }, heroJob = h => { const j = piece(h === 'Twins' ? 'Elijah' : h).job; return L(j, JOB_EN[j]); };
 const found = (h, q) => kana(heroName(h)).includes(q) || kana(h).includes(q);
 /* 出せる評価の出どころ。みんなの投票は集める場所ができてから、メモはファイルを読み込んだ人だけ */
@@ -11,8 +11,8 @@ const gmark = (g, x = '') => `<b class="g${x}" data-g="${g || ''}">${g || '–'}
 const heroBtn = h => `<button type="button" class="hero" data-a="hero" data-v="${esc(h)}">${medal(h, true)}<b>${nameHTML(heroName(h))}</b></button>`;
 
 function heroHits() {
-  const q = kana(hv.q), list = ALLHEROES().filter(h => (!hv.fac || heroFac(h) === hv.fac) && (!hv.tag || INFO[h]?.[2].includes(hv.tag)) && (!q || found(h, q)));
-  return `<p class="muted small num">${L(`${list.length}体`, `${list.length} heroes`)}</p><div class="heroes four">${list.map(heroBtn).join('')}</div>`;
+  const q = kana(hv.q), list = ALLHEROES().filter(h => fits(h, hv.f) && (!q || found(h, q)));
+  return `${siftLine(hv.f, list.length, q, true)}<div class="heroes four">${list.map(heroBtn).join('')}</div>`;
 }
 function tierRows() {
   const src = srcNow(), at = Object.fromEntries(GRADES.map(g => [g, []])), none = [];
@@ -28,7 +28,7 @@ function heroesPage() {
   return `${headBar(L('英雄情報', 'Heroes'), 'heroes')}<div class="stack">
     <div class="seg slim">${pick('hshow', 'list', `${svg('person', 17)} ${L('一覧', 'List')}`, hv.show === 'list')}${pick('hshow', 'tier', `${svg('chart', 17)} ${L('ティア', 'Tiers')}`, hv.show === 'tier')}</div>
     ${hv.show === 'list' ? `<input type="search" id="hq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(hv.q)}">
-      ${facChips('hfac', hv.fac, L('すべて', 'All'))}<div class="chips">${Object.entries(INFO_TAGS).map(([k, t]) => pick('htag', k, L(...t), hv.tag === k)).join('')}</div><div id="hhits">${heroHits()}</div>`
+      ${sifter('hhits', hv.f, { tags: true })}<div id="hhits">${heroHits()}</div>`
     : `<div class="seg slim">${Object.entries(FIELDS_S).map(([k, t]) => pick('hfield', k, t, hv.field === k)).join('')}</div>
       ${s.length > 1 ? `<div class="seg slim">${s.map(([k, t]) => pick('hsrc', k, t, src === k)).join('')}</div>` : ''}${tierRows()}`}</div>
     ${hv.show === 'tier' && src !== 'memo' ? voteDock() : ''}`;
@@ -77,7 +77,7 @@ const heroSheet = h => open(heroName(h), v => {
 const heroAct = {
   hero: h => heroSheet(h),
   hshow: v => { hv.show = v; render(); },
-  hfac: v => { hv.fac = v; redraw(); }, htag: v => { hv.tag = hv.tag === v ? '' : v; redraw(); }, hfield: v => { hv.field = v; redraw(); }, hsrc: v => { hv.src = v; redraw(); },
+  sift, siftoff: siftOff, hfield: v => { hv.field = v; redraw(); }, hsrc: v => { hv.src = v; redraw(); },
   vote: x => { const [k, g] = x.split('|'); setVote(view.h, k, g); drawKeep(); },
 };
 document.addEventListener('input', e => { if (e.target.id === 'hq') { hv.q = e.target.value; $('#hhits').innerHTML = heroHits(); } });
