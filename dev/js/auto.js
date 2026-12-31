@@ -140,7 +140,7 @@ function drawFoe(v) {
     <input type="search" id="q" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">
     ${facChips('foefac', v.fac, L('人気', 'Popular'))}</div>
     <input type="file" id="shotfile" accept="image/*" hidden>
-    <div id="hits">${foeHits(v)}</div>`}`;
+    ${egBox('foe')}<div id="hits">${foeHits(v)}</div>`}`;
 }
 const facChips = (a, now, all, extra = []) => `<div class="chips">${['', ...Object.keys(HEROES), ...extra].map(k => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${now === k}">${k ? facMark(k, 15) || '<i style="background:#e08e00"></i>' : ''}${k ? facName(k) : all}</button>`).join('')}</div>`;
 const ALLHEROES = () => ['Twins', ...Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).map(p => p.id)];

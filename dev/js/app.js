@@ -529,7 +529,7 @@ function doText() {
 
 /* バックアップ */
 const backupSheet = () => open(L('バックアップ', 'Backup'), () => `
-  <div class="stats">${[['mark', db.saved.length, L('編成', 'Teams')], ['person', Object.keys(db.roster).length, L('英雄', 'Heroes')], ['peak', db.clears.length, 'AFK']].map(([i, n, t]) => `<div>${svg(i, 26)}<b class="num">${n}</b><small>${t}</small></div>`).join('')}</div>
+  <div class="stats">${[['mark', db.saved.length, L('編成', 'Teams')], ['person', Object.keys(db.roster).length, L('英雄', 'Heroes')], ['peak', db.clears.length, L('ステージ', 'Stages')]].map(([i, n, t]) => `<div>${svg(i, 26)}<b class="num">${n}</b><small>${t}</small></div>`).join('')}</div>
   <p class="small">${L('データはこの端末の中だけにあります。機種変更の前に書き出してください。', 'Your data lives only on this device. Export it before you change phones.')}${db.backupAt ? `<br><span class="muted">${L('前回', 'Last')} ${new Date(db.backupAt).toLocaleDateString(L('ja-JP', 'en-US'))}</span>` : ''}</p>
   <div class="two"><button type="button" class="btn main" data-a="dobackup"${db.saved.length || db.maps.length || Object.keys(db.roster).length || Object.keys(faces).length || nVotes(db.votes) || db.clears.length ? '' : ' disabled'}>${svg('share', 18)}${L('書き出し', 'Export')}</button><button type="button" class="btn" data-a="restore">${svg('box', 18)}${L('読み込む', 'Import')}</button></div>
   <input type="file" id="file" hidden>
@@ -593,7 +593,7 @@ function bringIn(raw, grown, mine) {
   const done = [
     nPut && (mine ? L(`${nPut}体の育成を足しました`, `${nPut} heroes added`) : L(`${got.length}体の育成を読み込みました`, `${got.length} heroes imported`)),
     (add || upd) && L(`編成を${add}件追加、${upd}件更新しました`, `${add} teams added, ${upd} updated`),
-    clears.length && L(`AFKステージの記録を${clears.length}件足しました`, `${clears.length} stage clears added`), nNew > 0 && L(`ティアを${nNew}件足しました`, `${nNew} ratings added`),
+    clears.length && L(`ステージの記録を${clears.length}件足しました`, `${clears.length} stage clears added`), nNew > 0 && L(`ティアを${nNew}件足しました`, `${nNew} ratings added`),
     gotPics && L(`${nPics}体の顔を読み込みました`, `${nPics} faces imported`),
   ].filter(Boolean);
   toast(done.length ? done.join(L('。', '. ')) : got.length || c.saved.length || nPics || Object.keys(votes).length || raw.clears?.length ? L('ファイルの内容は、もう全部入っています', 'Everything in the file is already here') : L('ファイルに育成も編成も入っていませんでした', 'The file has no heroes or teams'));
@@ -664,7 +664,7 @@ document.addEventListener('keydown', e => { const t = e.target.closest?.('[data-
 document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.target.value; $('#hits').innerHTML = view.foe ? foeHits(view) : pickHits(view); } });
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) restore(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
-$('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['heroes', 'person', L('英雄', 'Heroes')], ['stage', 'peak', L('AFK', 'AFK')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
+$('#tabs').innerHTML = [['auto', 'hex', L('編成', 'Build')], ['heroes', 'person', L('英雄', 'Heroes')], ['stage', 'peak', L('ステージ', 'Stages')], ['list', 'mark', L('保存', 'Saved')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
 load(); loadFaces(); loadNotes(); loadCrowd();
 $('#newer').innerHTML = `${svg('fresh', 20)}<span>${L('新しい版があります。タップで更新', 'New version. Tap to update')}</span>`;
 takeLink();
