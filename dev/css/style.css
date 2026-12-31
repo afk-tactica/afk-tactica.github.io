@@ -483,3 +483,5 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 .slots.six .kc { width: 100%; max-width: 58px; } .box summary svg { vertical-align: -3px; margin-right: 6px; } .stage .seen { grid-template-columns: 72px 1fr; }
 @media (max-width: 380px) { html[lang=en] .arts button { gap: 6px; padding: 6px; font-size: 13.5px; letter-spacing: -.02em; } html[lang=en] .arts svg { width: 26px; height: 26px; } html[lang=en] .stack > .seg.slim button:has(small) { font-size: 11px; letter-spacing: -.03em; padding: 0 2px; } html[lang=en] .slots.six .face { font-size: 10px; letter-spacing: -.04em; } }
 @media (max-width: 380px) { html[lang=en] .fight .art, html[lang=en] .team .art { font-size: 14px; letter-spacing: -.03em; overflow-wrap: normal; gap: 4px; } html[lang=en] .art svg { width: 22px; height: 22px; } }
+/* 配置の図 */
+.board.place { display: block; width: 100%; max-width: 420px; margin: 6px auto 0; } .place [data-a] { cursor: pointer; } .offs.who { margin-top: 6px; } .chip.in { border-color: #9fdcc3; background: #e2f6ed; } .filmrow + .scanin { margin-top: 8px; }
