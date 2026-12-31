@@ -42,20 +42,32 @@ async function takeFilm(file) {
 async function filmTeam() {
   const v = view; if (v.scan) return; if (!v.pick) keepStage(); const file = v.film?.file || await filmGet(v.c.id); if (!file || view !== v) return;
   v.scan = 'film'; v.done = 0; drawKeep(); $('#scanbar')?.scrollIntoView({ block: 'center' });
-  const tick = scanTick(v), url = URL.createObjectURL(file), el = document.createElement('video'); let place = null, won = null;
+  const tick = scanTick(v), url = URL.createObjectURL(file), el = document.createElement('video'); let place = null, won = null, fight = null;
   const wait = (name, go) => new Promise((ok, ng) => { const t = setTimeout(() => ng(new Error('slow')), 8000); el['on' + name] = () => { clearTimeout(t); ok(); }; el.onerror = () => { clearTimeout(t); ng(new Error('bad')); }; go(); });
   try {
     Object.assign(el, { muted: true, playsInline: true, preload: 'auto' }); await wait('loadeddata', () => { el.src = url; el.load(); });
-    const d = el.duration, look = async (t, only, deep) => { await wait('seeked', () => { el.currentTime = t; }); await tick(); return readView(el, el.videoWidth, el.videoHeight, tick, only, deep); };
+    const d = el.duration, look = async t => { await wait('seeked', () => { el.currentTime = t; }); await tick(); return viewOf(el, el.videoWidth, el.videoHeight); };
     if (!Number.isFinite(d) || !el.videoWidth) throw new Error('bad');
-    const first = [.1, .6, 1.1, 1.6, 2.2, 3, 4, 5, 6.5, 8, 10, 12, 15].filter(t => t < d);
-    for (let i = 0; i < first.length && !place; i++) { place = await look(first[i], 'place', i < 2); v.done = (i + 1) / first.length * .4; }
-    v.done = .4;
-    /* 後ろから戻りながら探す。同じ画面の縮んだもの（撮った直後の見本など）より、画面いっぱいのものを選ぶ */
-    for (let t = d - .15, n = 0, late = 0; t > 0 && n < 50 && late < 5; n++, t -= n < 24 ? .6 : 1.5) { const x = await look(t, 'won'); if (x && (!won || x.size > won.size * 1.05 || Math.abs(x.size / won.size - 1) < .05 && (!won.no && x.no || x.cards.length > won.cards.length))) won = x; if (won) { late++; if (won.size > .9 && won.no && won.art && late > 1) break; } v.done = Math.min(.97, .4 + n / 50 * .57); }
+    /* 同じ画面の縮んだもの（撮った直後の見本など）より、画面いっぱいで、番号と英雄がそろったものを選ぶ */
+    const keep = x => { if (x && (!won || x.size > won.size * 1.05 || Math.abs(x.size / won.size - 1) < .05 && (!won.no && x.no || !won.art && x.art || x.cards.length > won.cards.length))) won = x; return !!x; };
+    /* 前から見て、結果の画面、「戦闘」を押す前の画面、戦いの始まりを探す。戦いが見つかったら、そこで止める */
+    const end = Math.min(d, 30);
+    for (let t = .1, n = 0; t < end && !fight; n++, t += won || n > 8 ? .4 : .5) {
+      const o = await look(t); v.done = t / end * .6;
+      if (won && won.size > .9 && won.no && won.art ? scTabs(o.px) : keep(await viewWon(o, tick))) continue;
+      if (!place && !won && n < 12 && (place = await viewPlace(o, tick))) continue;
+      if (!scBars(o.px)) continue;
+      /* 帯が出てから動き出すまでは短いので、少し戻って細かく見る */
+      const list = []; let cv = null, most = 0;
+      for (let q = Math.max(0, t - .5); q < Math.min(d, t + .5); q += .1) { const p = await look(q), f = scBars(p.px); if (!f) continue; list.push(f); const m = Object.keys(f.mine).length; if (m > most) { most = m; cv = p.cv; } if (list.length > 5) break; }
+      fight = cv && viewFight(cv, list);
+    }
+    v.done = .6; if (!place && !fight) for (const t of [.1, .6]) if (t < d && !place) place = await viewPlace(await look(t), tick, true);   // 画面の縦の長さがちがう端末
+    /* 結果の画面が前になければ、後ろから戻りながら探す */
+    for (let t = d - .15, n = 0, late = 0, got = !!won; !got && t > 0 && n < 50 && late < 5; n++, t -= n < 24 ? .6 : 1.5) { keep(await viewWon(await look(t), tick)); if (won) { late++; if (won.size > .9 && won.no && won.art && late > 1) break; } v.done = Math.min(.97, .6 + n / 50 * .37); }
   } catch { if (view !== v) return; } finally { el.removeAttribute('src'); el.load(); URL.revokeObjectURL(url); v.scan = ''; }
   if (view !== v) return; if (!v.pick) keepStage();
-  const r = joinRead(won, place); if (!r) { drawKeep(); return toast(L('動画に、編成の画面が見つかりませんでした', 'No team screen was found in the video')); }
+  const r = joinRead(joinRead(won, place), fight); if (!r) { drawKeep(); return toast(L('動画に、結果の画面とリプレイの始まりが見つかりませんでした', 'No result screen or start of a replay was found in the video')); }
   useRead(v, r);
 }
 
@@ -75,7 +87,7 @@ function fillThumbs() {
 function filmField(v) {
   const c = v.c, on = v.film || c.video; if (!v.film && c.video) fillThumbs();
   return `<div class="field"><span>${L('プレイ動画', 'Video')}</span>${v.reading ? `<p class="busy" role="status">${L('動画を読んでいます', 'Reading the video')}</p>` : on ? `<div class="filmrow">${tile(v.film ? v.film.thumb : thumbs[c.id], v.film ? v.film.d : c.video.d, v.film ? '' : c.id)}<div><small class="num">${mb(v.film ? v.film.file.size : c.video.s)}</small><button type="button" class="btn" data-a="stfile">${L('選び直す', 'Change')}</button><button type="button" class="btn danger" data-a="stnofilm">${L('外す', 'Remove')}</button></div></div>${v.scan ? '' : `<button type="button" class="btn scanin" data-a="stfilmread">${svg('camera', 22)}${L('動画から編成と配置を読む', 'Read the team from the video')}</button>`}`
-    : `<button type="button" class="btn scanin" data-a="stfile">${svg('play', 22)}${L('端末の動画を貼る', 'Attach a video')}</button><p class="small muted">${L('「戦闘」を押す前から勝った後のダメージの画面まで写っていれば、編成と配置も入ります。', 'If it runs from before the battle to the damage screen, the team and placement are filled in too.')}</p>`}<input type="file" id="stfile" accept="video/*" hidden></div>`;
+    : `<button type="button" class="btn scanin" data-a="stfile">${svg('play', 22)}${L('録画を貼って読む', 'Read a recording')}</button>`}<input type="file" id="stfile" accept="video/*" hidden></div>`;
 }
 const filmSheet = async id => {
   const c = db.clears.find(x => x.id === id), f = await filmGet(id);
