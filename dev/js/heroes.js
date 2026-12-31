@@ -50,7 +50,7 @@ const steps = t => esc(t).replace(/\+(?:5|10|15)(?=で)|at \+(?:5|10|15)/gi, '<b
 function heroSkills(h) {
   const list = SKILLS[h];
   if (!list) return `<p class="soon">${svg('clock', 20)}${L('準備中', 'Coming soon')}</p>`;
-  return `<ol class="skills">${list.map(([ja, en, cd, tja, ten], i) => { const n = L(ja || en, en); return `<li data-k="${i}"><p><span class="slot">${SLOTS[i][0]}</span>${n ? `<b>${esc(n)}</b>` : ''}<small class="num">${cd ? `${svg('clock', 13)}${L(`${cd}秒`, `${cd}s`)} ` : ''}${SLOTS[i][1]}</small></p><p>${i === 4 ? steps(L(tja, ten)) : esc(L(tja, ten))}</p></li>`; }).join('')}</ol>
+  return `<ol class="skills">${list.map(([ja, en, cd, tja, ten], i) => { const n = L(ja || en, en); return `<li data-k="${i}"><p><span class="slot">${SLOTS[i][0]}</span>${n ? `<b>${esc(n)}</b>` : ''}<small class="num">${cd ? `${svg('clock', 13)}${L(`${cd}秒`, `${cd}s`)} ` : ''}${SLOTS[i][1]}</small></p><p>${termed(i === 4 ? steps(L(tja, ten)) : esc(L(tja, ten)))}</p></li>`; }).join('')}</ol>
     <p class="muted small">${L(`数値は、いちばん上まで上げたとき。${SKILLS_ON.replace(/-/g, '/')}の`, `Numbers are at max level, from `)}<a href="https://github.com/arnecls/afjk-characters" target="_blank" rel="noopener noreferrer">afjk-characters</a>${L('を元に、短く書き直したもの', ` on ${SKILLS_ON}, reworded`)}</p>`;
 }
 const prydwen = `<a class="src" href="https://www.prydwen.gg/afk-journey/characters" target="_blank" rel="noopener noreferrer">${svg('globe', 22)}<span><b>Prydwen</b>${L('ティアとくわしい評価（英語）', 'Tiers and full reviews')}</span></a>`;
@@ -67,7 +67,7 @@ const heroSheet = h => open(heroName(h), v => {
   const [ja, en, tags] = INFO[v.h] || ['', '', ''], fa = heroFac(v.h), rec = recordOf(v.h), mine = db.roster[v.h];
   return `<div class="bio">${mine && usable(mine) ? card(v.h, mine) : medal(v.h, true)}<div><p class="kind"><span>${facMark(fa, 18)}${facName(fa)}</span><span>${svg(jobIcon(v.h), 18)}${heroJob(v.h)}</span></p><p>${L(ja, en)}</p></div></div>
     ${heroFacts(v.h)}
-    ${tags ? `<div class="tags">${[...tags].map(k => `<span>${L(...INFO_TAGS[k])}</span>`).join('')}</div>` : ''}
+    ${tags ? `<div class="tags">${[...tags].map(k => TAGTERMS[k] ? `<button type="button" data-a="term" data-v="t:${k}:${esc(v.h)}">${L(...INFO_TAGS[k])}${svg('info', 14)}</button>` : `<span>${L(...INFO_TAGS[k])}</span>`).join('')}</div>` : ''}
     <h3 class="cap">${L('スキル', 'Skills')}${info('skills')}</h3>${heroSkills(v.h)}
     ${rec.length ? `<h3 class="cap">${L('頂上リーグの記録', 'Supreme League record')}${info('hrec')}</h3><div class="recs">${rec.slice(0, 3).map(g => `<div><span class="medals">${g.core.map(x => tagged(x)).join('')}</span>${wl(g.w, g.l, L('この組み合わせの記録', 'Record of this core'))}</div>`).join('')}</div>` : ''}
     <h3>${L('Prydwenのティア', 'Prydwen tiers')}</h3>${heroMemo(v.h)}

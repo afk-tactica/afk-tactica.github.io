@@ -6,7 +6,7 @@ const CHARM_INFO = { url: 'https://www.afk.global/afk-journey/charms', seen: '20
 /* 種類ごとに上がるもの */
 const STAT = {
   atk: ['攻撃力', 'ATK'], hp: ['HP', 'HP'], def: ['防御力', 'DEF'], haste: ['速度', 'Haste'], aspd: ['攻撃速度', 'ATK SPD'], crit: ['クリティカル率', 'Crit'], cdmg: ['クリティカル増幅', 'Crit DMG'],
-  exec: ['とどめの威力', 'Execution'], ult: ['必殺技の威力', 'Ultimate power'], skill: ['スキルの威力', 'Skill power'], heal: ['回復量', 'Healing'], vit: ['受ける回復', 'Vitality'], energy: ['被弾時のエネルギー', 'Energy on hit'], drain: ['ライフ吸収', 'Life drain'], cres: ['クリティカル耐性', 'Crit resist'],
+  exec: ['処断', 'Execution'], ult: ['必殺技の威力', 'Ultimate power'], skill: ['スキルの威力', 'Skill power'], heal: ['治療', 'Healing'], vit: ['治癒', 'Vitality'], energy: ['被ダメSP回復力', 'Energy on hit'], drain: ['ライフスティール', 'Life drain'], cres: ['クリティカル抵抗', 'Crit resist'],
 };
 /* 日本語名は Stargazer の日本語と英語の一覧を照らし合わせたもの（2026-12-31） */
 const CHARMJA = { Balanced: '均衡', Acute: '鋭敏', Bloodlust: '嗜血', Butcher: 'ブッチャー', Reaper: '死神', Titanic: '巨人', Blast: '破裂', Arcane: '魔力', Vigorous: '強健', Glory: '栄光', Ironwall: '鉄壁', Focus: '凝集力', Bear: 'ビッグベアー', Cheetah: 'チーター', Sturdy: '堅固', Eagle: 'ファルコン', Insight: '予知', Healer: '医者', Wizard: 'ウィザード', Recovering: '蘇生', Swift: '俊敏', Mystic: '秘術', Combative: '格闘', Energy: 'SP', Gale: '疾風', Ruthless: '冷血', Overloaded: '過負荷', Destructive: '壊滅', Resolute: '意志', Sorcery: '妖術' };
@@ -35,7 +35,7 @@ const SETS = [
   ['jbow', '攻撃速度+50。通常攻撃で回復する', '+50 ATK SPD, and normal attacks heal', 'Marilee, Odie, Cecia, Bryon, Dionel, Sinbad, Silven, Gwyneth, Kazim, Senea'],
   ['jstar', 'クリティカル+40。周りの敵にも当たる', '+40 Crit, and crits splash nearby', 'Valen, Eironn, Korin, Rhys, Atalanta, Walker, Lenya, Talene, Lily May, Kulu'],
   ['mark', '3秒動かないと、ダメージ+24%と速度+20', 'After 3s on one tile, +24% damage and +20 Haste', 'Carolina, Cyran, Indris, Nazrik, Aliceth, Nerion, Galahad, Eryndor'],
-  ['chart', '継続ダメージを与えた敵の数だけ攻撃力が上がり、敵の防御力-26%', 'More ATK per enemy with your damage over time, and their DEF -26%', 'Satrana, Bonnie, Shadewing'],
+  ['chart', '持続ダメージを与えた敵の数だけ攻撃力が上がり、敵の防御力-26%', 'More ATK per enemy with your damage over time, and their DEF -26%', 'Satrana, Bonnie, Shadewing'],
   ['jshield', '近くの敵1体ごとに被ダメージ-10%（最大30%）', '10% less damage per adjacent enemy, up to 30%', 'Brutus, Seth, Soren, Lucca, Hodgkin, Thador, Kordan, Hepler, Alna, Karma, Grizzle'],
   ['jshield', '8秒ごとに、近くの味方へシールド', 'Shields nearby allies every 8s', 'Lumont, Antandra, Ulmus, Callan, Dunlingr'],
   ['jshield', '自分が付けるシールド+26%。付いた味方の防御力も上がる', '+26% shields you give, and more DEF for those allies', 'Lucius, Scarlita, Pang, Daimon, Baelran, Tilaya'],
@@ -45,7 +45,7 @@ const SETS = [
   ['jbow', '真後ろの味方の遠距離ダメージ+12%', '+12% ranged damage for the ally right behind', 'Niru, Reinier, Hugin, Pandora, Gunnar'],
   ['sword', '真前の味方の近接ダメージ+14%', '+14% melee damage for the ally right in front', 'Rowan, Fay, Koko, Lorsan, Isabella'],
   ['share', '8秒ごとに、近くの味方の攻撃力+10%', '+10% ATK for nearby allies every 8s', 'Thoran, Shakir, Sonja, Phraesto, Twins, Sherlock Holmes'],
-  ['jstar', '毎秒エネルギー+40。必殺技のたびに敵全体へダメージ', '+40 Energy per second, and ultimates hit every enemy', 'Cassadee, Mirael, Arden, Parisa, Tasi, Natsu, Lucy, Cryonaia, Shemira, Saida, Mehira, Frieren, Tephesia, Aster, Taichi & Agumon'],
+  ['jstar', '毎秒SP+40。必殺技のたびに敵全体へダメージ', '+40 Energy per second, and ultimates hit every enemy', 'Cassadee, Mirael, Arden, Parisa, Tasi, Natsu, Lucy, Cryonaia, Shemira, Saida, Mehira, Frieren, Tephesia, Aster, Taichi & Agumon'],
   ['person', '自分と呼び出した味方の攻撃力+24%、防御力+40%', '+24% ATK and +40% DEF for you and your summons', 'Florabelle, Zanie, Aurora, Laios, Peggy, Lamentis'],
   ['swap', '自分のスキルで動くと、攻撃力+36%', '+36% ATK after moving with your own skill', 'Berial, Temesia, Alsa, Harak, Athalia, Ravion, Himmel, Estrilda'],
   ['jdagger', '開始から12秒、ダメージ+24%と速度+30', '+24% damage and +30 Haste for the first 12s', 'Vala, Viperian, Nara, Faramor, Pippa, Marcille, Voracia, Marene'],

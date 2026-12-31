@@ -3,7 +3,7 @@
 
 /* アプリの中で使う版の数。更新の知らせと、端末の内容を残す仕組みが見る。直して公開するたびに1つ増やし、sw.js の番号と同じにする（tools/check.js が確かめる）。
    使う人に見せる番号（1.1.2 など）は js/log.js */
-const VERSION = 41;
+const VERSION = 42;
 /* 目印（id）を変えたときの対応表。{ 前の目印: 今の目印 }。端末に残っている古い目印を、開いたときに直す。
    例 hero: { Tumble: 'Tamble' } 。一度公開した目印は、消すときも変えるときも必ずここに書く */
 const RENAMED = { hero: {}, map: {}, art: {}, mode: {} };
@@ -227,7 +227,7 @@ const PAIRS = { Elijah: 'Twins', Lailah: 'Twins' };
 /* [目印, 名前, 印の向き] front は前の英雄、back は後ろの英雄に印が付く。人数には数えない。 */
 const SPIRITS = [
   ['spirit-matter', '物質の楔', 'front'],
-  ['spirit-power', '力の楔', 'back'],
+  ['spirit-power', '権能の楔', 'back'],
   ['spirit-graveborn', 'グレイブボーンの幻霊', 'front'],
   ['spirit-lightbearer', '耀光の幻霊', 'front'],
   ['spirit-mauler', '蛮血の幻霊', 'front'],
@@ -264,7 +264,7 @@ const SPLIT = {
   'ヤマト＆ガブモン': 'ヤマト＆|ガブモン', 'ラメンティス': 'ラメン|ティス', 'ディアグレス': 'ディア|グレス',
   'エイドリアン': 'エイド|リアン', 'シンドバッド': 'シンド|バッド', 'フェルガルド': 'フェル|ガルド',
   'アンダンドラ': 'アンダ|ンドラ', 'ヴェパリアン': 'ヴェパ|リアン', 'グレイブボーンの幻霊': 'グレイブ|の幻霊',
-  '物質の楔': '物質|の楔', '耀光の幻霊': '耀光|の幻霊', '蛮血の幻霊': '蛮血|の幻霊', '緑裔の幻霊': '緑裔|の幻霊',
+  '物質の楔': '物質|の楔', '権能の楔': '権能|の楔', '耀光の幻霊': '耀光|の幻霊', '蛮血の幻霊': '蛮血|の幻霊', '緑裔の幻霊': '緑裔|の幻霊',
   'Granny Dahnie': 'Granny|Dahnie', 'Plague Creeper': 'Plague|Creeper', 'Crystal Beetle': 'Crystal|Beetle', 'Wedge of Matter': 'Matter|Wedge', 'Wedge of Power': 'Power|Wedge', Florabelle: 'Flora|belle',
   Tidesurge: 'Tide|surge', Healwind: 'Heal|wind', Candleflame: 'Candle|flame', Coreforge: 'Core|forge',
   Meteorfall: 'Meteor|fall', Bladesummon: 'Blade|summon', Bladestorm: 'Blade|storm', Hurricane: 'Hurri|cane',
@@ -275,4 +275,4 @@ const SPLIT = {
 for (const o of [ART, SPLIT]) Object.setPrototypeOf(o, null);
 
 /* 文字から読み込むときの別の呼び方 */
-const ALIASES = { '太一': 'Taichi & Agumon', 'モンモン': 'Smokey & Meerky', 'ヤマト': 'Yamato & Gabumon', '幻霊グレイブ': 'spirit-graveborn' };
+const ALIASES = { '太一': 'Taichi & Agumon', 'モンモン': 'Smokey & Meerky', 'ヤマト': 'Yamato & Gabumon', '幻霊グレイブ': 'spirit-graveborn', '力の楔': 'spirit-power' };
