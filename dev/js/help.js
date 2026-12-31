@@ -26,7 +26,7 @@ const HELP = {
     [`<span class="lend">${medal('Rolan')}${lentMark()}</span>`, L('借りた英雄', 'Borrowed hero'), L('ほかの人から英雄を借りて6人で勝ったときは、6人目に入れます。', 'If you borrowed a hero and won with six, put them in the sixth spot.')],
     [glyph('play'), L('プレイ動画', 'Video'), L('勝った後の結果の画面で、画面の録画を始めて「リプレイ」を押します。英雄が動き出したら、画面の録画を止めます。長く写っても読めます。貼るだけで編成と配置が入ります。動画はこの端末の中に残り、外には送りません。バックアップにも入らないので、元の録画も残しておいてください。', 'On the result screen after a win, start a screen recording and tap Replay. Once the heroes move, stop the recording. A longer one works too. Attach it and the team and placement are filled in. It stays on this device and is not in the backup, so keep the original.')],
     [glyph('link'), L('送る', 'Send'), L('リンクを送ると、相手の画面に同じ編成が出ます。動画は、続けて別に送ります。', 'Send the link and the same team opens on their screen. The video is sent separately.')]]],
-  build: [L('編成', 'Build'), () => [
+  build: [L('編成作成', 'Build'), () => [
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
     [cluster(5), L('頂上リーグ', 'Supreme League'), L('5編成を組みます。3勝以上する見込みが高い順です。2人と続けて戦うときは「2連戦」を選びます。', 'Five teams, ordered by the chance to win three or more. Pick "Two in a row" when you fight two opponents back to back.')],
@@ -87,7 +87,7 @@ const HELP = {
     [glyph('tap'), L('確認', 'Checking'), L('自信がないカードは黄色で上に出ます。どのカードも、タップすると直せます。', 'Cards it is not sure about are shown on top in yellow. Tap any card to correct it.')],
     [glyph('box'), L('今の入力', 'What you have now'), L('反映する前に、読んだ内容に替えるか、今の入力を残してない英雄だけ足すかを選べます。写っていない英雄とアクセサリは変わりません。', 'Before anything changes, choose to use what was read or to keep yours and add only missing heroes. Heroes not in the images and accessories stay as they are.')],
     ['', '', L('画像はこの端末の中だけで読み、どこにも送りません。名前を直した英雄は、小さな顔だけをこの端末に覚えて、次から読めるようにします。', 'Images are read on this device only and never sent. When you correct a name, only a small face is remembered on this device so it can be read next time.')]]],
-  roster: [L('英雄育成', 'My heroes'), () => [
+  roster: [L('育成登録', 'Add heroes'), () => [
     [glyph('camera'), L('スクショでまとめて登録', 'From screenshots'), L('ゲームの英雄の一覧を撮った画像から、ランクと武器を一度に入れられます。', 'Fills in ranks and weapons from pictures of your hero list in the game.')],
     [glyph('tap'), L('ランクを選択', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、使える編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
     ['<b class="gl num">5</b>', L('編成できるまで', 'Until you can build'), L('勝敗の記録がある5人がそろうと、編成が出ます。上から順に入れるのが近道です。', 'A team appears once you own five heroes with a battle record together. Going down the list is the quickest way.')],
@@ -101,7 +101,7 @@ const HELP = {
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
     [`<svg width="40" height="44" viewBox="-20 -22 40 44" aria-hidden="true"><polygon points="${hex(0, 0, 19)}" fill="#1c2134" stroke="#ffc55a" stroke-width="2" stroke-dasharray="4 3"/><path d="M0-9l8 7-8 12-8-12z" fill="none" stroke="#ffdc9a" stroke-width="2"/></svg>`, L('ひし形', 'Diamond'), L('残響を選びます。左下が味方、右上が敵です。', 'Choose the artifact. Lower left is yours, upper right is the enemy\'s.')],
     ['<b class="gl">●</b>', L('名前の横の丸', 'Dot by the name'), L('保存した後に変えたところがある印です。', 'You have changes that are not saved.')]]],
-  list: [L('保存した編成', 'Saved teams'), () => [
+  list: [L('保存編成', 'Saved teams'), () => [
     [cluster(3), L('セット', 'Set'), L('殿堂アリーナは3編成、頂上リーグは5編成を1つのセットで残します。その他は、まとめて保存したときだけセットになります。', 'Supreme Arena keeps three teams as one set, Supreme League five. Other makes a set only when you save teams together.')],
     [glyph('tap'), L('タップ', 'Tap'), L('マップとメモを見られます。並びを直したり、別の場所に移したりできます。', 'Opens the board and the note. You can change the layout or move the team.')],
     [glyph('plus'), L('手動配置', 'Place by hand'), L('空のマップから、自分で英雄を置けます。セットの空いた枠の＋からも始められます。', 'Put heroes on the board yourself. You can also start from the plus in an empty slot of a set.')]]],

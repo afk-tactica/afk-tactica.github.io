@@ -1,4 +1,4 @@
-/* 「編成」と「育成」の画面。計算は brain.js、共通の部品は app.js にある。 */
+/* 「編成作成」と「育成登録」の画面。計算は brain.js、共通の部品は app.js にある。 */
 'use strict';
 /* 遊び方の一覧。[名前, 編成の数, マップの並び]。数は5まで、0は自由。マップが決まっているイベントは3つ目に並べて書く。
    例 duel: [L('ギルド対決', 'Guild Duel'), 3, ['arena-1', 'sa-1', 'sa-11']] */
@@ -80,7 +80,7 @@ function autoPage() {
     const m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${MODES[a.mode][2] || a.mode === 'hall' && (thisWeek() || nextWeek()) ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('マップを変更', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
       ${two ? `<div class="pairup">${[i, i + SECOND].map(k => `<div>${vs(k)}</div>`).join('')}</div>` : vs(i)}</div>`; };
-  return `${headBar(L('編成', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('英雄育成', 'My heroes')}">${svg('person', 20)}${owned() ? `<span class="num">${owned()}</span>` : `<span>${L('育成', 'Heroes')}</span>`}</button>`)}<div class="stack">
+  return `${headBar(L('編成作成', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('育成登録', 'Add heroes')}">${svg('person', 20)}${owned() ? `<span class="num">${owned()}</span>` : `<span>${L('育成登録', 'Add heroes')}</span>`}</button>`)}<div class="stack">
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${a.mode === k}">${cluster(n)}${t}</button>`).join('')}</div>
     ${a.mode === 'peak' ? `<div class="row"><div class="seg slim grow">${[[0, L('1戦', 'One match')], [1, L('2連戦', 'Two in a row')]].map(([k, t]) => `<button type="button" data-a="two" data-v="${k}" aria-pressed="${+a.two === k}">${t}</button>`).join('')}</div>${info('peak')}</div>${two ? '' : `<p class="hint">${L('予選とスイスは、相手が空のままで編成', 'Qualifiers and Swiss: leave enemies empty')}</p>`}` : ''}
     ${other ? `<div class="seg slim evts">${[...Object.entries(PRESETS), ['free', [L('フリー編成', 'Free build')]]].map(([k, [t]]) => `<button type="button" data-a="preset" data-v="${k}" aria-pressed="${a.kind === k}">${t}</button>`).join('')}</div>
@@ -176,7 +176,7 @@ const bar = () => {
 function rosterPage() {
   const a = KEYHEROES.slice(0, FIRST), b = KEYHEROES.slice(FIRST), c = Object.keys(db.roster).filter(h => !KEYHEROES.includes(h));
   const rest = (k, t, x, on) => x.length ? `<details class="box" data-k="${k}"${on ? ' open' : ''}><summary>${t}<span class="muted num">${x.length}</span></summary><div class="hrs">${x.map(h => heroRow(h)).join('')}</div></details>` : '';
-  return `${headBar(L('英雄育成', 'My heroes'), 'roster')}
+  return `${headBar(L('育成登録', 'Add heroes'), 'roster')}
     <div class="stack">${homeNote()}<div class="legend"><span class="cap"><b>${L('ランク', 'Rank')}</b>${info('rank')}</span><span class="cap"><b>${L('武器', 'Weapon')}</b>${info('gear')}</span><span class="cap"><b>${L('アクセ', 'Accessory')}</b>${info('charm')}</span></div>${Object.keys(db.roster).some(bareNeck) ? `<button type="button" class="btn" data-a="wearall">${svg('gem', 18)}${L('おすすめアクセを一括装着', 'Give everyone the recommended accessory')}</button>` : ''}<button type="button" class="btn scanin" data-a="scan">${svg('camera', 22)}${L('スクショでまとめて登録', 'Add all from screenshots')}</button><div class="hrs">${a.map(h => heroRow(h)).join('')}</div>
     ${rest('rest', L('ほかの英雄', 'More heroes'), b, restOpen ?? b.some(h => db.roster[h]))}
     ${rest('none', L('計算に使わない英雄', 'Not used in the estimate'), c, false)}
@@ -201,7 +201,7 @@ const firstNote = () => `<button type="button" class="first" data-a="goto" data-
 let install = null;   // Android の Chrome が、ホーム画面に置けると知らせてきたとき
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `
-  <nav class="menu">${[['goto', 'roster', 'person', L('英雄育成', 'My heroes'), owned()], ['goto', 'board', 'board', L('手動配置', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['tour', '', 'tap', L('使い方', 'How to use'), ''], ['about', '', 'info', L('勝率の出どころ', 'Where win rates come from'), ''], ['log', '', 'clock', L('更新履歴', 'Update history'), LOG[0].v], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
+  <nav class="menu">${[['goto', 'roster', 'person', L('育成登録', 'Add heroes'), owned()], ['goto', 'board', 'board', L('手動配置', 'Place by hand'), ''], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || ''], ['backup', '', 'box', L('バックアップ', 'Backup'), ''], ['tour', '', 'tap', L('使い方', 'How to use'), ''], ['about', '', 'info', L('勝率の出どころ', 'Where win rates come from'), ''], ['log', '', 'clock', L('更新履歴', 'Update history'), LOG[0].v], ...(install ? [['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen'), '']] : [])].map(([a, v, i, t, n]) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div></nav><p class="muted small mid">${L('非公式のファンツール', 'Unofficial fan tool')}</p>`, {}, 'side');
 const srcRow = (a, b, real) => `<tr><th>${a}</th><td>${b}</td><td><span class="tag ${real ? 'real' : 'temp'}">${real ? L('記録', 'Data') : L('仮', 'Guess')}</span></td></tr>`;
 const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates come from'), () => `
