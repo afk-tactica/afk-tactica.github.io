@@ -143,7 +143,7 @@ function drawFoe(v) {
     ${egBox('foe')}<div id="hits">${foeHits(v)}</div>`}`;
 }
 /* 英雄の絞り込み。勢力、役割、できること。同じ種類の中は「どれか」、種類の間は「どれも」。英雄を選ぶ画面はすべてこれを使う */
-const SIFTJOBS = { 'タンク': 'jshield', '戦士': 'sword', '魔導士': 'jstar', '射手': 'jbow', '暗殺者': 'jdagger', 'サポート': 'jheart' };
+const SIFTJOBS = { 'タンク': 'jshield', 'ファイター': 'sword', 'メイジ': 'jstar', 'アーチャー': 'jbow', 'レンジャー': 'jdagger', 'サポート': 'jheart' };
 const noSift = () => ({ fac: [], job: [], tag: [] }), sifted = f => f.fac.length + f.job.length + f.tag.length > 0;
 const fits = (h, f) => (!f.fac.length || f.fac.includes(heroFac(h))) && (!f.job.length || f.job.includes(piece(h === 'Twins' ? 'Elijah' : h).job)) && (!f.tag.length || f.tag.some(t => INFO[h]?.[2].includes(t)));
 function sifter(id, f, more = {}) {

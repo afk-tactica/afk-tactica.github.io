@@ -15,8 +15,8 @@ const PICS = new Set('Rolan|Alna|Marene|Athalia|Talene|Dunlingr|Scarlita|Dionel|
 const picOf = id => PICS.has(id) ? `faces/${id.toLowerCase().replace(/[^a-z]/g, '')}.webp` : '';
 const faceOf = id => faces[id] || faces[PAIRS[id]] || picOf(id);
 const faceless = () => ALLHEROES().filter(h => !faceOf(h));
-const jobIcon = id => SPIRITMARK[id]?.[0] || ({ 'サポート': 'jheart', 'タンク': 'jshield', '魔導士': 'jstar', '暗殺者': 'jdagger', '戦士': 'sword', '射手': 'jbow' })[piece(id === 'Twins' ? 'Elijah' : id).job];
-const jobRow = () => [['jshield', 'タンク', 'Tank'], ['sword', '戦士', 'Warrior'], ['jdagger', '暗殺者', 'Rogue'], ['jbow', '射手', 'Marksman'], ['jstar', '魔導士', 'Mage'], ['jheart', 'サポート', 'Support']].map(([i, ja, en]) => `<span>${svg(i, 20)}${L(ja, en)}</span>`).join('');
+const jobIcon = id => SPIRITMARK[id]?.[0] || ({ 'サポート': 'jheart', 'タンク': 'jshield', 'メイジ': 'jstar', 'レンジャー': 'jdagger', 'ファイター': 'sword', 'アーチャー': 'jbow' })[piece(id === 'Twins' ? 'Elijah' : id).job];
+const jobRow = () => [['jshield', 'タンク', 'Tank'], ['sword', 'ファイター', 'Warrior'], ['jdagger', 'レンジャー', 'Rogue'], ['jbow', 'アーチャー', 'Marksman'], ['jstar', 'メイジ', 'Mage'], ['jheart', 'サポート', 'Support']].map(([i, ja, en]) => `<span>${svg(i, 20)}${L(ja, en)}</span>`).join('');
 
 /* 幻霊と楔の絵。ゲームの絵ではなく、このアプリのために描いた記号。[絵, 色, 勢力] */
 const SPIRITMARK = {

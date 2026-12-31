@@ -1,7 +1,7 @@
 /* 英雄の一覧と、1体ずつの画面 */
 'use strict';
 const hv = { q: '', f: noSift(), show: 'list', field: 'p', src: '' };
-const heroFac = h => piece(h === 'Twins' ? 'Elijah' : h).faction, JOB_EN = { 'タンク': 'Tank', '戦士': 'Warrior', '暗殺者': 'Rogue', '射手': 'Marksman', '魔導士': 'Mage', 'サポート': 'Support' }, heroJob = h => { const j = piece(h === 'Twins' ? 'Elijah' : h).job; return L(j, JOB_EN[j]); };
+const heroFac = h => piece(h === 'Twins' ? 'Elijah' : h).faction, JOB_EN = { 'タンク': 'Tank', 'ファイター': 'Warrior', 'レンジャー': 'Rogue', 'アーチャー': 'Marksman', 'メイジ': 'Mage', 'サポート': 'Support' }, heroJob = h => { const j = piece(h === 'Twins' ? 'Elijah' : h).job; return L(j, JOB_EN[j]); };
 const found = (h, q) => kana(heroName(h)).includes(q) || kana(h).includes(q);
 /* 出せる評価の出どころ。みんなの投票は集める場所ができてから、メモはファイルを読み込んだ人だけ */
 const sources = () => [HUB && ['all', L('みんな', 'Everyone')], Object.keys(notes.heroes).length && ['memo', L('メモ', 'Notes')], ['me', L('自分', 'Mine')]].filter(Boolean);
