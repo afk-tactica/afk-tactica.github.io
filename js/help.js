@@ -7,13 +7,14 @@ const pill = (t, r) => `<b class="pill" data-r="${r}">${t}</b>`;
 const HELP = {
   heroes: [L('英雄情報', 'Heroes'), () => [
     [glyph('person'), L('一覧', 'List'), L('名前、勢力、役割、できることで探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or what they do. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
+    [glyph('jheart'), L('できること', 'What they do'), L('スキルの説明を読んで付けた印です。武器の+で付く効果も入れています。技を出している間だけの無敵や足止め無効は入れていません。沈黙には、必殺や技を封じるものも入ります。まとまりを開くと、iのボタンで1つずつの意味が出ます。', 'Marks taken from the skill text, including effects unlocked by weapon levels. Invincibility or control immunity that lasts only while casting is left out. Silence includes effects that block ultimates or skills. Open a group and press i to see what each one means.')],
     [glyph('chart'), L('ティア', 'Tiers'), L('S+がいちばん上で、Cがいちばん下です。遊ぶ場面ごとに分かれています。', 'S+ is the top and C the bottom, with a separate list for each mode.')],
     ...(HUB ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
   skills: [L('スキルの見方', 'Reading skills'), () => [
     ['<b class="gl">Lv</b>', L('右上の印', 'Top right mark'), L('スキルが開く段階です。Lvは英雄のレベル、L+、M+、S+はランクです。時計は、次に使えるまでの秒数です。', 'When the skill unlocks: hero level, or rank L+, M+, S+. The clock is the cooldown.')],
     ['<b class="gl">%</b>', L('攻撃力○%', '% ATK'), L('その英雄の攻撃力に対する割合です。どの数値も、スキルをいちばん上まで上げたときのものです。SPなどで伸びる細かい上乗せは省いています。', 'A share of that hero\'s ATK. Every number is at max skill level. Small bonuses that scale with other stats are left out.')],
     ['<b class="gl">+15</b>', L('武器の+', 'Weapon level'), L('武器の効果は、+5、+10、+15で増えます。太い字が、増える段です。', 'Weapon effects grow at +5, +10 and +15, shown in bold.')],
-    ['', '', L('治癒は、受ける回復の量です。スーパーアーマーの間は、足止めを受けません。安定の間は、位置を動かされません。スキル名が英語のものは、ゲームの日本語名を確かめられていません。', 'Vitality is healing received. Unaffected heroes ignore control effects. Steadfast heroes cannot be moved.')]]],
+    ['', '', L('点線の言葉をタップすると、意味が出ます。全部の言葉は、メニューの「用語集」にあります。', 'Tap a dotted word to see what it means. The full list is under Glossary in the menu.')]]],
   tier: [L('ティアの付け方', 'How to rate'), () => [
     [`<b class="g" data-g="S+">S+</b>`, L('S+とS', 'S+ and S'), L('その場面で、いつも候補に入る英雄。', 'Heroes you always consider for that mode.')],
     [`<b class="g" data-g="A">A</b>`, L('A+とA', 'A+ and A'), L('編成が合えば、しっかり働く英雄。', 'Strong when the team fits.')],
