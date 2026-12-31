@@ -46,7 +46,7 @@ function cleanVotes_(o) {
 }
 function int_(v, a, b) { return typeof v === 'number' && Math.floor(v) === v && v >= a && v <= b; }
 function cleanClear_(c) {
-  if (!c || ['n', 'v', 'j'].indexOf(c.kind) < 0 || !int_(c.no, 1, 99999) || !int_(c.season, 1, 998) || !Array.isArray(c.team)) return null;
+  if (!c || ['n', 'v'].indexOf(c.kind) < 0 || !int_(c.no, 1, 99999) || !int_(c.season, 1, 998) || !Array.isArray(c.team)) return null;
   var team = c.team.filter(function (h, i) { return typeof h === 'string' && NAME.test(h) && c.team.indexOf(h) === i; }), help = typeof c.help === 'string' && NAME.test(c.help) && team.indexOf(c.help) < 0 ? c.help : '', grow = {};
   if (!team.length || team.length > 5 || team.length !== c.team.length) return null;
   team.concat(help || []).forEach(function (h) { var r = c.grow && c.grow[h]; if (r && int_(r.k, -4, 4)) grow[h] = { k: r.k, e: int_(r.e, 0, 29) ? r.e : null, c: typeof r.c === 'string' && /^[A-Za-z]{1,20}$/.test(r.c) ? r.c : null }; });

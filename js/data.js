@@ -9,7 +9,7 @@ const VERSION = 37;
 const RENAMED = { hero: {}, map: {}, art: {}, mode: {} };
 
 /* マスの並び。上の行ほど敵側。x は半マス単位の横位置、番号は下から数えた 1〜45。
-   A1 と A2 はアーティファクトを置くマス。どのマップも、この形の中のマスを使う。 */
+   A1 と A2 は残響を置くマス。どのマップも、この形の中のマスを使う。 */
 const ROWS = [
   { x: 7, tiles: [43, 45, null, 'A2'] },
   { x: 4, tiles: [35, 38, 40, 42, 44] },
@@ -42,6 +42,10 @@ const MAPS = [
   { id: 'sa-16', name: 'Supreme Arena XVI', ally: [1, 2, 3, 4, 6, 8, 10, 11, 13, 17], buff: [1, 17], block: [5, 7, 9, 37, 39, 41] },
 ];
 
+/* シーズンの一覧。from はその国の時刻での始まりの日。次のシーズンの日が決まったら1行足すと、その日から自動で切り替わる */
+const SEASONS = [
+  { n: 8, from: '2026-09-23' },
+];
 /* 殿堂アリーナの週ごとのマップ（第1、第2、第3）。月曜9時（日本時間）に切り替わる。 */
 const WEEKS = [
   { from: '2026-12-28', maps: ['sa-14', 'sa-3', 'sa-12'] },
@@ -230,11 +234,29 @@ const SPIRITS = [
   ['spirit-wilder', '緑裔の幻霊', 'back'],
 ];
 
-const ARTIFACTS = [
-  'Tidesurge', 'Healwind', 'Candleflame', 'Coreforge', 'Meteorfall', 'Bladesummon',
-  'Bladestorm', 'Hurricane', 'Soulbound', 'Soulshock', 'Synergy', 'Thundermight',
-  'Enlightening',
-];
+/* 残響（英語では Artifact）。目印は英語名のまま変えない。[日本語名, 色2つ, 記号]。
+   日本語名は Stargazer の日本語と英語の一覧を1つずつ照らし合わせたもの（2026-12-31）。記号はこのアプリのために描いた */
+const ART = {
+  Tidesurge: ['荒波術', '#ff8a4d', '#b3172f', '<path d="M12 2c4 3 5 6 3.500 9 1.500 0 2-1 2.500-2 1.500 5-1 10-6 10S4.500 15 6 10c1 1.500 2 2 3 1.500C8 8 9 4.500 12 2z" fill="currentColor"/><path d="M4 20c5 3 11 3 16 0"/>'],
+  Healwind: ['風癒術', '#54d6a0', '#0c7d63', '<path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="currentColor"/>'],
+  Candleflame: ['燭光術', '#ffcf5a', '#b8740f', '<path d="M12 1.500c3 3 4 5 4 6.500a4 4 0 0 1-8 0C8 6.500 9 4.500 12 1.500z" fill="currentColor"/><path d="M8.500 14h7v8h-7z" fill="currentColor"/>'],
+  Coreforge: ['陣地術', '#46b7f2', '#1a4aa8', '<path d="M12 12.500a1.800 1.800 0 1 1 1.800-1.800c0 3-2 4.600-4.300 4.600A5.500 5.500 0 0 1 6 10c0-4 3-6.500 6.500-7.500C16 4 19 7 19 11.500A7.500 7.500 0 0 1 11.500 20"/>'],
+  Meteorfall: ['隕石術', '#ffc04a', '#c2560c', '<path d="M12 22c-5-2-8-6-9-12l4.500 3L7 5l4 5 1-8 1 8 4-5-.500 8 4.500-3c-1 6-4 10-9 12z" fill="currentColor"/>'],
+  Bladesummon: ['召剣術', '#ffa93d', '#ad4d0b', '<path d="M8 5h12M8 12h14M8 19h12M5.500 2.500v5M5.500 9.500v5M5.500 16.500v5M2 5h3M2 12h3M2 19h3" stroke-width="2.600"/>'],
+  Bladestorm: ['剣陣術', '#ff6b57', '#a5122b', '<path d="M4 20 20 4M6 14l4 4M14 6l4 4" stroke-width="2.600"/><path d="M3 11a9 9 0 0 1 8-8M21 13a9 9 0 0 1-8 8"/>'],
+  Hurricane: ['暴風術', '#5cc8f7', '#12528f', '<path d="M12 9c0-4 3-6.500 8-6.500M15 12c4 0 6.500 3 6.500 8M12 15c0 4-3 6.500-8 6.500M9 12c-4 0-6.500-3-6.500-8" stroke-width="2.800"/><circle cx="12" cy="12" r="2.200" fill="currentColor"/>'],
+  Soulbound: ['連結術', '#4aa3e8', '#0f7a5a', '<circle cx="7" cy="7" r="3.500" fill="currentColor"/><circle cx="17" cy="7" r="3.500" fill="currentColor"/><path d="M2.500 19c0-4 2-6 4.500-6s3.500 1 5 3c1.500-2 2.500-3 5-3s4.500 2 4.500 6z" fill="currentColor"/>'],
+  Soulshock: ['震魂術', '#b06bf0', '#4b1f9e', '<circle cx="6" cy="7" r="3" fill="currentColor"/><circle cx="18" cy="7" r="3" fill="currentColor"/><path d="M2 20c0-5 1.500-7.500 4-7.500S9.500 15 9.500 20zM14.500 20c0-5 1-7.500 3.500-7.500s4 2.500 4 7.500z" fill="currentColor"/><path d="M13.500 3 10.500 9h3L10.500 15"/>'],
+  Synergy: ['団結術', '#e8a13a', '#8a2f8f', '<circle cx="12" cy="4.200" r="2.700" fill="currentColor"/><circle cx="19" cy="8.200" r="2.700" fill="currentColor"/><circle cx="19" cy="16" r="2.700" fill="currentColor"/><circle cx="12" cy="20" r="2.700" fill="currentColor"/><circle cx="5" cy="16" r="2.700" fill="currentColor"/><circle cx="5" cy="8.200" r="2.700" fill="currentColor"/><path d="M12 9.500v5M9.500 12h5"/>'],
+  Thundermight: ['迅雷術', '#ffb23d', '#1f4fa8', '<path d="M12 1.500 3.500 11.500h5L6 21l10-11h-5.500z" fill="currentColor"/><path d="M20.500 6 16 13h4l-4.500 8"/>'],
+  Awakening: ['回復術', '#63d99b', '#0a6b4c', '<path d="M9.500 3h5v5.500H20v5h-5.500V21h-5v-7.500H4v-5h5.500z" fill="currentColor"/>'],
+  Starshard: ['星墜術', '#ffb54d', '#a8410c', '<path d="M3 3l8 6M10 2l5 6M2 10l6 5"/><path d="M14 8l2 4.500 5 .500-3.700 3.300 1 4.700-4.300-2.500L9.700 21l1-4.700L7 13l5-.500z" fill="currentColor"/>'],
+  Enlightening: ['明星術', '#5fb6ff', '#1b3f9c', '<path d="M12 4l2 5.500 6 .200-4.700 3.700 1.700 5.800-5-3.400-5 3.400 1.700-5.800L4 9.700l6-.200z" fill="currentColor"/>'],
+  Blazing: ['烈炎術', '#ff7d52', '#a11a1a', '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.500-4 2-6 1.500 1 2 2 2 3 2-2 2.500-5 2-9z" fill="currentColor"/>'],
+  Confining: ['拘束術', '#b178e0', '#4a2280', '<path d="M4 4l16 16M20 4 4 20" stroke-dasharray="4 2.500" stroke-width="3"/><circle cx="12" cy="12" r="4" fill="currentColor"/>'],
+  Ironwall: ['鉄壁術', '#f0b545', '#8c5a10', '<path d="M12 2l8 3v7c0 5-3.500 8-8 10-4.500-2-8-5-8-10V5z" fill="currentColor"/>'],
+};
+const ARTIFACTS = Object.keys(ART);
 
 /* マップの中で2行に分ける名前 */
 const SPLIT = {
@@ -248,6 +270,9 @@ const SPLIT = {
   Meteorfall: 'Meteor|fall', Bladesummon: 'Blade|summon', Bladestorm: 'Blade|storm', Hurricane: 'Hurri|cane',
   Soulbound: 'Soul|bound', Soulshock: 'Soul|shock', Thundermight: 'Thunder|might', Enlightening: 'Enlight|ening',
 };
+
+/* リンクやファイルから来た名前で引くので、もともとある名前（constructor など）には当たらないようにする */
+for (const o of [ART, SPLIT]) Object.setPrototypeOf(o, null);
 
 /* 文字から読み込むときの別の呼び方 */
 const ALIASES = { '太一': 'Taichi & Agumon', 'モンモン': 'Smokey & Meerky', 'ヤマト': 'Yamato & Gabumon', '幻霊グレイブ': 'spirit-graveborn' };

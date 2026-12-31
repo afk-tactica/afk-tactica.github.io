@@ -8,6 +8,9 @@ const STAT = {
   atk: ['攻撃力', 'ATK'], hp: ['HP', 'HP'], def: ['防御力', 'DEF'], haste: ['ヘイスト', 'Haste'], aspd: ['攻撃速度', 'ATK SPD'], crit: ['クリティカル率', 'Crit'], cdmg: ['クリティカルダメージ', 'Crit DMG'],
   exec: ['とどめの威力', 'Execution'], ult: ['必殺技の威力', 'Ultimate power'], skill: ['スキルの威力', 'Skill power'], heal: ['回復量', 'Healing'], vit: ['受ける回復', 'Vitality'], energy: ['被弾時のエネルギー', 'Energy on hit'], drain: ['ライフ吸収', 'Life drain'], cres: ['クリティカル耐性', 'Crit resist'],
 };
+/* 日本語名は Stargazer の日本語と英語の一覧を照らし合わせたもの（2026-12-31） */
+const CHARMJA = { Balanced: '均衡', Acute: '鋭敏', Bloodlust: '嗜血', Butcher: 'ブッチャー', Reaper: '死神', Titanic: '巨人', Blast: '破裂', Arcane: '魔力', Vigorous: '強健', Glory: '栄光', Ironwall: '鉄壁', Focus: '凝集力', Bear: 'ビッグベアー', Cheetah: 'チーター', Sturdy: '堅固', Eagle: 'ファルコン', Insight: '予知', Healer: '医者', Wizard: 'ウィザード', Recovering: '蘇生', Swift: '俊敏', Mystic: '秘術', Combative: '格闘', Energy: 'SP', Gale: '疾風', Ruthless: '冷血', Overloaded: '過負荷', Destructive: '壊滅', Resolute: '意志', Sorcery: '妖術' };
+const charmName = t => L(CHARMJA[t] || t, t);
 const TYPES = {
   Balanced: 'hp atk', Acute: 'atk haste', Butcher: 'crit cdmg', Reaper: 'atk exec', Titanic: 'atk crit', Blast: 'atk ult', Arcane: 'atk skill', Vigorous: 'hp def', Glory: 'hp aspd', Focus: 'def energy', Bear: 'hp vit', Cheetah: 'hp haste',
   Sturdy: 'hp energy', Eagle: 'hp ult', Insight: 'hp skill', Healer: 'heal haste', Wizard: 'heal ult', Recovering: 'heal skill', Swift: 'haste aspd', Mystic: 'haste skill', Gale: 'atk aspd', Ruthless: 'crit aspd', Destructive: 'exec ult', Resolute: 'energy ult', Sorcery: 'ult skill',
@@ -56,7 +59,7 @@ const statText = t => TYPES[t].split(' ').map(k => L(...STAT[k])).join(L('・', 
 /* 編成の5人に合うアクセサリ */
 function charmRow(h) {
   const own = db.roster[h] || db.roster[PAIRS[h]], c = CHARM[h] || CHARM[PAIRS[h]]; if (!c) return '';
-  return `<div class="cr"><div class="who">${card(h, own)}<b>${esc(heroName(h))}</b></div><div><p class="ct">${charmIcon(c.t, 30)}<b>${c.t}</b><span>${statText(c.t)}</span></p>${own?.c ? `<p class="cn">${own.c === c.t ? `${svg('check', 16)}${L('装着中', 'Equipped')}` : `${L('今は', 'Now')} ${charmIcon(own.c, 20)} ${own.c}`}</p>` : ''}<p class="cs">${svg(SETS[c.s][0], 18)}<span>${L(SETS[c.s][1], SETS[c.s][2])}</span></p></div></div>`;
+  return `<div class="cr"><div class="who">${card(h, own)}<b>${esc(heroName(h))}</b></div><div><p class="ct">${charmIcon(c.t, 30)}<b>${charmName(c.t)}</b><span>${statText(c.t)}</span></p>${own?.c ? `<p class="cn">${own.c === c.t ? `${svg('check', 16)}${L('装着中', 'Equipped')}` : `${L('今は', 'Now')} ${charmIcon(own.c, 20)} ${charmName(own.c)}`}</p>` : ''}<p class="cs">${svg(SETS[c.s][0], 18)}<span>${L(SETS[c.s][1], SETS[c.s][2])}</span></p></div></div>`;
 }
 const charmSheet = team => open(L('アクセサリ', 'Accessories'), () => `<p class="flag">${svg('info', 20)}<span>${L('勝率には入っていません', 'Not counted in the win rate')}</span></p>
   <div class="crs">${team.map(charmRow).join('')}</div>

@@ -65,12 +65,12 @@ function scLook(text) {
 /* pics は { 英雄: ImageData }。大きさごとの表を作って使い回す */
 const scBook = pics => { const ids = Object.keys(pics), kept = {}; return { ids, at: (tw, th) => kept[tw + '_' + th] ||= ids.map(h => scTable(pics[h], tw, th)) }; };
 /* 画像全体を粗く探す。fw は顔の絵の幅（画素） */
-async function scRough(img, book, fw, cols, tick, tw = 8, th = 7) {
+async function scRough(img, book, fw, cols, tick, most = 60, tw = 8, th = 7) {
   const k = tw / ((SCBOX[2] - SCBOX[0]) / 144 * fw), W = Math.round(img.width * k), H = Math.round(img.height * k), g = scShrink(img, W, H), T = book.at(tw, th), L = scLikes(T, tw, th), hits = [], out = [], near = cols && Uint8Array.from({ length: W }, (_, x) => cols.some(c => Math.abs((c + SCBOX[0] / 144 * fw) * k - x) < 1.2) ? 1 : 0);
   for (let y = 0; y + th <= H; y++, await tick()) for (let x = 0; x + tw <= W; x++) { if (near && !near[x]) continue; const l = L(g, W, x, y); let b = .55, i = -1; for (let n = 0; n < l.length; n++) { const s = l[n]; if (s > b) { b = s; i = n; } } if (i >= 0) hits.push([b, x, y, i]); }
   hits.sort((a, b) => b[0] - a[0]);
   for (const t of hits) if (!out.some(o => Math.abs(o[1] - t[1]) < tw * .7 && Math.abs(o[2] - t[2]) < th * .7)) out.push(t);
-  return out.slice(0, 60).map(([s, x, y]) => ({ s, x: x / k - SCBOX[0] / 144 * fw, y: y / k - SCBOX[1] / 144 * fw }));
+  return out.slice(0, most).map(([s, x, y]) => ({ s, x: x / k - SCBOX[0] / 144 * fw, y: y / k - SCBOX[1] / 144 * fw }));
 }
 /* 1か所を細かく比べる。少しずらしながら、英雄ごとのいちばん良い値を返す。x と y は顔の絵の左上 */
 function scFine(img, book, x, y, fw, slide = .05, tw = 20, th = 17, only) {
@@ -179,9 +179,9 @@ function scMark(img, x, y, f, lim = 24) {
   return l.filter(v => v[1] < lim && v[1] - l[0][1] < 14).map(v => v[0]);   // 近い色が2つあれば、両方を候補にする
 }
 /* はっきり当たった場所。顔と勢力の印の両方が合った所だけを、並びを知る手がかりにする */
-async function scSeeds(img, book, facs, fw, cols, tick) {
+async function scSeeds(img, book, facs, fw, cols, tick, many) {
   const out = [];
-  for (const h of await scRough(img, book, fw, cols, tick)) {
+  for (const h of await scRough(img, book, fw, cols, tick, many)) {
     await tick();
     const all = scTop(scFine(img, book, h.x, h.y, fw, .09, 16, 14)), a = all[0], id = book.ids[a.i], b = all.find(x => book.ids[x.i] !== id);
     if (a.s > .7 && a.s - b.s > .12 && [1, .95, 1.05].some(m => scMark(img, a.x + (fw - fw * m) / 2, a.y + (fw - fw * m) * .54, fw * m / 144, 40)[0] === facs[id])) out.push({ ...a, h: id });
@@ -254,6 +254,38 @@ async function scPage(img, book, facs, hint, tick = async () => {}) {
     if (part?.rows.length) { for (const c of part.rows.flat()) { c.y += a; if (c.at) c.at = { ...c.at, y: c.at.y + a }; } main.rows.push(...part.rows); side = part; break; }
   }
   main.side = side; return main;
+}
+/* 編成が1列に並んだ画面（突破した記録、挑戦の履歴、保存した編成など）を読む。いちばん多く当たった段だけを切り出して読むので、マップの上の丸い顔には引かれない */
+const SCTEAM = [.096, .104, .12, .087, .135, .15, .078];
+async function scTeam(img, book, facs, tick = async () => {}) {
+  for (const r of SCTEAM) {
+    const fw = r * img.width, seeds = await scSeeds(img, book, facs, fw, null, tick, 220), rows = [];
+    for (const s of seeds.sort((a, b) => a.y - b.y)) { const g = rows.find(g => Math.abs(g[0].y - s.y) < fw * .1); if (g) g.push(s); else rows.push([s]); }
+    const row = rows.filter(g => new Set(g.map(s => s.h)).size > 1 && g.some(a => g.some(b => { const d = Math.abs(a.x - b.x) / fw / .943, n = Math.round(d); return n && Math.abs(d - n) < .12; }))).sort((a, b) => b.length - a.length || a[0].y - b[0].y)[0]; if (!row) continue;
+    const a = Math.max(0, Math.round(row[0].y - fw * .3)), b = Math.min(img.height, Math.round(row[0].y + fw * 1.45)), W = img.width * 4;
+    const part = await scGrid({ data: img.data.subarray(a * W, b * W), width: img.width, height: b - a }, book, facs, null, tick, [r]), got = part?.rows.sort((x, y) => y.filter(c => c.card).length - x.filter(c => c.card).length)[0]; if (!got) continue;
+    for (const c of got) { c.y += a; if (c.at) c.at = { ...c.at, y: c.at.y + a }; }
+    /* 続いて並んだカードだけ。いちばん長く続くところを取る */
+    let best = [], run = []; for (const c of [...got, { card: false }]) { if (c.card) run.push(c); else { if (run.length > best.length) best = run; run = []; } }
+    if (best.length > 1) return best.slice(0, 6);
+  }
+  return null;
+}
+/* 1枚目のカードの左にある残響の札を見分ける。円の中の色を、少しずつずらしながら比べる。先頭のカードを読み落としていることもあるので、1枚分左も見る */
+function scArt(img, first, looks) {
+  const N = 10, on = []; for (let i = 0; i < N * N; i++) if (Math.hypot(i % N - 4.5, Math.floor(i / N) - 4.5) < 4.9) on.push(i);
+  const vec = at => { const m = [0, 0, 0], v = []; for (const i of on) for (let c = 0; c < 3; c++) m[c] += at(i, c) / on.length; let e = 0; for (const i of on) for (let c = 0; c < 3; c++) { const x = at(i, c) - m[c]; v.push(x); e += x * x; } e = Math.sqrt(e) || 1; return v.map(x => x / e); };
+  const T = Object.entries(looks).map(([a, s]) => { const b = atob(s); return [a, vec((i, c) => b.charCodeAt(i * 3 + c))]; }), fw = first.fw, r = .215 * fw;
+  for (const back of [0, .943]) {
+    const best = {};
+    for (let dx = -.83; dx <= -.43; dx += .03) for (let dy = .54; dy <= .67; dy += .03) {
+      const x = first.x + (dx - back) * fw, y = first.y + dy * fw; if (x < r) continue;
+      const s = scShrink(img, N, N, x - r, y - r, x + r, y + r), v = vec((i, c) => s[i * 4 + c]);
+      for (const [a, t] of T) { let d = 0; for (let k = 0; k < v.length; k++) d += v[k] * t[k]; if (d > (best[a] ?? -1)) best[a] = d; }
+    }
+    const [a, b] = Object.entries(best).sort((p, q) => q[1] - p[1]); if (a && a[1] > .68 && a[1] - b[1] > .1) return a[0];
+  }
+  return '';
 }
 /* ==== ここから画面 ==== */
 const SKINS = PRE + '.skins', scSame = (a, b) => a.v.reduce((n, v, i) => n + v * b.v[i], 0);

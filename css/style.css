@@ -471,3 +471,15 @@ a.src { text-decoration: none; }
 @media (max-width: 360px) { .stage .kc { width: 41px; } .slots.six .medal { width: 40px; height: 46px; } .four .medal { width: 42px; height: 48px; } }
 /* フリー編成の数 */
 .seg.count button { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 58px; padding: 5px 0; } .seg.count .cluster { width: 44px; height: 28px; } .seg.count b { font-size: 16px; line-height: 1.2; } .evts button { padding: 4px 2px; }
+/* プレイ動画 */
+.film { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px 5px 12px 5px; overflow: hidden; background: #272d42; } .film img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film i { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: rgb(12 22 44 / .7); color: #fff; } .film b { position: absolute; right: 7px; bottom: 6px; padding: 1px 8px; border-radius: 6px; background: rgb(12 22 44 / .75); color: #fff; font-size: 12px; }
+.filmbtn { display: block; width: 100%; padding: 0; border: 0; background: none; } .filmrow { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; } .filmrow > div { display: grid; gap: 4px; text-align: center; }
+div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div.field .btn { color: var(--ink); } div.field .btn.danger { color: var(--red); } .btn small { font-weight: 500; opacity: .75; }
+.seasons button { min-height: 40px; }
+/* 残響 */
+.art { display: inline-flex; align-items: center; gap: 6px; } .art svg, .artbtn svg, .arts svg { flex: none; }
+.arts button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 52px; padding: 6px 12px; font-size: 16px; } .artbtn { justify-content: flex-start; gap: 10px; font-size: 16px; }
+.slots.six .kc { width: 100%; max-width: 58px; } .box summary svg { vertical-align: -3px; margin-right: 6px; } .stage .seen { grid-template-columns: 72px 1fr; }
+@media (max-width: 380px) { html[lang=en] .arts button { gap: 6px; padding: 6px; font-size: 13.5px; letter-spacing: -.02em; } html[lang=en] .arts svg { width: 26px; height: 26px; } html[lang=en] .stack > .seg.slim button:has(small) { font-size: 11px; letter-spacing: -.03em; padding: 0 2px; } html[lang=en] .slots.six .face { font-size: 10px; letter-spacing: -.04em; } }
+@media (max-width: 380px) { html[lang=en] .fight .art, html[lang=en] .team .art { font-size: 14px; letter-spacing: -.03em; overflow-wrap: normal; gap: 4px; } html[lang=en] .art svg { width: 22px; height: 22px; } }
