@@ -1,12 +1,12 @@
-/* みんなの投票と、AFKステージの記録を集める窓口。
+/* みんなの投票と、ステージの記録を集める窓口。
    HUB が空のうちは、投票も記録も端末の中だけに残る。集める場所（server/Code.gs を置いた住所）を HUB に入れると、
    「送る」を押したものだけが送られ、集計がみんなの画面に出る。育成、保存した編成、メモは送らない。 */
 'use strict';
 let HUB = '';
 const GRADES = ['S+', 'S', 'A+', 'A', 'B', 'C'];
 /* ティアを付ける場面。分け方は Prydwen のティア表と同じ */
-const FIELDS = { a: L('AFKステージ', 'AFK Stages'), d: L('幻影の域', 'Dream Realm'), e: L('幻影の域 エンドレス', 'Dream Realm Endless'), p: 'PvP' };
-const FIELDS_S = { a: 'AFK', d: L('幻影', 'Dream'), e: L('エンドレス', 'Endless'), p: 'PvP' };
+const FIELDS = { a: L('ステージ', 'Stages'), d: L('幻影の域', 'Dream Realm'), e: L('幻影の域 エンドレス', 'Dream Realm Endless'), p: 'PvP' };
+const FIELDS_S = { a: L('ステージ', 'Stages'), d: L('幻影', 'Dream'), e: L('エンドレス', 'Endless'), p: 'PvP' };
 const HUBKEY = PRE + '.hub', IDKEY = PRE + '.id', NOTEKEY = PRE + '.notes', FEW = 3;   // FEW 人に満たない集計は、参考として薄く出す
 
 /* ---------- 端末の中の投票 ---------- */

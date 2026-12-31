@@ -417,7 +417,7 @@ function scKinds(cards) {
   return kinds.filter(g => g.length > 1);   // 1体だけなら、ふつうの確認に並べる
 }
 
-const scanSheet = () => open(L('スクショで登録', 'Add from screenshots'), () => `
+const scanSheet = () => open(L('スクショで登録', 'Add from screenshots'), () => `<div class="box eg always"><div class="in">${egFigs('hall')}</div></div>
   <ol class="how">${[['menu', L('ゲームの「英雄ホール」を開く', 'Open your hero list in the game')], ['camera', L('上から下まで、何枚かに分けて撮る', 'Take several screenshots, top to bottom')], ['tap', L('まとめて選ぶ。重なって写っても大丈夫', 'Choose them all. Overlaps are fine')]].map(([i, t], n) => `<li>${svg(i, 26)}<span><b class="num">${n + 1}</b> ${t}</span></li>`).join('')}</ol>
   <button type="button" class="btn main go" data-a="scanpick">${svg('camera', 22)}${L('スクショを選ぶ', 'Choose screenshots')}</button>
   <input type="file" id="scanfile" accept="image/*" multiple hidden>

@@ -52,7 +52,7 @@ const tagged = (h, r) => `<span class="mi">${r ? card(h, r) : medal(h, true)}<sm
 
 /* ---------- 顔を取り込む画面 ---------- */
 const facesSheet = () => open(L('英雄の顔', 'Hero faces'), () => { const n = Object.keys(faces), left = faceless(); return `
-  <div class="two"><button type="button" class="btn main" data-a="facepick">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button><button type="button" class="btn" data-a="restore">${svg('box', 20)}${L('ファイル', 'File')}</button></div>
+  <div class="two"><button type="button" class="btn main" data-a="facepick">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button><button type="button" class="btn" data-a="restore">${svg('box', 20)}${L('ファイル', 'File')}</button></div>${egBox('face')}
   <input type="file" id="facefile" accept="image/*" hidden><input type="file" id="file" hidden>
   ${n.length ? `<h3>${L('足した顔', 'Added faces')}　<span class="num">${n.length}</span></h3><div class="faces">${n.map(tagged).join('')}</div><button type="button" class="btn danger" data-a="wipefaces">${svg('trash', 18)}${L('足した顔をすべて消す', 'Clear added faces')}</button>`
     : ''}

@@ -16,7 +16,7 @@ async function filmPut(id, f) {
 }
 const filmGet = id => filmDo('readonly', ['film'], a => a.get(id)).catch(() => null);
 const filmDrop = id => { delete thumbs[id]; return filmDo('readwrite', ['film', 'thumb'], (a, b) => { a.delete(id); b.delete(id); }).catch(() => {}); };
-const fileOf = (c, f) => new File([f], `AFK_S${c.season}_${c.kind === 'v' ? `V${c.phase}-` : ''}${c.no}.${/quicktime/.test(f.type) ? 'mov' : /webm/.test(f.type) ? 'webm' : 'mp4'}`, { type: f.type || 'video/mp4' });
+const fileOf = (c, f) => new File([f], `Stage_S${c.season}_${c.phase ? `P${c.phase}_` : ''}${c.kind === 'v' ? 'Vanguard' : 'Normal'}_${c.no}.${/quicktime/.test(f.type) ? 'mov' : /webm/.test(f.type) ? 'webm' : 'mp4'}`, { type: f.type || 'video/mp4' });
 
 /* 録画の長さと、見出しにする1コマ。読めない形式でも、動画そのものは残せる */
 function peek(file) {
@@ -75,7 +75,7 @@ function fillThumbs() {
 function filmField(v) {
   const c = v.c, on = v.film || c.video; if (!v.film && c.video) fillThumbs();
   return `<div class="field"><span>${L('プレイ動画', 'Video')}</span>${v.reading ? `<p class="busy" role="status">${L('動画を読んでいます', 'Reading the video')}</p>` : on ? `<div class="filmrow">${tile(v.film ? v.film.thumb : thumbs[c.id], v.film ? v.film.d : c.video.d, v.film ? '' : c.id)}<div><small class="num">${mb(v.film ? v.film.file.size : c.video.s)}</small><button type="button" class="btn" data-a="stfile">${L('選び直す', 'Change')}</button><button type="button" class="btn danger" data-a="stnofilm">${L('外す', 'Remove')}</button></div></div>${v.scan ? '' : `<button type="button" class="btn scanin" data-a="stfilmread">${svg('camera', 22)}${L('動画から編成と配置を読む', 'Read the team from the video')}</button>`}`
-    : `<button type="button" class="btn scanin" data-a="stfile">${svg('play', 22)}${L('端末の動画を貼る', 'Attach a video')}</button>`}<input type="file" id="stfile" accept="video/*" hidden></div>`;
+    : `<button type="button" class="btn scanin" data-a="stfile">${svg('play', 22)}${L('端末の動画を貼る', 'Attach a video')}</button><p class="small muted">${L('「戦闘」を押す前から勝った後のダメージの画面まで写っていれば、編成と配置も入ります。', 'If it runs from before the battle to the damage screen, the team and placement are filled in too.')}</p>`}<input type="file" id="stfile" accept="video/*" hidden></div>`;
 }
 const filmSheet = async id => {
   const c = db.clears.find(x => x.id === id), f = await filmGet(id);
