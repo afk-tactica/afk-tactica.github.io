@@ -77,7 +77,7 @@ const heroSheet = h => open(heroName(h), v => {
 const heroAct = {
   hero: h => heroSheet(h),
   hshow: v => { hv.show = v; render(); },
-  sift, siftoff: siftOff, hfield: v => { hv.field = v; redraw(); }, hsrc: v => { hv.src = v; redraw(); },
+  sift, siftoff: siftOff, tagset: tagSet, hfield: v => { hv.field = v; redraw(); }, hsrc: v => { hv.src = v; redraw(); },
   vote: x => { const [k, g] = x.split('|'); setVote(view.h, k, g); drawKeep(); },
 };
 document.addEventListener('input', e => { if (e.target.id === 'hq') { hv.q = e.target.value; $('#hhits').innerHTML = heroHits(); } });

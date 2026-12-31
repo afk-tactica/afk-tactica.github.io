@@ -142,18 +142,27 @@ function drawFoe(v) {
     <input type="file" id="shotfile" accept="image/*" hidden>
     ${egBox('foe')}<div id="hits">${foeHits(v)}</div>`}`;
 }
-/* 英雄の絞り込み。勢力、役割、できること。同じ種類の中は「どれか」、種類の間は「どれも」。英雄を選ぶ画面はすべてこれを使う */
+/* 英雄の絞り込み。勢力、役割、できること。同じ種類の中は「どれか」、種類の間は「どれも」。できることは、まとまり（TAGSETS）ごとに1つの種類として数える。英雄を選ぶ画面はすべてこれを使う */
 const SIFTJOBS = { 'タンク': 'jshield', 'ファイター': 'sword', 'メイジ': 'jstar', 'アーチャー': 'jbow', 'レンジャー': 'jdagger', 'サポート': 'jheart' };
 const noSift = () => ({ fac: [], job: [], tag: [] }), sifted = f => f.fac.length + f.job.length + f.tag.length > 0;
-const fits = (h, f) => (!f.fac.length || f.fac.includes(heroFac(h))) && (!f.job.length || f.job.includes(piece(h === 'Twins' ? 'Elijah' : h).job)) && (!f.tag.length || f.tag.some(t => INFO[h]?.[2].includes(t)));
+const fits = (h, f) => (!f.fac.length || f.fac.includes(heroFac(h))) && (!f.job.length || f.job.includes(piece(h === 'Twins' ? 'Elijah' : h).job)) && TAGSETS.every(([, , set]) => { const on = f.tag.filter(t => t in set); return !on.length || on.some(t => INFO[h]?.[2].includes(t)); });
+/* できることは、まとまりを押すと中の選択肢が下に開く。1つだけのまとまりは、押すとそのまま選ぶ */
+let tagOpen = '';
+function tagRows(f) {
+  const on = set => Object.keys(set).filter(t => f.tag.includes(t)).length, b = (t, n) => `<button type="button" data-a="sift" data-v="tag|${t}" aria-pressed="${f.tag.includes(t)}">${L(...n)}</button>`;
+  const now = TAGSETS.find(x => x[0] === tagOpen);
+  return `<div class="chips" role="group" aria-label="${L('できること', 'What they do')}">${TAGSETS.map(([ja, en, set]) => { const e = Object.entries(set); return e.length === 1 ? b(...e[0]) : `<button type="button" class="setof${on(set) ? ' on' : ''}" data-a="tagset" data-v="${ja}" aria-expanded="${ja === tagOpen}">${L(ja, en)}${on(set) ? `<b class="num">${on(set)}</b>` : ''}</button>`; }).join('')}</div>${now ? `<div class="tagset" role="group" aria-label="${L(now[0], now[1])}">${Object.entries(now[2]).map(x => b(...x)).join('')}</div>` : ''}`;
+}
+const tagDraw = box => { const t = box.querySelector('.tagrows'); if (!t) return; const x = t.firstElementChild.scrollLeft; t.innerHTML = tagRows((view || hv).f); t.firstElementChild.scrollLeft = x; };
+function tagSet(v) { tagOpen = tagOpen === v ? '' : v; const box = siftBox(); tagDraw(box); box.querySelector(`[data-v="${v}"]`).focus({ preventScroll: true }); }
 function sifter(id, f, more = {}) {
   const b = (k, v, t) => `<button type="button" data-a="sift" data-v="${k}|${v}" aria-pressed="${f[k].includes(v)}">${t}</button>`, row = (c, n, x) => `<div class="${c}" role="group" aria-label="${n}">${x.join('')}</div>`;
-  return `<div class="sift" data-for="${id}">${row('chips', L('勢力', 'Faction'), [...Object.keys(HEROES), ...(more.spirits ? ['幻霊'] : [])].map(k => b('fac', k, (facMark(k, 15) || '<i style="background:#e08e00"></i>') + facName(k))))}${row('jobs', L('役割', 'Class'), Object.entries(SIFTJOBS).map(([k, i]) => b('job', k, `${svg(i, 20)}<span>${L(k, JOB_EN[k])}</span>`)))}${more.tags ? row('chips', L('できること', 'What they do'), Object.entries(INFO_TAGS).map(([k, t]) => b('tag', k, L(...t)))) : ''}</div>`;
+  return `<div class="sift" data-for="${id}">${row('chips', L('勢力', 'Faction'), [...Object.keys(HEROES), ...(more.spirits ? ['幻霊'] : [])].map(k => b('fac', k, (facMark(k, 15) || '<i style="background:#e08e00"></i>') + facName(k))))}${row('jobs', L('役割', 'Class'), Object.entries(SIFTJOBS).map(([k, i]) => b('job', k, `${svg(i, 20)}<span>${L(k, JOB_EN[k])}</span>`)))}${more.tags ? `<div class="tagrows">${tagRows(f)}</div>` : ''}</div>`;
 }
 /* いま選んでいる条件と人数。always のときは、何も選んでいなくても人数を出す */
 function siftLine(f, n, q, always) {
   if (!always && !sifted(f) && (n || !q)) return '';
-  const now = [f.fac.map(facName), f.job.map(k => L(k, JOB_EN[k])), f.tag.map(k => L(...INFO_TAGS[k]))].filter(x => x.length).map(x => x.map(t => `<b>${t}</b>`).join(L('、', ', '))).join(' ＋ ');
+  const now = [f.fac.map(facName), f.job.map(k => L(k, JOB_EN[k])), ...TAGSETS.map(([, , set]) => Object.keys(set).filter(k => f.tag.includes(k)).map(k => L(...set[k])))].filter(x => x.length).map(x => x.map(t => `<b>${t}</b>`).join(L('、', ', '))).join(' ＋ ');
   return `<div class="sifting" role="status"><p><span class="num">${n ? L(`${n}体`, `${n} ${n > 1 ? 'heroes' : 'hero'}`) : L('当てはまる英雄がいません', 'No heroes match')}</span> ${now}</p>${sifted(f) || !n ? `<button type="button" class="btn text" data-a="siftoff">${CLOSE}${L('すべて外す', 'Clear')}</button>` : ''}</div>`;
 }
 /* 結果だけを描き直す。ボタンの列は描き直さないので、横に送った位置が戻らない */
@@ -162,12 +171,12 @@ const siftDraw = box => { const id = box.dataset.for; $('#' + id).innerHTML = SI
 const siftBox = () => (view ? sheet : $('#app')).querySelector('.sift');
 function sift(x) {
   const [k, v] = x.split('|'), f = (view || hv).f, on = !f[k].includes(v), box = siftBox();
-  f[k] = on ? [...f[k], v] : f[k].filter(y => y !== v); box.querySelector(`[data-v="${x}"]`).setAttribute('aria-pressed', on); siftDraw(box);
+  f[k] = on ? [...f[k], v] : f[k].filter(y => y !== v); if (k === 'tag') { tagDraw(box); box.querySelector(`[data-v="${x}"]`).focus({ preventScroll: true }); } else box.querySelector(`[data-v="${x}"]`).setAttribute('aria-pressed', on); siftDraw(box);
 }
 function siftOff() {
   const box = siftBox(), v = view || hv; v.f = noSift(); v.q = '';
   const q = box.parentElement.querySelector('input[type=search]'); if (q) q.value = '';
-  box.querySelectorAll('[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', false)); siftDraw(box); box.querySelector('button').focus({ preventScroll: true });
+  box.querySelectorAll('[aria-pressed=true]').forEach(b => b.setAttribute('aria-pressed', false)); tagDraw(box); siftDraw(box); box.querySelector('button').focus({ preventScroll: true });
 }
 const ALLHEROES = () => ['Twins', ...Object.values(PIECE).filter(p => !p.mark && !PAIRS[p.id]).map(p => p.id)];
 function foeHits(v) {
