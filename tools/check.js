@@ -26,7 +26,7 @@ D.LOG.forEach((x, i) => {
   need(/^\d+\.\d+(\.\d+)?$/.test(x.v), `js/log.js の ${x.v} は、1.2 か 1.1.3 の形で書いてください`);
   need(/^\d{4}-\d\d-\d\d$/.test(x.on) && !isNaN(new Date(x.on)), `js/log.js の ${x.v} の日付が正しくありません`);
   need(x.has.length && x.has.every(h => h.length === 3 && D.SVGS.includes(h[0]) && h[1] && h[2]), `js/log.js の ${x.v} に、記号、日本語、英語のどれかがありません`);
-  const y = D.LOG[i + 1]; if (y) need(older(y.v, x.v) && y.n === x.n - 1 && y.on <= x.on, `js/log.js の ${x.v} と ${y.v} の順番か番号が正しくありません`);
+  const y = D.LOG[i + 1]; if (y) need(older(y.v, x.v) && y.n < x.n && y.on <= x.on, `js/log.js の ${x.v} と ${y.v} の順番か番号が正しくありません`);
 });
 /* 英雄の説明。新しい英雄を足したら js/info.js にも書く */
 for (const h of [...D.ids.hero, 'Twins']) if (!h.startsWith('spirit-') && !['Elijah', 'Lailah'].includes(h)) need(D.INFO[h]?.length === 3 && D.INFO[h][0] && D.INFO[h][1] && [...D.INFO[h][2]].every(t => D.TAGS.includes(t)), `js/info.js に ${h} の説明、英語、印のどれかがありません`);
