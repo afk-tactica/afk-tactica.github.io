@@ -257,7 +257,8 @@ html[lang=en] .mi small { font-size: 9.5px; letter-spacing: -.03em; overflow-wra
 .empty .btn { margin-top: 16px; } .empty .medal { margin: 0 auto 10px; }
 
 nav.menu { display: grid; }
-.menu > * { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-size: 17px; color: var(--ink); }
+.menu > * { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-size: 17px; color: var(--ink); }
+.menu > h3 { min-height: 0; margin: 0; padding: 20px 4px 6px; font-size: 13px; color: var(--muted); border-bottom: 2px solid var(--leaf); } .menu > h3:first-child { padding-top: 6px; }
 .menu > * > svg { color: var(--leaf); flex: none; } .menu .num { margin-left: auto; color: var(--muted); }
 .log { display: grid; gap: 22px; margin: 4px 0 0; padding: 0; list-style: none; } .log li { position: relative; padding: 0 0 0 24px; }
 .log li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: #c3cbdc; } .log .now::before { background: var(--leaf); box-shadow: 0 0 0 4px #dcf5ea; }
