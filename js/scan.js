@@ -295,7 +295,7 @@ async function scResult(img, book, facs, tick = async () => {}) {
   const mid = [...sep.map(y => y - 59 * s), sep.at(-1) + 52 * s].filter(y => y - 52 * s > t.y + 80 * s && y + 48 * s < t.to - 24 * s), out = [];
   for (const y of mid) {
     /* 幻霊や楔の行は、地に色が付いている */
-    const c = [0, 0, 0]; for (let x = 480; x < 520; x += 4) { const i = (Math.round(y + 30 * s) * w + Math.round(t.x + x * s)) * 4; for (let k = 0; k < 3; k++) c[k] += d[i + k] / 10; } if (Math.max(...c) - Math.min(...c) > 45) continue;
+    const c = [0, 0, 0]; for (let x = 480; x < 520; x += 4) { const i = (Math.round(y - 32 * s) * w + Math.round(t.x + x * s)) * 4; for (let k = 0; k < 3; k++) c[k] += d[i + k] / 10; } if (Math.max(...c) - Math.min(...c) > 22) continue;
     await tick(); const one = scCell(img, book, facs, t.x + SCROW.x * s, y + SCROW.y * s, SCROW.fw * s, true);
     if (y > t.to - 90 * s) one.rank = { ...one.rank, k: null, guess: null, sure: false };   // 6行目は枠の下が隠れて、ランクが分からない
     if (one.list[0].s > .5) { one.card = true; out.push(one); }
