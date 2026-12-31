@@ -13,7 +13,7 @@ const HELP = {
     ['<b class="gl">Lv</b>', L('右上の印', 'Top right mark'), L('スキルが開く段階です。Lvは英雄のレベル、L+、M+、S+はランクです。時計は、次に使えるまでの秒数です。', 'When the skill unlocks: hero level, or rank L+, M+, S+. The clock is the cooldown.')],
     ['<b class="gl">%</b>', L('攻撃力○%', '% ATK'), L('その英雄の攻撃力に対する割合です。どの数値も、スキルをいちばん上まで上げたときのものです。SPなどで伸びる細かい上乗せは省いています。', 'A share of that hero\'s ATK. Every number is at max skill level. Small bonuses that scale with other stats are left out.')],
     ['<b class="gl">+15</b>', L('武器の+', 'Weapon level'), L('武器の効果は、+5、+10、+15で増えます。太い字が、増える段です。', 'Weapon effects grow at +5, +10 and +15, shown in bold.')],
-    ['', '', L('治癒は、受ける回復の量です。スーパーアーマーの間は、足止めを受けません。スキル名が英語のものは、ゲームの日本語名を確かめられていません。', 'Vitality is healing received. Unaffected heroes ignore control effects.')]]],
+    ['', '', L('治癒は、受ける回復の量です。スーパーアーマーの間は、足止めを受けません。安定の間は、位置を動かされません。スキル名が英語のものは、ゲームの日本語名を確かめられていません。', 'Vitality is healing received. Unaffected heroes ignore control effects. Steadfast heroes cannot be moved.')]]],
   tier: [L('ティアの付け方', 'How to rate'), () => [
     [`<b class="g" data-g="S+">S+</b>`, L('S+とS', 'S+ and S'), L('その場面で、いつも候補に入る英雄。', 'Heroes you always consider for that mode.')],
     [`<b class="g" data-g="A">A</b>`, L('A+とA', 'A+ and A'), L('編成が合えば、しっかり働く英雄。', 'Strong when the team fits.')],

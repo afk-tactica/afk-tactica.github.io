@@ -5,7 +5,7 @@
 const CHARM_INFO = { url: 'https://www.afk.global/afk-journey/charms', seen: '2026-12-30' };
 /* 種類ごとに上がるもの */
 const STAT = {
-  atk: ['攻撃力', 'ATK'], hp: ['HP', 'HP'], def: ['防御力', 'DEF'], haste: ['ヘイスト', 'Haste'], aspd: ['攻撃速度', 'ATK SPD'], crit: ['クリティカル率', 'Crit'], cdmg: ['クリティカルダメージ', 'Crit DMG'],
+  atk: ['攻撃力', 'ATK'], hp: ['HP', 'HP'], def: ['防御力', 'DEF'], haste: ['速度', 'Haste'], aspd: ['攻撃速度', 'ATK SPD'], crit: ['クリティカル率', 'Crit'], cdmg: ['クリティカル増幅', 'Crit DMG'],
   exec: ['とどめの威力', 'Execution'], ult: ['必殺技の威力', 'Ultimate power'], skill: ['スキルの威力', 'Skill power'], heal: ['回復量', 'Healing'], vit: ['受ける回復', 'Vitality'], energy: ['被弾時のエネルギー', 'Energy on hit'], drain: ['ライフ吸収', 'Life drain'], cres: ['クリティカル耐性', 'Crit resist'],
 };
 /* 日本語名は Stargazer の日本語と英語の一覧を照らし合わせたもの（2026-12-31） */
@@ -34,13 +34,13 @@ const PICKS_BY_TYPE = {
 const SETS = [
   ['jbow', '攻撃速度+50。通常攻撃で回復する', '+50 ATK SPD, and normal attacks heal', 'Marilee, Odie, Cecia, Bryon, Dionel, Sinbad, Silven, Gwyneth, Kazim, Senea'],
   ['jstar', 'クリティカル+40。周りの敵にも当たる', '+40 Crit, and crits splash nearby', 'Valen, Eironn, Korin, Rhys, Atalanta, Walker, Lenya, Talene, Lily May, Kulu'],
-  ['mark', '3秒動かないと、ダメージ+24%とヘイスト+20', 'After 3s on one tile, +24% damage and +20 Haste', 'Carolina, Cyran, Indris, Nazrik, Aliceth, Nerion, Galahad, Eryndor'],
+  ['mark', '3秒動かないと、ダメージ+24%と速度+20', 'After 3s on one tile, +24% damage and +20 Haste', 'Carolina, Cyran, Indris, Nazrik, Aliceth, Nerion, Galahad, Eryndor'],
   ['chart', '継続ダメージを与えた敵の数だけ攻撃力が上がり、敵の防御力-26%', 'More ATK per enemy with your damage over time, and their DEF -26%', 'Satrana, Bonnie, Shadewing'],
   ['jshield', '近くの敵1体ごとに被ダメージ-10%（最大30%）', '10% less damage per adjacent enemy, up to 30%', 'Brutus, Seth, Soren, Lucca, Hodgkin, Thador, Kordan, Hepler, Alna, Karma, Grizzle'],
   ['jshield', '8秒ごとに、近くの味方へシールド', 'Shields nearby allies every 8s', 'Lumont, Antandra, Ulmus, Callan, Dunlingr'],
   ['jshield', '自分が付けるシールド+26%。付いた味方の防御力も上がる', '+26% shields you give, and more DEF for those allies', 'Lucius, Scarlita, Pang, Daimon, Baelran, Tilaya'],
   ['jheart', '隣の敵に毎秒ダメージを与えて回復する', 'Damages adjacent enemies each second and heals from it', 'Igor, Kruger, Granny Dahnie, Kafra, Salazer, Gerda, Zorya'],
-  ['share', '味方を強化すると、ヘイスト+12と被ダメージ-18%も付く', 'Your buffs also give +12 Haste and 18% less damage taken', 'Smokey & Meerky, Lyca'],
+  ['share', '味方を強化すると、速度+12と被ダメージ-18%も付く', 'Your buffs also give +12 Haste and 18% less damage taken', 'Smokey & Meerky, Lyca'],
   ['jheart', '回復した味方の攻撃力+10%', 'Allies you heal gain +10% ATK', 'Hewynn, Damian, Ludovic, Mikola, Velara, Evie, Solise, Contess, Rolan'],
   ['jbow', '真後ろの味方の遠距離ダメージ+12%', '+12% ranged damage for the ally right behind', 'Niru, Reinier, Hugin, Pandora, Gunnar'],
   ['sword', '真前の味方の近接ダメージ+14%', '+14% melee damage for the ally right in front', 'Rowan, Fay, Koko, Lorsan, Isabella'],
@@ -48,7 +48,7 @@ const SETS = [
   ['jstar', '毎秒エネルギー+40。必殺技のたびに敵全体へダメージ', '+40 Energy per second, and ultimates hit every enemy', 'Cassadee, Mirael, Arden, Parisa, Tasi, Natsu, Lucy, Cryonaia, Shemira, Saida, Mehira, Frieren, Tephesia, Aster, Taichi & Agumon'],
   ['person', '自分と呼び出した味方の攻撃力+24%、防御力+40%', '+24% ATK and +40% DEF for you and your summons', 'Florabelle, Zanie, Aurora, Laios, Peggy, Lamentis'],
   ['swap', '自分のスキルで動くと、攻撃力+36%', '+36% ATK after moving with your own skill', 'Berial, Temesia, Alsa, Harak, Athalia, Ravion, Himmel, Estrilda'],
-  ['jdagger', '開始から12秒、ダメージ+24%とヘイスト+30', '+24% damage and +30 Haste for the first 12s', 'Vala, Viperian, Nara, Faramor, Pippa, Marcille, Voracia, Marene'],
+  ['jdagger', '開始から12秒、ダメージ+24%と速度+30', '+24% damage and +30 Haste for the first 12s', 'Vala, Viperian, Nara, Faramor, Pippa, Marcille, Voracia, Marene'],
   ['sword', '与ダメージ+16%、被ダメージ-16%。敵側にいる間はさらに強い', '+16% damage and 16% less taken, stronger on the enemy side', 'Silvina, Valka, Zandrok, Perseus, Orion, Sylphira, Baden, Thane, Aneva'],
   ['chart', '5秒ごとに攻撃力+6%、防御力+8%（4回まで）', '+6% ATK and +8% DEF every 5s, up to 4 times', 'Yamato & Gabumon'],
 ];
