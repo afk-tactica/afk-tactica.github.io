@@ -1,4 +1,4 @@
-/* 「保存」の画面。通常アリーナ、殿堂アリーナ、頂上リーグ、その他に分ける。
+/* 「保存編成」の画面。通常アリーナ、殿堂アリーナ、頂上リーグ、その他に分ける。
    殿堂アリーナは3編成、頂上リーグは5編成を1つのセットにする。セットは、同じ set を持つ編成の集まり。 */
 'use strict';
 let listMode = '';   // 見ている分け方
@@ -70,7 +70,7 @@ function setCard(g) {
 function listPage() {
   if (!Object.hasOwn(MODES, listMode)) listMode = newest()?.mode || db.auto.mode;
   const all = Object.fromEntries(Object.keys(MODES).map(k => [k, groups(k)])), items = all[listMode];
-  return `${headBar(L('保存', 'Saved'), 'list')}<div class="stack">${homeNote()}
+  return `${headBar(L('保存編成', 'Saved teams'), 'list')}<div class="stack">${homeNote()}
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="lmode" data-v="${k}" aria-pressed="${listMode === k}">${cluster(n)}${t}${all[k].length ? `<b class="cnt num">${all[k].length}</b>` : ''}</button>`).join('')}</div>
     ${items.length ? items.map(g => g[0].set ? setCard(g) : `<ul class="cards">${teamRow(g[0])}</ul>`).join('')
       : `<div class="empty"><i class="medal big none">${svg('mark', 34)}</i><p>${L('保存データなし', 'Nothing saved yet')}</p><button type="button" class="btn main" data-a="gomode" data-v="${listMode}">${L('自動編成', 'Build teams')}</button></div>`}
