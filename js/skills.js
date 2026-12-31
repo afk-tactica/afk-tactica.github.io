@@ -361,9 +361,9 @@ Frieren: [
 Himmel: [
   ["勇者の連続斬り","Heroic Slash",0,"前方3マス四方を攻撃力60%で9回斬り、最後に攻撃力300%と、敵の最大HPの15%の確定ダメージ。","9 slashes of 60% ATK over a 3x3 front, then a sweep for 300% ATK plus 15% of max HP as true damage."],
   ["勇者の瞬撃","Heroic Dash",10.0,"与ダメージ上位の敵2体へ順に飛び込み、攻撃力400%のダメージと2秒のノックダウン。元の位置に戻るまでスーパーアーマー。","Dashes to the top 2 enemy damage dealers for 400% ATK and a 2s knockdown each, then returns. Unaffected throughout."],
-  ["冒険の仲間","Hero Party",9.0,"隣に魔導士、タンク、サポートがそろうと、4人でパーティーを組む。全員の基本の能力値+12%と、攻撃力1500%の共有シールド。攻撃は攻撃力180%を4回で、与えた分の30%を仲間の回復にする。","With a Mage, a Tank and a Support adjacent, forms a party of 4: +12% basic stats and a shared 1500% ATK shield. His 4 strikes of 180% ATK heal the party for 30% of the damage."],
+  ["冒険の仲間","Hero Party",9.0,"隣にメイジ、タンク、サポートがそろうと、4人でパーティーを組む。全員の基本の能力値+12%と、攻撃力1500%の共有シールド。攻撃は攻撃力180%を4回で、与えた分の30%を仲間の回復にする。","With a Mage, a Tank and a Support adjacent, forms a party of 4: +12% basic stats and a shared 1500% ATK shield. His 4 strikes of 180% ATK heal the party for 30% of the damage."],
   ["","",0,"速度+20。","Haste +20."],
-  ["蒼月草の祝福","Blue-Moon Blessings",0,"パーティーのタンクとサポートは最大HPが、魔導士と自分は攻撃力が上がる。フリーレンがいれば2人の防御貫通+30。+10で、10秒後に全員をHP40%回復して弱体を消し、残っている仲間1人ごとに自分の攻撃力+12%。","The party's Tank and Support gain max HP; the Mage and Himmel gain ATK. With Frieren, both gain 30 Penetration. At +10, after 10s the party heals 40% HP, is cleansed, and Himmel gains 12% ATK per surviving member."],
+  ["蒼月草の祝福","Blue-Moon Blessings",0,"パーティーのタンクとサポートは最大HPが、メイジと自分は攻撃力が上がる。フリーレンがいれば2人の防御貫通+30。+10で、10秒後に全員をHP40%回復して弱体を消し、残っている仲間1人ごとに自分の攻撃力+12%。","The party's Tank and Support gain max HP; the Mage and Himmel gain ATK. With Frieren, both gain 30 Penetration. At +10, after 10s the party heals 40% HP, is cleansed, and Himmel gains 12% ATK per surviving member."],
   ["","",0,"ボス戦で、自分と仲間がボスに与えるHP減少+12%。","In boss fights, he and his party cause 12% more HP loss."],
 ],
 "Taichi & Agumon": [
