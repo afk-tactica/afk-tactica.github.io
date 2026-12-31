@@ -23,7 +23,7 @@ const HELP = {
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
     [cluster(5), L('頂上リーグ', 'Supreme League'), L('5編成を組みます。3勝以上する見込みが高い順です。2人と続けて戦うときは「2連戦」を選びます。', 'Five teams, ordered by the chance to win three or more. Pick "Two in a row" when you fight two opponents back to back.')],
-    [cluster(0), L('その他', 'Other'), L('1〜5編成を選び、マップも1戦ずつ変えられます。ギルド対決と神像紛争は、ボタンでマップまでそろいます。', 'Pick one to five teams and a map for each. Guild Duel and the Statue event fill in the maps for you.')],
+    [cluster(0), L('その他', 'Other'), L('フリー編成は1〜5編成を選び、マップも1戦ずつ変えられます。ギルド対決と神像紛争は、数とマップが一度にそろいます。', 'Free build lets you pick one to five teams and a map for each. Guild Duel and the Statue event fill in both for you.')],
     ['', '', L('同じ英雄と同じアーティファクトは、1度に1編成だけで使います。', 'Each hero and each artifact is used in only one team at a time.')]]],
   fight: [L('マップと対戦相手', 'Map and enemy'), () => [
     [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('arena-1'), mini: true })}</span>`, L('マップ', 'Map'), L('左下の明るいマスが味方、右上の赤いマスが敵、濃いマスは置けない場所です。', 'Light tiles at the lower left are yours, red tiles are the enemy, dark tiles are blocked.')],
