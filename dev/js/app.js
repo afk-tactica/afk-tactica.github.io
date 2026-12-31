@@ -78,7 +78,7 @@ function cleanMap(m) {
 function cleanForm(f, maps) {
   if (!f || typeof f !== 'object' || !(MAPS.some(m => m.id === f.map) || maps.some(m => m.id === f.map))) return null;
   const side = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([t, id]) => TILES.includes(+t) && typeof id === 'string' && id).map(([t, id]) => [+t, id.slice(0, 40)]));
-  /* アーティファクトはシーズンで入れ替わるので、一覧から消えた名前も残す */
+  /* 残響はシーズンで入れ替わるので、一覧から消えた名前も残す */
   const art = v => typeof v === 'string' && /^[A-Za-z][A-Za-z' -]{0,29}$/.test(v) ? v : '', mode = has(MODES, f.mode) ? f.mode : '', lost = !mode && okId(f.mode) ? f.mode : okId(f.modeWas) ? f.modeWas : '';
   const placed = { ally: side(f.ally), art: art(f.art) }, code = typeof f.code === 'string' && GAMECODE.test(f.code) ? f.code : '';
   /* battles は、前の版で記録した勝敗。画面には出さないが、消さずに残す */
@@ -147,8 +147,9 @@ function boardSVG(f, o = {}) {
     if (typeof t === 'string') {
       if (o.mini || o.noArt) continue;
       const a = t === 'A1' ? f.art : f.foeArt;
-      out.push(`<g${tap}${o.tap ? ` aria-label="${t === 'A1' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${L('アーティファクト', 'artifact')} ${a || L('なし', 'none')}"` : ''}><polygon points="${hex(cx, cy, 48)}" fill="#1c2134" stroke="#ffc55a" stroke-width="2.5" stroke-dasharray="${a ? 'none' : '7 6'}"/>`
-        + (a ? lines(a).map((l, i, z) => label(l, cx, cy + (i - (z.length - 1) / 2) * 21, 20, 78, 'fill="#ffd98a" font-weight="600"')).join('')
+      out.push(`<g${tap}${o.tap ? ` aria-label="${t === 'A1' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${L('残響', 'artifact')} ${a ? esc(artName(a)) : L('なし', 'none')}"` : ''}><polygon points="${hex(cx, cy, 48)}" fill="#1c2134" stroke="#ffc55a" stroke-width="2.5" stroke-dasharray="${a ? 'none' : '7 6'}"/>`
+        + (a && ART[a] ? artMark(a, cx, cy - 9, 25) + label(artName(a), cx, cy + 28, LANG === 'en' ? 13 : 17, 62, 'fill="#ffd98a" font-weight="700"')
+          : a ? lines(a).map((l, i, z) => label(l, cx, cy + (i - (z.length - 1) / 2) * 21, 20, 78, 'fill="#ffd98a" font-weight="600"')).join('')
           : `<path d="M${cx} ${cy - 20}l15 15-15 25-15-25zM${cx - 15} ${cy - 5}h30" fill="none" stroke="#ffdc9a" stroke-width="3" stroke-linejoin="round"/>`) + '</g>');
       continue;
     }
@@ -202,7 +203,7 @@ function exportSVG(f) {
   const t = (s, x, y, size, fill, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`;
   const title = titleOf(f), fit = wide(title) * 50 > 850 ? 'textLength="850" lengthAdjust="spacingAndGlyphs"' : '';
   return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><rect width="${W}" height="${H}" fill="#f4f5f9"/><rect y="${head - 14}" width="${W}" height="${H}" fill="#272d42"/>`
-    + t(title, 36, 76, 50, '#1c2033', `font-weight="700" ${fit}`) + t([m.name, f.art].filter(Boolean).join('　'), 36, 132, 32, '#626c82')
+    + t(title, 36, 76, 50, '#1c2033', `font-weight="700" ${fit}`) + t([m.name, f.art && artName(f.art)].filter(Boolean).join('　'), 36, 132, 32, '#626c82')
     + t(L('前方 ↗', 'Front ↗'), 1044, 72, 32, '#14805a', 'text-anchor="end" font-weight="600"')
     + `<g transform="translate(20 ${head - top * k}) scale(${k})"><clipPath id="c"><rect x="0" y="${top}" width="630" height="728"/></clipPath><g clip-path="url(#c)">${boardSVG(f, { inner: true, bare: true })}</g></g></svg>`,
     over: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><g transform="translate(20 ${head - top * k}) scale(${k})">${boardSVG(f, { inner: true, bare: true, over: true })}</g></svg>`,
@@ -235,10 +236,10 @@ function nameOf(f) {
 function toText(f) {
   const m = mapOf(f.map), side = k => slots(m, k).map((t, i) => f[k][t] && `${i + 1} ${piece(f[k][t]).name}`).filter(Boolean);
   const out = [titleOf(f), `${L('マップ', 'Map')} ${m.name}`];
-  if (f.art) out.push(f.art);
+  if (f.art) out.push(artName(f.art));
   if (freshCode(f)) out.push(`${L('ゲームのコード', 'Game code')} ${f.code}`);
   out.push(...side('ally'));
-  if (Object.keys(f.foe).length || f.foeArt) out.push('', L('相手', 'Enemy') + (f.foeArt ? ' ' + f.foeArt : ''), ...side('foe'));
+  if (Object.keys(f.foe).length || f.foeArt) out.push('', L('相手', 'Enemy') + (f.foeArt ? ' ' + artName(f.foeArt) : ''), ...side('foe'));
   return out.join('\n');
 }
 /* 「7 セレネ」「セレネ7」「7のセレネ」のような文字から、マップを作る */
@@ -251,7 +252,7 @@ function fromText(text, base) {
   let side = 'ally', n = 0;
   for (const line of src.split('\n')) {
     if (/^\s*(相手|敵|enemy)/i.test(line)) side = 'foe';
-    const art = ARTIFACTS.find(a => line.toLowerCase().includes(a.toLowerCase()));
+    const art = ARTIFACTS.find(a => line.toLowerCase().includes(a.toLowerCase()) || line.includes(ART[a][0]));
     if (art) f[side === 'ally' ? 'art' : 'foeArt'] ||= art;
     for (const token of line.split(/[、,/|;]|\s{2,}|と(?=\d)/)) {
       const name = NAMES.find(([x]) => /^[A-Z]/.test(x) ? new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`, 'i').test(token) : token.includes(x)), own = !name && token.match(/^\s*(\d{1,2})\s+([^\s\d].{0,19})\s*$/);
@@ -322,7 +323,7 @@ function boardPage() {
   } else {
     const n = heroCount(d.ally), e = heroCount(d.foe);
     strip = `<div class="row"><div class="grow">${n || e ? pips(n, 'ally') + (e ? pips(e, 'foe') : '') : `<span class="tip">${svg('tap')}${L('マスをタップ', 'Tap a tile')}</span>`}</div>${info('board')}
-      <button type="button" class="btn" data-a="art" data-v="ally">${d.art || L('アーティファクト', 'Artifact')}</button></div>`;
+      <button type="button" class="btn" data-a="art" data-v="ally">${d.art ? artTag(d.art) : L('残響', 'Artifact')}</button></div>`;
   }
   const saved = s && !dirty, b = (a, i, t, x = '') => `<button type="button" class="btn${a === 'save' ? ' main' : ''}" data-a="${a}"${x}>${svg(i)}<span>${t}</span></button>`;
   return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('マップを選択', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : d.set && d.mode ? place4(d) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
@@ -379,10 +380,10 @@ function put(id) {
   store(); close();
 }
 
-/* アーティファクト */
-const pickArt = side => open(side === 'ally' ? L('アーティファクト', 'Artifact') : L('敵のアーティファクト', 'Enemy artifact'), v => {
+/* 残響（アーティファクト） */
+const pickArt = side => open(side === 'ally' ? L('残響', 'Artifact') : L('敵の残響', 'Enemy artifact'), v => {
   const now = db.draft[v.side === 'ally' ? 'art' : 'foeArt'];
-  return `<div class="arts seg" style="grid-auto-flow:row">${ARTIFACTS.map(a => `<button type="button" data-a="setart" data-v="${a}" aria-pressed="${a === now}">${a}</button>`).join('')}</div>${now ? `<button type="button" class="btn ghost" data-a="setart" data-v="">${L('外す', 'Remove')}</button>` : ''}`;
+  return `${artGrid('setart', now)}${now ? `<button type="button" class="btn ghost" data-a="setart" data-v="">${L('外す', 'Remove')}</button>` : ''}`;
 }, { side });
 
 /* マップを選ぶ */
@@ -581,7 +582,7 @@ function bringIn(raw, grown, mine) {
   }
   tidy(db.saved);
   /* 投票は、まだ付けていないところだけを足す。突破の記録は、ないものを足す */
-  const votes = cleanVotes(raw.votes), clears = cleanClears(raw.clears).filter(x => !db.clears.some(y => y.id === x.id)).map(x => ({ ...x, hub: '' })), nWas = nVotes(db.votes);
+  const votes = cleanVotes(raw.votes), clears = cleanClears(raw.clears).filter(x => !db.clears.some(y => y.id === x.id)).map(x => ({ ...x, hub: '', video: null })), nWas = nVotes(db.votes);
   for (const h in votes) db.votes[h] = { ...votes[h], ...db.votes[h] };
   db.clears = [...db.clears, ...clears]; const nNew = nVotes(db.votes) - nWas;
   const pics = cleanFaces(raw.faces), nPics = Object.keys(pics).length;

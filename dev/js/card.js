@@ -33,10 +33,19 @@ const CMARK = {
   Resolute: '<path fill-rule="evenodd" d="M2 7c4 0 7 1 10 2.500C15 8 18 7 22 7c.500 6-2 10-6 10-2 0-3-1.500-4-2.500-1 1-2 2.500-4 2.500-4 0-6.500-4-6-10zM6 11c1 2 3 2.500 4.500 1.800C9.500 11.300 8 10.800 6 11zM18 11c-2-.200-3.500.300-4.500 1.800 1.500.700 3.500.200 4.500-1.800z" fill="currentColor" stroke="none"/>',
   Sorcery: '<path d="M2 19c5-2.500 15-2.500 20 0" stroke-width="3"/><path d="M6 17C8 10 10 5 17 2.500c-1 2-.500 3.500 1 5-1.500 0-2 1-1.500 3l1.500 6.500z" fill="currentColor"/>',
 };
+Object.setPrototypeOf(CMARK, null);
 const CTONE = { atk: '#ff9a86', crit: '#ff9a86', exec: '#ff9a86', hp: '#ffcb6b', def: '#ffcb6b', heal: '#9be8a4', haste: '#8bd8ff', energy: '#8bd8ff', ult: '#cbb6ff' };
 const charmTone = t => CTONE[TYPES[t].split(' ')[0]];
 const charmMark = (t, x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#343b5e"/><g transform="translate(${x - r * .62} ${y - r * .62}) scale(${(r * .0517).toFixed(3)})" fill="none" stroke="currentColor" color="${charmTone(t)}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${CMARK[t]}</g>`;
 const charmIcon = (t, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${charmMark(t, 12, 12, 12)}</svg>`;
+
+/* 残響の名前と記号。一覧にない名前は、そのまま文字で出す */
+const artName = a => L(ART[a]?.[0] || a, a);
+const artMark = (a, x, y, r) => { const [, light, deep, g] = ART[a]; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${deep}"/><circle cx="${x}" cy="${y}" r="${(r * .84).toFixed(2)}" fill="${light}" fill-opacity=".55"/><g transform="translate(${(x - r * .62).toFixed(2)} ${(y - r * .62).toFixed(2)}) scale(${(r * .0517).toFixed(4)})" fill="none" stroke="currentColor" color="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${g}</g>`; };
+const artIcon = (a, size = 24) => ART[a] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${artMark(a, 12, 12, 12)}</svg>` : '';
+const artTag = (a, size = 24) => `${artIcon(a, size)}<span>${esc(artName(a))}</span>`;
+/* 残響を選ぶ一覧。a は押したときの動き */
+const artGrid = (a, now) => `<div class="arts seg" style="grid-auto-flow:row">${ARTIFACTS.map(x => `<button type="button" data-a="${a}" data-v="${x}" aria-pressed="${x === now}">${artIcon(x, 34)}<span>${artName(x)}</span></button>`).join('')}</div>`;
 
 /* ランクの色。枠とランクの文字に使う。P4だけ虹色 */
 const RANKTONE = { l: ['#ffe08a', '#f2a51f'], m: ['#ff9d86', '#e8473f'], mp: ['#ff9ab8', '#d62f74'], s: ['#cfe0ff', '#7c9fe0'], sp: ['#8fd0ff', '#3f74ff'], p: ['#d9b3ff', '#8a4dff'] };
@@ -70,4 +79,4 @@ function card(h, r) {
     <rect x="1.750" y="1.750" width="96.500" height="134.500" rx="14.500" fill="none" stroke="${tone}" stroke-width="${r.k >= 4 ? 4 : 3.500}"/></svg>`;
 }
 /* カードの読み上げ */
-const cardNote = r => !r || r.k <= NONE ? '' : [RANKNAME[r.k], r.e === null ? '' : r.e > 25 ? L(`精錬${r.e - 25}`, `refine ${r.e - 25}`) : `+${r.e}`, r.c || ''].filter(Boolean).join(' ');
+const cardNote = r => !r || r.k <= NONE ? '' : [RANKNAME[r.k], r.e === null ? '' : r.e > 25 ? L(`精錬${r.e - 25}`, `refine ${r.e - 25}`) : `+${r.e}`, r.c ? charmName(r.c) : ''].filter(Boolean).join(' ');

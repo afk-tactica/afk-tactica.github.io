@@ -1,6 +1,6 @@
 /* 編成をリンクで送る、受け取る。ゲームの編成コードのメモ欄もここにある。
    リンクの中身は # より後ろに入れる。ブラウザはそこをサーバーに送らないので、見られるのはリンクを受け取った人だけ。
-   入れるのは、マップ、並び、アーティファクト、編成の名前、ゲームのコードだけ。育成とメモは入れない。
+   入れるのは、マップ、並び、残響、編成の名前、ゲームのコードだけ。育成とメモは入れない。
    並びは [マスの1文字、英雄の番号] で詰める。番号は ids.js の順で、そこは後ろに足すだけなので、前に送ったリンクも読める。 */
 'use strict';
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', LINKV = 1;
@@ -87,7 +87,7 @@ function linkSheet(forms) {
   open(L('リンクで送る', 'Send as a link'), () => `
     <div class="lk">${forms.map(f => `<div><span class="thumb">${boardSVG(f, { mini: true })}${f.set ? `<b class="no num">${f.no + 1}</b>` : ''}</span><small>${esc(f.name || mapOf(f.map).name)}</small></div>`).join('')}</div>
     <div class="two">${navigator.share ? `<button type="button" class="btn main" data-a="sendlink">${svg('share', 18)}${L('送る', 'Send')}</button>` : ''}<button type="button" class="btn${navigator.share ? '' : ' main wide'}" data-a="copylink">${svg('copy', 18)}${L('コピー', 'Copy')}</button></div>
-    <ul class="in"><li class="yes">${svg('check', 18)}${L('マップ、並び、アーティファクト、名前、コード', 'Map, layout, artifact, name, code')}</li><li>${svg('close', 18)}${L('育成とメモは入りません', 'Your levels and notes are not included')}</li></ul>`,
+    <ul class="in"><li class="yes">${svg('check', 18)}${L('マップ、並び、残響、名前、コード', 'Map, layout, artifact, name, code')}</li><li>${svg('close', 18)}${L('育成とメモは入りません', 'Your levels and notes are not included')}</li></ul>`,
   { url, say: ['AFK Tactica', mode, forms.length > 1 ? L(`${forms.length}編成`, `${forms.length} teams`) : forms[0].name].filter(Boolean).join(' '), help: 'link' });
 }
 async function copy(text, msg) {
@@ -113,7 +113,7 @@ function sharedPage() {
   return `${head}<div class="stack"><div class="row got">${cluster(sizeOf(mode))}<b class="grow">${MODES[mode][0]}${many ? ` <span class="num">${L(`${v.teams.length}編成`, `${v.teams.length} teams`)}</span>` : ''}</b></div>
     ${v.odd.includes('hero') || v.odd.includes('map') ? `<p class="notice">${L('この版にない英雄かマップが入っています。読み込み直すと出ることがあります。', 'It has a hero or map this version does not know. Reloading may help.')}</p>` : ''}
     ${v.teams.map((f, i) => { const m = mapOf(f.map), foe = Object.keys(f.foe).length || f.foeArt, cut = foe ? 0 : Math.max(0, Math.min(...m.ally.map(x => POS[x].r)) * 78 - 4); return `<section class="team">
-      <div class="row">${many || seated(f.mode) ? `<b class="seat num">${f.no + 1}</b>` : ''}<div class="grow"><h2>${esc(f.name || m.name)}</h2>${f.name ? `<small class="muted">${esc(m.name)}</small>` : ''}</div>${f.art ? `<b class="art">${esc(f.art)}</b>` : ''}</div>
+      <div class="row">${many || seated(f.mode) ? `<b class="seat num">${f.no + 1}</b>` : ''}<div class="grow"><h2>${esc(f.name || m.name)}</h2>${f.name ? `<small class="muted">${esc(m.name)}</small>` : ''}</div>${f.art ? `<b class="art">${artTag(f.art)}</b>` : ''}</div>
       ${boardSVG(f, { top: cut, noArt: !foe })}${codeChip(f, '#' + i)}</section>`; }).join('')}
     ${owned() ? '' : firstNote()}${installed ? '' : `<p class="small muted">${L('ホーム画面のアプリに残すときは、リンクをコピーして、アプリの「保存」にある「リンクを開く」に貼ってください。', 'To keep it in the home screen app, copy the link, then use "Open a link" under Saved in the app.')}</p>`}</div>
     <div class="dock pair"><button type="button" class="btn" data-a="tab" data-v="auto">${L('閉じる', 'Close')}</button><button type="button" class="btn main" data-a="keepshared">${svg('mark', 18)}${L('自分の保存に入れる', 'Save to mine')}</button></div>`;
