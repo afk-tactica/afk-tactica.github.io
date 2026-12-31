@@ -142,7 +142,7 @@ const viewCrop = (cv, x, y) => { const c = canvasOf(132, 162); c.getContext('2d'
 /* 結果の画面。order は一覧の順 */
 async function viewWon(o, tick) { const won = await scResult(o.px, o.book, o.facs, tick); return won && { ...NOVIEW, art: scBannerArt(o.px, won.tabs, ARTLOOKS), ...scTitle(o.px, won.tabs), size: won.tabs.s, cards: viewCards(o, won.row).map(c => ({ ...c, list1: true })) }; }
 /* 「戦闘」を押す前の画面 */
-async function viewPlace(o, tick, deep) { const at = await scPlace(o.px, tick, deep); return at && { ...NOVIEW, place: { ...at, mine: at.mine.map(m => ({ t: m.t, fac: m.fac, lv: true, up: true, img: viewCrop(o.cv, m.x, m.y + at.dy - 210) })) } }; }
+async function viewPlace(o, tick, deep) { const at = await scPlace(o.px, tick, deep); return at && { ...NOVIEW, place: { ...at, mine: at.mine.map(m => ({ t: m.t, fac: m.fac, lv: true, up: 99, img: viewCrop(o.cv, m.x, m.y + at.dy - 210) })) } }; }
 /* 戦いの始まり。list は続けて見たコマ */
 function viewFight(cv, list) { const at = plVote(list); return at && { ...NOVIEW, place: { mine: at.mine.map(m => ({ t: m.t, fac: '', up: m.up, img: viewCrop(cv, m.x, m.y + 8) })), foes: at.foes, wed: [], odd: Math.abs(cv.height - FIGHTH) > 60 } }; }
 /* 1枚の画像。勝った後の結果、「戦闘」を押す前、戦いの始まり、カードが横に並んだ画面の順に見る */
@@ -183,6 +183,7 @@ function useRead(v, r) {
     said.push(r.no && L(`ステージ${r.no}`, `Stage ${r.no}`), L(`${cards.length}体`, `${cards.length} heroes`), r.art && L('残響', 'artifact'));
   }
   if (r.place) { Object.assign(c, { pos: {}, foes: r.place.foes, wed: r.place.wed }); Object.assign(v, { spots: r.place.mine, tiles: [...r.place.mine].sort((a, b) => b.t - a.t), popen: true, psel: '', odd: !!r.place.odd }); said.push(L('配置', 'placement')); }
+  else if (cards.length && !Object.keys(c.pos).length) Object.assign(v, { popen: true, spots: [], tiles: null, psel: '' });   // 並びは、マスを押して置く
   drawKeep(); $('#sheet .seen')?.scrollIntoView({ block: 'center' });   // 聞くことがあれば、そこまで動かす
   toast(L(`${said.filter(Boolean).join('、')}を読みました`, `Read ${said.filter(Boolean).join(', ')}`) + (!placed(c).length ? L('。英雄を選ぶと配置に入ります', '. Pick the heroes to fill the board') : cards.length && c.blank.length ? L(`。${c.blank.length}体のランクは選んでください`, `. Pick the rank for ${c.blank.length}`) : ''));
 }
