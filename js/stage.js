@@ -93,14 +93,14 @@ function drawStage(v) {
   return `${list.length > 1 ? `<div class="chips seasons">${list.map(n => `<button type="button" data-a="stseason" data-v="${n}" aria-pressed="${c.season === n}">${seasonName(n)}</button>`).join('')}</div>` : ''}<div class="phases"><div class="seg slim" id="stphases">${PHASES.map(p => `<button type="button" data-a="stphase" data-v="${p}" aria-pressed="${c.phase === p}">${phaseName(p)}</button>`).join('')}</div>
     <div class="seg slim">${Object.entries(STAGES).map(([k, t]) => `<button type="button" data-a="stkind" data-v="${k}" aria-pressed="${c.kind === k}">${t}</button>`).join('')}</div></div>
     <label class="field">${L('ステージ番号', 'Stage number')}<input type="text" id="stno" inputmode="numeric" maxlength="5" value="${esc(c.no)}"></label>
+    ${filmField(v)}
     ${v.scan ? `<div class="busy" role="status"><p>${v.scan === 'film' ? L('動画から編成と配置を読んでいます', 'Reading the team and placement from the video') : L('スクショを読んでいます', 'Reading the screenshot')}</p><div class="prog"><i id="scanbar" style="width:0"></i></div></div>` : `<button type="button" class="btn scanin" data-a="stscan">${svg('camera', 22)}${L('スクショから読む', 'Read screenshots')}</button>`}<input type="file" id="stshot" accept="image/*" multiple hidden>
-    ${v.scan ? '' : egBox('stage')}
+    ${v.scan ? '' : egBox('replay')}
     ${stageSlots(v)}${v.seen.map(seenRow).join('')}
     ${v.lend && c.help ? `<div class="field"><span>${L('借りた英雄は？', 'Which one is borrowed?')}</span><div class="offs">${all.map(h => `<button type="button" class="chip pick" data-a="stlend" data-v="${esc(h)}" aria-pressed="${h === c.help}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div></div>` : ''}
     ${all.length ? `<details class="box" data-k="stgrow"${v.more ? ' open' : ''}><summary>${svg('gem', 18)}${L('ランク・武器・アクセサリ', 'Rank, weapon, accessory')}</summary><div class="hrs">${all.map(h => heroRow('#' + h)).join('')}</div></details>` : ''}
     <div class="field"><span>${L('残響', 'Artifact')}</span><button type="button" class="btn artbtn" data-a="stpick" data-v="art">${c.art ? artTag(c.art, 30) : L('選ぶ', 'Choose')}</button></div>
     ${placeField(v)}
-    ${filmField(v)}
     <label class="field">${L('動画のリンク（YouTubeなどにあるとき）', 'Video link (if it is on YouTube or similar)')}<input type="text" id="sturl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://" value="${esc(c.url)}"></label>
     <label class="field">${L('メモ（配置やコツ）', 'Note (placement, tips)')}<textarea id="stnote" maxlength="200" rows="2">${esc(c.note)}</textarea></label>
     <button type="button" class="btn main" data-a="stsave">${L('保存', 'Save')}</button>
@@ -133,23 +133,29 @@ async function saveStage() {
 /* ---------- スクショから読む ---------- */
 /* はっきりしない英雄。写ったカードと候補を並べて、押して決めてもらう */
 const seenRow = (x, i) => `<div class="seen"><img src="${x.img}" alt="${L('スクショのカード', 'Card in the screenshot')}"><div><p class="small">${x.h ? L('この英雄で合っていますか？', 'Is this the right hero?') : L('英雄を選んでください', 'Choose the hero')}</p><div class="offs">${x.list.map(h => `<button type="button" class="chip pick" data-a="stseen" data-v="${i}|${esc(h)}" aria-pressed="${x.h === h}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div></div></div>`;
-/* 幅を 1320 にそろえた1枚から、写っているものを読む。勝った後の結果、「戦闘」を押す前の編成画面、カードが横に並んだ画面の順に見る。only は動画のコマ用で、片方だけ見る */
-async function readView(src, w, h, tick, only, deep) {
-  const book = await scFaces(), cv = canvasOf(1320, Math.round(1320 * h / w)), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, cv.width, cv.height);
-  const px = g.getImageData(0, 0, cv.width, cv.height), facs = Object.fromEntries(book.ids.map(h => [h, facOf(h)])), none = { art: '', no: '', kind: '', cards: [], place: null }, dim = w < 860, mid = w < 1200;
-  /* 小さい動画や画像では、枠と星がつぶれて読みまちがえるので、ランクと武器は決めない。中くらいなら、はっきりした分だけ使う */
-  const cards = row => row.map(c => { const x = scCard(c, cv); return dim ? { ...x, k: null, e: null } : mid ? { ...x, k: c.rank.sure ? x.k : null, e: scDoubt(c.star) || c.star.n < 3 ? null : x.e } : x; });
-  if (only !== 'place') { const won = await scResult(px, book, facs, tick); if (won) return { ...none, art: scBannerArt(px, won.tabs, ARTLOOKS), ...scTitle(px, won.tabs), size: won.tabs.s, cards: cards(won.row) }; }
-  if (only !== 'won') {
-    const at = await scPlace(px, tick, deep);
-    if (at) { const crop = o => { const c = canvasOf(132, 162); c.getContext('2d').drawImage(cv, o.x - 92, o.y + at.dy - 210, 184, 226, 0, 0, 132, 162); return c.toDataURL('image/jpeg', .85); }; return { ...none, place: { ...at, mine: at.mine.map(o => ({ t: o.t, fac: o.fac, img: crop(o) })) } }; }
-  }
-  if (only) return null;
-  const row = await scTeam(px, book, facs, tick); return row && { ...none, art: scArt(px, row[0], ARTLOOKS), cards: cards(row) };
+/* 幅を 1320 にそろえた1枚から、写っているものを読む。どれも、写っていなければ null */
+const viewOf = async (src, w, h) => { const book = await scFaces(), cv = canvasOf(1320, Math.round(1320 * h / w)), g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, cv.width, cv.height); return { cv, w, book, px: g.getImageData(0, 0, cv.width, cv.height), facs: Object.fromEntries(book.ids.map(h => [h, facOf(h)])) }; };
+const NOVIEW = { art: '', no: '', kind: '', cards: [], place: null };
+/* 小さい動画や画像では、枠と星がつぶれて読みまちがえるので、ランクと武器は決めない。中くらいなら、はっきりした分だけ使う */
+const viewCards = ({ cv, w }, row) => row.map(c => { const x = scCard(c, cv); return w < 860 ? { ...x, k: null, e: null } : w < 1200 ? { ...x, k: c.rank.sure ? x.k : null, e: scDoubt(c.star) || c.star.n < 3 ? null : x.e } : x; });
+const viewCrop = (cv, x, y) => { const c = canvasOf(132, 162); c.getContext('2d').drawImage(cv, x - 92, y, 184, 226, 0, 0, 132, 162); return c.toDataURL('image/jpeg', .85); };
+/* 結果の画面。order は一覧の順 */
+async function viewWon(o, tick) { const won = await scResult(o.px, o.book, o.facs, tick); return won && { ...NOVIEW, art: scBannerArt(o.px, won.tabs, ARTLOOKS), ...scTitle(o.px, won.tabs), size: won.tabs.s, cards: viewCards(o, won.row).map(c => ({ ...c, list1: true })) }; }
+/* 「戦闘」を押す前の画面 */
+async function viewPlace(o, tick, deep) { const at = await scPlace(o.px, tick, deep); return at && { ...NOVIEW, place: { ...at, mine: at.mine.map(m => ({ t: m.t, fac: m.fac, lv: true, up: true, img: viewCrop(o.cv, m.x, m.y + at.dy - 210) })) } }; }
+/* 戦いの始まり。list は続けて見たコマ */
+function viewFight(cv, list) { const at = plVote(list); return at && { ...NOVIEW, place: { mine: at.mine.map(m => ({ t: m.t, fac: '', up: m.up, img: viewCrop(cv, m.x, m.y + 8) })), foes: at.foes, wed: [], odd: Math.abs(cv.height - FIGHTH) > 60 } }; }
+/* 1枚の画像。勝った後の結果、「戦闘」を押す前、戦いの始まり、カードが横に並んだ画面の順に見る */
+async function readTeam(file, tick) {
+  const im = await createImageBitmap(file); let o; try { o = await viewOf(im, im.width, im.height); } finally { im.close(); }
+  const r = await viewWon(o, tick) || await viewPlace(o, tick, true); if (r) return r;
+  const f = scBars(o.px), g = f && viewFight(o.cv, [f]); if (g) return g;
+  const row = await scTeam(o.px, o.book, o.facs, tick); return row && { ...NOVIEW, art: scArt(o.px, row[0], ARTLOOKS), cards: viewCards(o, row) };
 }
-const readTeam = async (file, tick) => { const im = await createImageBitmap(file); try { return await readView(im, im.width, im.height, tick, '', true); } finally { im.close(); } };
 /* 何枚かの読みを合わせる。番号がちがうものは、別の戦いなので合わせない */
-const joinRead = (a, b) => !a ? b : !b || a.no && b.no && a.no !== b.no ? a : { art: a.art || b.art, no: a.no || b.no, kind: a.kind || b.kind, cards: [...a.cards, ...b.cards], place: a.place || b.place };
+const joinRead = (a, b) => !a ? b : !b || a.no && b.no && a.no !== b.no ? a : { art: a.art || b.art, no: a.no || b.no, kind: a.kind || b.kind, cards: [...a.cards, ...b.cards], place: joinPlace(a.place, b.place) };
+/* 勢力の印が読めている方を土台にし、もう片方で見えた敵を足す */
+const joinPlace = (a, b) => { if (!a || !b) return a || b; const [x, y] = b.mine.some(m => m.fac) && !a.mine.some(m => m.fac) ? [b, a] : [a, b]; return { ...x, foes: [...new Set([...x.foes, ...y.foes])].filter(t => !x.mine.some(m => m.t === t)), wed: [...new Set([...x.wed, ...y.wed])] }; };
 /* 読んでいる間の印と、途中で閉じたときの止め方 */
 function scanTick(v) {
   let last = performance.now(), n = 0;
@@ -160,12 +166,12 @@ async function stageShot(files) {
   const tick = scanTick(v); let r = null, bad = false;
   for (const f of files) try { r = joinRead(r, await readTeam(f, tick)); } catch { if (view !== v) return; bad = true; }
   v.scan = ''; if (view !== v) return; if (!v.pick) keepStage();
-  if (!r) { drawKeep(); return toast(bad ? L('画像を読めませんでした。もう一度お試しください', 'Could not read the image. Please try again') : L('編成が見つかりませんでした。勝った後のダメージの画面か、「戦闘」を押す前の画面を、切り抜かずに使ってください', 'No team found. Use an uncropped damage screen after a win, or the screen before you start the battle')); }
+  if (!r) { drawKeep(); return toast(bad ? L('画像を読めませんでした。もう一度お試しください', 'Could not read the image. Please try again') : L('編成が見つかりませんでした。勝った後のダメージの画面か、リプレイの始まりを、切り抜かずに使ってください', 'No team found. Use an uncropped damage screen after a win, or the start of the replay')); }
   useRead(v, r);
 }
 /* 読んだ中身を、書きかけの記録に入れる */
 function useRead(v, r) {
-  egSet('stage', false);   // 読めた人には、見本を次から閉じておく
+  egSet('replay', false);   // 読めた人には、見本を次から閉じておく
   const c = v.c, cards = scMerge(r.cards).slice(0, 6), got = cards.filter(x => x.h).map(x => x.h), said = [];
   if (cards.length) {
     /* 6体のときは借りた英雄がいる。自分の育成にない英雄が1体だけならその英雄、分からなければ最後の1体にして、聞く */
@@ -173,10 +179,10 @@ function useRead(v, r) {
     Object.assign(c, { team: got.filter(h => h !== help).slice(0, 5), help, art: r.art || c.art, grow: {} }); if (r.no) c.no = r.no; if (r.kind) c.kind = r.kind;
     for (const x of cards) if (x.h && x.k !== null) c.grow[x.h] = stageRead(x, x.h === help);
     c.blank = cards.filter(x => x.h && x.k === null).map(x => x.h); c.pos = cleanAt(c.pos, placed(c));
-    Object.assign(v, { lend: !!help, more: cards.some(x => x.h && (x.k === null || x.e === null)), seen: cards.filter(x => !x.h || x.ask.hero).map(x => ({ img: x.img, h: x.h, k: x.k, e: x.e, gold: x.gold, list: x.list.slice(0, 5).map(y => y.h) })) });
+    Object.assign(v, { lend: !!help, more: cards.some(x => x.h && (x.k === null || x.e === null)), order: cards.every(x => x.list1) ? cards.map(x => x.h) : null, seen: cards.filter(x => !x.h || x.ask.hero).map(x => ({ o: cards.indexOf(x), img: x.img, h: x.h, k: x.k, e: x.e, gold: x.gold, list: x.list.slice(0, 5).map(y => y.h) })) });
     said.push(r.no && L(`ステージ${r.no}`, `Stage ${r.no}`), L(`${cards.length}体`, `${cards.length} heroes`), r.art && L('残響', 'artifact'));
   }
-  if (r.place) { Object.assign(c, { pos: {}, foes: r.place.foes, wed: r.place.wed }); Object.assign(v, { spots: r.place.mine, popen: true, psel: '' }); said.push(L('配置', 'placement')); }
+  if (r.place) { Object.assign(c, { pos: {}, foes: r.place.foes, wed: r.place.wed }); Object.assign(v, { spots: r.place.mine, tiles: [...r.place.mine].sort((a, b) => b.t - a.t), popen: true, psel: '', odd: !!r.place.odd }); said.push(L('配置', 'placement')); }
   drawKeep(); $('#sheet .seen')?.scrollIntoView({ block: 'center' });   // 聞くことがあれば、そこまで動かす
   toast(L(`${said.filter(Boolean).join('、')}を読みました`, `Read ${said.filter(Boolean).join(', ')}`) + (!placed(c).length ? L('。英雄を選ぶと配置に入ります', '. Pick the heroes to fill the board') : cards.length && c.blank.length ? L(`。${c.blank.length}体のランクは選んでください`, `. Pick the rank for ${c.blank.length}`) : ''));
 }
@@ -223,7 +229,7 @@ const stageAct = {
     keepStage(); const [i, h] = v.split('|'), x = view.seen[+i], c = view.c, was = x.h;
     if (h !== was && [...c.team, c.help].includes(h)) return toast(L('その英雄はもう入っています', 'That hero is already in'));
     if (was && c.help === was) c.help = h; else if (was && c.team.includes(was)) c.team[c.team.indexOf(was)] = h; else if (!was) { if (c.team.length < 5) c.team.push(h); else if (!c.help) c.help = h; else return toast(L('もう6体入っています', 'There are already six heroes')); }
-    if (was !== h) delete c.grow[was]; x.h = h; if (x.k !== null) c.grow[h] = stageRead(x, h === c.help); else c.blank = [...c.blank || [], h]; view.seen.splice(+i, 1); drawKeep();
+    if (was !== h) delete c.grow[was]; x.h = h; if (view.order && x.o >= 0) view.order[x.o] = h; if (x.k !== null) c.grow[h] = stageRead(x, h === c.help); else c.blank = [...c.blank || [], h]; view.seen.splice(+i, 1); drawKeep();
   },
   stsave: saveStage,
   stdel: () => { if (!confirm(L('この記録を削除しますか？元に戻せません。', 'Delete this record? This cannot be undone.'))) return; const c = db.clears.find(x => x.id === view.c.id); db.clears = db.clears.filter(x => x !== c); store(); filmDrop(c.id); close(); toast(L('削除しました', 'Deleted')); if (HUB && c.hub) hubSend({ drop: c.hub }); },
