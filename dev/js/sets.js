@@ -102,7 +102,7 @@ const setSheet = set => open(L('セット', 'Set'), v => { const g = db.saved.fi
   <label class="field">${L('名前', 'Name')}<input type="text" id="sname" maxlength="40" value="${esc(g[0].setName)}"></label>
   <button type="button" class="btn main" data-a="setname">${L('名前を保存', 'Save name')}</button>
   <button type="button" class="btn danger" data-a="delset">${svg('trash', 18)}${L(`${g.length}編成をまとめて削除`, `Delete all ${g.length} teams`)}</button>`; }, { set, help: 'set' });
-const moveSheet = id => { const f = formOf(id); open(L('保存先', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}<button type="button" class="btn main" data-a="domove">${L('ここに移動', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
+const moveSheet = id => { const f = formOf(id); open(L('保存先', 'Where to keep it'), v => `${pickSeat(v, formOf(v.self))}${arenaNote(v, formOf(v.self))}<button type="button" class="btn main" data-a="domove">${L('ここに移動', 'Move here')}</button>`, { ...startSeat(f, f), self: id, help: 'set' }); };
 
 /* ---------- 押したとき ---------- */
 const keepNames = () => { if ($('#fname')) Object.assign(view, { fname: $('#fname').value, fnote: $('#fnote').value, fcode: $('#fcode').value }); };
@@ -135,9 +135,9 @@ const setAct = {
   move: () => moveSheet(view.id),
   domove: () => {
     const f = formOf(view.self), before = JSON.stringify(db.saved), to = seat(view, f);
-    Object.assign(f, to); delete f.modeWas;
+    Object.assign(f, to); delete f.modeWas; fitMode(f);
     if (!store()) { db.saved = JSON.parse(before); return; }
-    if (db.draft.id === f.id) { Object.assign(db.draft, to); store(); }
+    if (db.draft.id === f.id) { fitMode(Object.assign(db.draft, to)); store(); }
     listMode = f.mode; close(); toast(L(`${place4(f)}に移しました`, `Moved to ${place4(f)}`));
   },
 };

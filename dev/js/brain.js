@@ -104,7 +104,10 @@ const foeSum = (team, grow, avg) => Array.from({ length: 5 }, (_, i) => usable(g
 const rival = (foes, grow, avg) => ({ kinds: foes.map(f => classify(f)), sums: foes.map((f, i) => foeSum(f, grow[i], avg)) });
 /* grow は試合ごとの相手の育成。foes2 と grow2 は続けて戦う2人目の相手で、そのときは同じ編成と並びで両方に勝つ見込みが高い順にする。
    2人との勝ち負けは別々に決まると見て、勝つ見込みを掛ける */
-function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, only }) {
+/* plain は通常アリーナ。シーズンの残響を使えないので、いつでも使える残響の記録だけを見せる。シーズンの中の記録なので、勝率には入れない */
+const NOART = { n: '', w: 0, l: 0, d: 0 };
+const plainArts = g => { const o = artOptions(g).filter(a => BASEART.includes(a.n)).map(a => ({ ...a, d: 0 })); return o.length ? o : [NOART]; };
+function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, only, plain = false }) {
   const n = foes.length, need = Math.floor(n / 2) + 1, base = baseline(roster, n) + level;
   const sides = [rival(foes, grow, base / 5), ...(foes2 ? [rival(foes2, grow2, base / 5)] : [])], two = sides.length > 1;
   const { kinds } = sides[0], set = foes.map((f, i) => !!kinds[i] || grownFoe(f, grow[i]) || two && (!!sides[1].kinds[i] || grownFoe(foes2[i], grow2[i])));
@@ -113,7 +116,7 @@ function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, o
   const pool = LINES.filter(x => x.team.every(h => usable(roster[h]) && points(roster[h]) >= low) && (!only || only(x))).map(x => {
     let a = 0, b = 0;
     for (const h of x.team) { const i = idx[h] ??= bits++; if (i < 30) a |= 1 << i; else b |= 1 << (i - 30); }
-    const sum = x.team.reduce((s, h) => s + points(roster[h]), 0), arts = artOptions(x.g), top = arts[0]?.d || 0;
+    const sum = x.team.reduce((s, h) => s + points(roster[h]), 0), arts = plain ? plainArts(x.g) : artOptions(x.g), top = arts[0]?.d || 0;
     return { x, a, b, sum, arts, ps: sides.map(s => s.kinds.map((k, i) => chance(x, top, sum - s.sums[i], k).p)) };
   });
   if (!pool.length) return { plans: [], kinds, kinds2: sides[1]?.kinds, set, pool: 0 };
@@ -202,13 +205,13 @@ function arrange(cs, sides, need) {
   return best;
 }
 /* まだ入力していない英雄のうち、入れると案が良くなりそうなもの */
-function missing({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, plans }) {
+function missing({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, plans, plain = false }) {
   const base = baseline(roster, foes.length) + level, avg = base / 5, now = new Set(plans[0]?.teams.flatMap(t => t.x.team) || []), sides = [rival(foes, grow, avg), ...(foes2 ? [rival(foes2, grow2, avg)] : [])], mid = f => sides.reduce((n, s) => n + f(s), 0) / sides.length;
   const floor = plans[0] ? Math.min(...plans[0].teams.map(t => t.b ? (t.p + t.b.p) / 2 : t.p)) : 0, out = {};
   for (const x of LINES) {
     const un = x.team.filter(h => !roster[h]);
     if (!un.length || un.length > 2 || x.team.some(h => roster[h] && !usable(roster[h]))) continue;
-    const sum = x.team.reduce((s, h) => s + (roster[h] ? points(roster[h]) : avg), 0), top = artOptions(x.g)[0]?.d || 0;
+    const sum = x.team.reduce((s, h) => s + (roster[h] ? points(roster[h]) : avg), 0), top = plain ? 0 : artOptions(x.g)[0]?.d || 0;
     const p = Math.max(...foes.map((_, i) => mid(s => chance(x, top, sum - s.sums[i], s.kinds[i]).p))) - (un.length - 1) * .05 - x.team.filter(h => now.has(h)).length * .01;
     if (p <= floor) continue;
     for (const h of un) if (!out[h] || p > out[h].p) out[h] = { h, p, with: x.team.filter(y => y !== h), x };
@@ -227,9 +230,10 @@ function spiritsFor(team) {
   const s = { 'グレイブボーン': 'spirit-graveborn', 'ブライト': 'spirit-lightbearer', 'ババリア': 'spirit-mauler', 'ヴェルディア': 'spirit-wilder' };
   return Object.keys(s).filter(f => n[f] >= 3).map(f => s[f]);
 }
-function place(mapId, team) {
+/* plain（通常アリーナ）では幻霊を置かない */
+function place(mapId, team, plain = false) {
   const m = mapOf(mapId), tiles = [...m.ally], buff = (m.buff || []).filter(t => tiles.includes(t));
-  const units = [...expand(team), ...spiritsFor(team)].slice(0, tiles.length);
+  const units = [...expand(team), ...(plain ? [] : spiritsFor(team))].slice(0, tiles.length);
   const dep = Object.fromEntries(tiles.map(t => { const [x, y] = XY(t); return [t, x * .5 - y * .866]; })), lo = Math.min(...Object.values(dep)), hi = Math.max(...Object.values(dep));
   const near = Object.fromEntries(tiles.map(t => [t, tiles.filter(u => u !== t && dist(t, u) < 95)]));
   const carry = h => CARRY[piece(h).job] || 1;
