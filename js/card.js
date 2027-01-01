@@ -45,7 +45,7 @@ const artMark = (a, x, y, r) => { const [, light, deep, g] = ART[a]; return `<ci
 const artIcon = (a, size = 24) => ART[a] ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${artMark(a, 12, 12, 12)}</svg>` : '';
 const artTag = (a, size = 24) => `${artIcon(a, size)}<span>${esc(artName(a))}</span>`;
 /* 残響を選ぶ一覧。a は押したときの動き */
-const artGrid = (a, now) => `<div class="arts seg" style="grid-auto-flow:row">${ARTIFACTS.map(x => `<button type="button" data-a="${a}" data-v="${x}" aria-pressed="${x === now}">${artIcon(x, 34)}<span>${artName(x)}</span></button>`).join('')}</div>`;
+const artGrid = (a, now, list = ARTIFACTS) => `<div class="arts seg" style="grid-auto-flow:row">${list.map(x => `<button type="button" data-a="${a}" data-v="${x}" aria-pressed="${x === now}">${artIcon(x, 34)}<span>${artName(x)}</span></button>`).join('')}</div>`;
 
 /* ランクの色。枠とランクの文字に使う。P4だけ虹色 */
 const RANKTONE = { l: ['#ffe08a', '#f2a51f'], m: ['#ff9d86', '#e8473f'], mp: ['#ff9ab8', '#d62f74'], s: ['#cfe0ff', '#7c9fe0'], sp: ['#8fd0ff', '#3f74ff'], p: ['#d9b3ff', '#8a4dff'] };

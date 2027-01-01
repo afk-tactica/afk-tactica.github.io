@@ -58,12 +58,12 @@ const HELP = {
     [wl(49, 24, ''), L('勝敗の帯', 'Record bar'), L('左が勝ち、右が負けの数です。同じ5人で戦った実際の記録です。', 'Wins on the left, losses on the right. Real battles with the same five heroes.')],
     [`<div class="dim">${wl(30, 20, '')}</div>`, L('薄い帯', 'Faded bar'), L('同じ5人の記録がないときに、似た編成の記録を出しています。', 'Shown when these exact five have no record. It is the record of similar teams.')],
     [glyph('sword'), L('剣の付いた帯', 'Bar with swords'), L('入れた相手の型と戦った記録です。', 'The record against the kind of enemy you entered.')],
-    [artIcon('Tidesurge', 38), L('上の名前', 'The name on top'), L('その編成に合う残響です。', 'The artifact that suits the team.')],
+    [artIcon('Tidesurge', 38), L('上の名前', 'The name on top'), L('その編成に合う残響です。通常アリーナでは、押して自分で選べます。', 'The artifact that suits the team. In Arena, tap it to pick one yourself.')],
     [card('Senea', { k: 4, e: 29, c: 'Gale' }), L('英雄', 'Heroes'), L('自分の育成をカードに重ねています。枠と右下の文字がランク、星が武器、左下の丸がアクセサリです。タップすると、その英雄を外して再編成します。外した英雄は、上に出る名前をタップすると戻ります。', 'Your levels are drawn on the card: the frame and the corner text show the rank, the stars the weapon, the lower left circle the accessory. Tap a hero to rebuild without them. Tap the name that appears above to bring them back.')],
     ['', '', `<span class="jobs">${jobRow()}</span><span class="jobs two">${facRow()}</span>`]]],
   place: [L('配置', 'Placement'), () => [
     [dot('#5a77b8', '#a9c0f5'), L('番号', 'Numbers'), L('味方のマスを左下から数えた番号です。前は右上、後ろは左下です。', 'Your tiles, counted from the lower left. Front is upper right, back is lower left.')],
-    [`<span class="row">${glyph('ghost')}${glyph('wedge')}</span>`, L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean.')],
+    [`<span class="row">${glyph('ghost')}${glyph('wedge')}</span>`, L('黒いマス', 'Black tiles'), L('幻霊や楔です。同じ勢力が3人そろうと置けます。楔はセレスチアルとカタストロフを合わせて3人です。通常アリーナでは使えません。', 'Phantimals and wedges. They need three heroes of one faction. Wedges need three in total from Celestial and Hypogean. Not available in Arena.')],
     ['<b class="gl gold">▶</b>', L('金の矢印', 'Gold arrow'), L('幻霊の印が付く見込みの英雄を指します。', 'Points at the hero the phantimal is likely to mark.')],
     ['', '', L('配置は、職業と相性から出した目安です。ゲームで印を確かめてください。', 'The placement is a guide based on class and synergy. Please check the marks in the game.')]]],
   charm: [L('アクセサリ', 'Accessories'), () => [
@@ -91,6 +91,7 @@ const HELP = {
   roster: [L('育成登録', 'Add heroes'), () => [
     [glyph('camera'), L('スクショでまとめて登録', 'From screenshots'), L('ゲームの英雄の一覧を撮った画像から、ランクと武器を一度に入れられます。', 'Fills in ranks and weapons from pictures of your hero list in the game.')],
     [glyph('tap'), L('ランクを選択', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、使える編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
+    [glyph('person'), L('英雄を検索', 'Search'), L('名前の一部を入れると、その英雄だけが出ます。日本語でも英語でも探せます。', 'Type part of a name to see only that hero. English and Japanese names both work.')],
     ['<b class="gl num">5</b>', L('編成できるまで', 'Until you can build'), L('勝敗の記録がある5人がそろうと、編成が出ます。上から順に入れるのが近道です。', 'A team appears once you own five heroes with a battle record together. Going down the list is the quickest way.')],
     [glyph('text'), L('テキスト入力', 'As text'), L('一番下から、名前とランクの文字や表計算の表を貼れます。', 'At the bottom you can paste names and ranks, or cells from a spreadsheet.')],
     [glyph('box'), L('保存', 'Saving'), L('選ぶたびに、この端末の中に保存します。外には送りません。', 'Every tap is saved on this device. Nothing is sent anywhere.')]]],
