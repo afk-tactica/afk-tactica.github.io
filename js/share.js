@@ -131,7 +131,7 @@ function keepShared() {
   let setName = '';
   if (set) { const base = `${md(today())} ${L('届いた編成', 'shared')}`, used = new Set(db.saved.map(f => f.setName)); setName = base; for (let i = 2; used.has(setName); i++) setName = `${base} (${i})`; }
   const to = mode === 'arena' && set ? 'other' : mode;
-  teams.forEach((f, i) => db.saved.push({ ...core(f), id: uid(), map: use[f.map] || f.map, mode: to, set, no: set ? f.no : 0, setName, battles: [], updatedAt: now - i }));
+  teams.forEach((f, i) => db.saved.push(fitMode({ ...core(f), id: uid(), map: use[f.map] || f.map, mode: to, set, no: set ? f.no : 0, setName, battles: [], updatedAt: now - i })));
   if (!store()) { [db.saved, db.maps] = JSON.parse(was); return; }
   navigator.storage?.persist?.().catch(() => {});
   listMode = to; show('list'); toast(L('保存しました', 'Saved'));

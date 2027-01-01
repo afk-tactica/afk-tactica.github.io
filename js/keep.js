@@ -16,8 +16,8 @@ const nowHero = id => {
 const byHero = o => Object.fromEntries(Object.entries(obj(o)).map(([h, r]) => [nowHero(h), r]));
 const formNow = f => {
   if (!f || typeof f !== 'object') return f;
-  const side = o => Object.fromEntries(Object.entries(obj(o)).map(([t, h]) => [t, nowHero(h)])), was = has(MODES, nowName('mode', f.modeWas)) ? f.modeWas : '';
-  return { ...f, map: nowName('map', f.map), ally: side(f.ally), foe: side(f.foe), art: nowName('art', f.art), foeArt: nowName('art', f.foeArt), mode: nowName('mode', was || f.mode), modeWas: was ? '' : f.modeWas };
+  const side = o => Object.fromEntries(Object.entries(obj(o)).map(([t, h]) => [t, nowHero(h)])), s = f.spare && typeof f.spare === 'object' ? f.spare : null, was = has(MODES, nowName('mode', f.modeWas)) ? f.modeWas : '';
+  return { ...f, map: nowName('map', f.map), ally: side(f.ally), foe: side(f.foe), art: nowName('art', f.art), foeArt: nowName('art', f.foeArt), mode: nowName('mode', was || f.mode), modeWas: was ? '' : f.modeWas, ...(s && { spare: { ally: side(s.ally), foe: side(s.foe), art: nowName('art', s.art), foeArt: nowName('art', s.foeArt) } }) };
 };
 /* 読み込む前の手直し。預けておいたものも、ここで一緒に戻す */
 function carry(raw) {

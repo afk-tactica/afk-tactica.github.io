@@ -3,7 +3,7 @@
 
 /* アプリの中で使う版の数。更新の知らせと、端末の内容を残す仕組みが見る。直して公開するたびに1つ増やし、sw.js の番号と同じにする（tools/check.js が確かめる）。
    使う人に見せる番号（1.1.2 など）は js/log.js */
-const VERSION = 42;
+const VERSION = 43;
 /* 目印（id）を変えたときの対応表。{ 前の目印: 今の目印 }。端末に残っている古い目印を、開いたときに直す。
    例 hero: { Tumble: 'Tamble' } 。一度公開した目印は、消すときも変えるときも必ずここに書く */
 const RENAMED = { hero: {}, map: {}, art: {}, mode: {} };
@@ -257,6 +257,9 @@ const ART = {
   Ironwall: ['鉄壁術', '#f0b545', '#8c5a10', '<path d="M12 2l8 3v7c0 5-3.500 8-8 10-4.500-2-8-5-8-10V5z" fill="currentColor"/>'],
 };
 const ARTIFACTS = Object.keys(ART);
+/* シーズンに関係なくいつでも使える残響。ほかの12種はシーズンのもので、通常アリーナでは使えない。
+   Prydwen の「基本の残響」6種と「シーズン8の残響」12種の一覧で確かめた（2027-01-01）。新しいシーズンの残響は、ここに足さなければシーズンのものとして扱う */
+const BASEART = ['Awakening', 'Starshard', 'Enlightening', 'Blazing', 'Confining', 'Ironwall'];
 
 /* マップの中で2行に分ける名前 */
 const SPLIT = {

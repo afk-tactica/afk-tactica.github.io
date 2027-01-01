@@ -29,7 +29,7 @@ const heroCount = side => new Set(Object.values(side).filter(id => !isSpirit(id)
 
 /* ---------- 保存 ---------- */
 const KEY = PRE + '.v1';
-const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '', code: '', codeOf: '' });
+const newDraft = map => ({ id: null, name: '', note: '', map, ally: {}, foe: {}, art: '', foeArt: '', mode: '', set: '', no: 0, setName: '', code: '', codeOf: '', spare: null });
 const db = { saved: [], maps: [], recent: [], draft: null, backupAt: 0, roster: {}, rosterAt: 0, rosterV: 3, auto: null, looks: [], app: VERSION, tour: '', votes: {}, sent: '', clears: [], kept: { roster: {}, saved: [] } };
 let storageOk = true;
 function load() {
@@ -63,7 +63,25 @@ function store() {
   catch { storageOk = false; toast(L('保存できませんでした。空き容量かプライベートブラウズを確かめてください', 'Could not save. Check free space or private browsing')); return false; }
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const core = f => ({ id: f.id ?? null, name: f.name, note: f.note, map: f.map, ally: { ...f.ally }, foe: { ...f.foe }, art: f.art, foeArt: f.foeArt, mode: f.mode, set: f.set, no: f.no, setName: f.setName, code: f.code || '', codeOf: f.codeOf || '' });
+const core = f => ({ id: f.id ?? null, name: f.name, note: f.note, map: f.map, ally: { ...f.ally }, foe: { ...f.foe }, art: f.art, foeArt: f.foeArt, mode: f.mode, set: f.set, no: f.no, setName: f.setName, code: f.code || '', codeOf: f.codeOf || '', spare: f.spare || null });
+/* 通常アリーナでは、幻霊とシーズンの残響を使えない。前に入れた分は消さずに spare へ預け、ほかの遊び方に移したときに空いている所へ戻す */
+const plain = f => f.mode === 'arena';
+const offArena = f => ['ally', 'foe'].some(k => Object.values(f[k]).some(isSpirit)) || ['art', 'foeArt'].some(k => f[k] && !BASEART.includes(f[k]));
+function fitMode(f) {
+  const fresh = f.code && f.codeOf === sig(f), s = { ally: { ...f.spare?.ally }, foe: { ...f.spare?.foe }, art: f.spare?.art || '', foeArt: f.spare?.foeArt || '' };
+  if (plain(f)) {
+    if (!offArena(f)) return f;
+    for (const k of ['ally', 'foe']) { const gone = Object.entries(f[k]).filter(([, id]) => isSpirit(id)); if (gone.length) s[k] = Object.fromEntries(gone); for (const [t] of gone) delete f[k][t]; }
+    for (const k of ['art', 'foeArt']) if (f[k] && !BASEART.includes(f[k])) { s[k] = f[k]; f[k] = ''; }
+    f.spare = s;
+  } else if (f.spare) {
+    for (const k of ['ally', 'foe']) for (const [t, id] of Object.entries(s[k])) if (!f[k][t] && !Object.values(f[k]).includes(id) && kindOf(mapOf(f.map), +t) === k) f[k][t] = id;
+    for (const k of ['art', 'foeArt']) f[k] ||= s[k];
+    f.spare = null;
+  }
+  if (fresh) f.codeOf = sig(f);
+  return f;
+}
 const same = (a, b) => ['ally', 'foe'].every(k => { const x = Object.entries(a[k]), y = b[k]; return x.length === Object.keys(y).length && x.every(([t, id]) => y[t] === id); }) && ['map', 'art', 'foeArt'].every(k => a[k] === b[k]);
 
 /* 読み込んだデータは、形を確かめてから使う */
@@ -82,12 +100,13 @@ function cleanForm(f, maps) {
   const art = v => typeof v === 'string' && /^[A-Za-z][A-Za-z' -]{0,29}$/.test(v) ? v : '', mode = has(MODES, f.mode) ? f.mode : '', lost = !mode && okId(f.mode) ? f.mode : okId(f.modeWas) ? f.modeWas : '';
   const placed = { ally: side(f.ally), art: art(f.art) }, code = typeof f.code === 'string' && GAMECODE.test(f.code) ? f.code : '';
   /* battles は、前の版で記録した勝敗。画面には出さないが、消さずに残す */
-  return {
+  const kept = f.spare && typeof f.spare === 'object' ? { ally: side(f.spare.ally), foe: side(f.spare.foe), art: art(f.spare.art), foeArt: art(f.spare.foeArt) } : null;
+  return fitMode({
     id: okId(f.id) ? f.id : uid(), name: str(f.name, 60), note: str(f.note, 2000), map: f.map,
     ...placed, foe: side(f.foe), foeArt: art(f.foeArt), code, codeOf: code && (str(f.codeOf, 900) || sig(placed)),
-    mode: mode || (lost ? 'other' : ''), ...(lost && { modeWas: lost }), set: okId(f.set) ? f.set : '', no: [0, 1, 2, 3, 4].includes(f.no) ? f.no : 0, setName: str(f.setName, 40), updatedAt: +f.updatedAt || 0,
+    mode: mode || (lost ? 'other' : ''), ...(lost && { modeWas: lost }), set: okId(f.set) ? f.set : '', no: [0, 1, 2, 3, 4].includes(f.no) ? f.no : 0, setName: str(f.setName, 40), updatedAt: +f.updatedAt || 0, ...(kept && { spare: kept }),
     battles: (Array.isArray(f.battles) ? f.battles : []).filter(b => b && ['w', 'l', 'd'].includes(b.res)).map(b => ({ id: okId(b.id) ? b.id : uid(), res: b.res, date: /^\d{4}-\d\d-\d\d$/.test(b.date) ? b.date : today(), who: str(b.who, 60), memo: str(b.memo, 1000) })),
-  };
+  });
 }
 function clean(raw) {
   const maps = (Array.isArray(raw.maps) ? raw.maps : []).map(cleanMap).filter(Boolean);
@@ -299,7 +318,7 @@ function change(fn) {
 let from = 'auto', fromY = 0;
 history.scrollRestoration = 'manual'; history.replaceState(null, '');
 function show(v, y = 0) {
-  const was = tab;
+  const was = tab; if (v !== 'roster') rosterQ = '';
   if (v === 'board' && was !== 'board') { from = was; fromY = scrollY; history.pushState({ board: 1 }, ''); }
   if (was === 'shared' && v !== was) { shared = null; dropHash(); }
   tab = v; sel = null; render(); scrollTo(0, y);
@@ -326,7 +345,7 @@ function boardPage() {
       <button type="button" class="btn" data-a="art" data-v="ally">${d.art ? artTag(d.art) : L('残響', 'Artifact')}</button></div>`;
   }
   const saved = s && !dirty, b = (a, i, t, x = '') => `<button type="button" class="btn${a === 'save' ? ' main' : ''}" data-a="${a}"${x}>${svg(i)}<span>${t}</span></button>`;
-  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('マップを選択', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : d.set && d.mode ? place4(d) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
+  return `<header class="top slim"><div class="row"><button type="button" class="btn icon" data-a="back" aria-label="${L('戻る', 'Back')}">${svg('back', 24)}</button><button type="button" class="mapbtn grow" data-a="maps" aria-label="${esc(`${L('マップを選択', 'Choose map')} ${m.name}`)}"><b>${esc(m.name)}</b><small>${esc(s ? titleOf(s) : d.mode && (d.set || plain(d)) ? place4(d) : mapSub(m.id))}${s && dirty ? ' ●' : ''}</small></button>
     <button type="button" class="btn icon" data-a="undo" aria-label="${L('1つ戻す', 'Undo')}"${undo.length ? '' : ' disabled'}>${UNDO}</button>${menuBtn()}</div></header>
     ${boardSVG(d, { tap: true, sel })}
     <div class="strip">${strip}</div>
@@ -357,17 +376,17 @@ const kana = s => s.normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, 
 const pickHero = (side, t) => open(`${side === 'ally' ? L('味方', 'Ally') : L('敵', 'Enemy')} ${slotNo(mapOf(db.draft.map), side, t)}`, drawPick, { side, t, q: '', f: noSift() }, 'full');
 function drawPick(v) {
   return `<div class="find"><input type="search" id="q" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">
-    ${sifter('hits', v.f, { spirits: true })}</div>
+    ${sifter('hits', v.f, { spirits: !plain(db.draft) })}</div>${plain(db.draft) ? `<p class="small muted">${L('通常アリーナでは幻霊を使えません。', 'Phantimals cannot be used in Arena.')}</p>` : ''}
     <div id="hits">${pickHits(v)}</div>`;
 }
 function pickHits(v) {
   const d = db.draft, m = mapOf(d.map), on = id => Object.keys(d[v.side]).find(t => d[v.side][t] === id);
   const btn = p => { const t = on(p.id); return `<button type="button" class="hero" data-a="put" data-v="${esc(p.id)}"${t ? ' data-on' : ''}>${medal(p.id, true)}<b>${esc(p.name)}</b>${t ? `<span>${svg('check', 14)} ${slotNo(m, v.side, t)}</span>` : ''}</button>`; };
-  const q = kana(v.q), all = Object.values(PIECE);
-  let list = all.filter(p => fits(p.id, v.f) && (!q || kana(p.ja).includes(q) || kana(p.name).includes(q) || p.id.toLowerCase().startsWith(q)));
+  const q = kana(v.q), all = Object.values(PIECE), ok = id => !plain(d) || !isSpirit(id), recent = db.recent.filter(ok);
+  let list = all.filter(p => ok(p.id) && fits(p.id, v.f) && (!q || kana(p.ja).includes(q) || kana(p.name).includes(q) || p.id.toLowerCase().startsWith(q)));
   const own = v.q.trim(), exact = all.some(p => kana(p.name) === q);
   let html = '';
-  if (!q && !sifted(v.f) && db.recent.length) html += `<h3>${L('最近', 'Recent')}</h3><div class="heroes" style="margin:6px 0 14px">${db.recent.map(id => btn(piece(id))).join('')}</div><h3 style="margin-bottom:6px">${L('すべて', 'All')}</h3>`;
+  if (!q && !sifted(v.f) && recent.length) html += `<h3>${L('最近', 'Recent')}</h3><div class="heroes" style="margin:6px 0 14px">${recent.map(id => btn(piece(id))).join('')}</div><h3 style="margin-bottom:6px">${L('すべて', 'All')}</h3>`;
   html += `${siftLine(v.f, list.length, own && !exact ? '' : q)}<div class="heroes">${list.map(btn).join('')}</div>`;
   if (own && !exact) html += `<p style="margin-top:14px"></p><button type="button" class="btn" data-a="put" data-v="${esc('c:' + own.slice(0, 20))}">${svg('plus', 18)}${esc(own.slice(0, 20))}</button>`;
   return html;
@@ -383,7 +402,7 @@ function put(id) {
 /* 残響（アーティファクト） */
 const pickArt = side => open(side === 'ally' ? L('残響', 'Artifact') : L('敵の残響', 'Enemy artifact'), v => {
   const now = db.draft[v.side === 'ally' ? 'art' : 'foeArt'];
-  return `${artGrid('setart', now)}${now ? `<button type="button" class="btn ghost" data-a="setart" data-v="">${L('外す', 'Remove')}</button>` : ''}`;
+  return `${plain(db.draft) ? `<p class="small muted">${L('通常アリーナで使える6種です。シーズンの残響は使えません。', 'These six work in Arena. Seasonal artifacts do not.')}</p>` : ''}${artGrid('setart', now, plain(db.draft) ? BASEART : ARTIFACTS)}${now ? `<button type="button" class="btn ghost" data-a="setart" data-v="">${L('外す', 'Remove')}</button>` : ''}`;
 }, { side });
 
 /* マップを選ぶ */
@@ -450,20 +469,22 @@ const drawKeep = () => { const y = sheet.scrollTop, x = sheet.querySelector('.si
 /* 保存する */
 function saveSheet() {
   const s = savedOf(db.draft);
-  open(L('保存', 'Save'), v => `${homeNote()}${pickSeat(v, v.self && formOf(v.self))}
+  open(L('保存', 'Save'), v => `${homeNote()}${pickSeat(v, v.self && formOf(v.self))}${arenaNote(v, db.draft)}
   <label class="field">${L('名前', 'Name')}<input type="text" id="fname" maxlength="60" placeholder="${esc(nameOf({ ...db.draft, name: '' }))}" value="${esc(v.fname)}"></label>
   <label class="field">${L('メモ', 'Note')}<textarea id="fnote" maxlength="2000">${esc(v.fnote)}</textarea></label>
   ${codeField(v.fcode, v.old)}
   ${v.self ? `<button type="button" class="btn main" data-a="dosave">${L('上書き', 'Overwrite')}</button><button type="button" class="btn" data-a="dosave" data-v="new">${L('別の編成として保存', 'Save as new')}</button>`
     : `<button type="button" class="btn main" data-a="dosave" data-v="new">${L('保存', 'Save')}</button>`}`, { ...startSeat(db.draft, s), self: s?.id || '', fname: db.draft.name, fnote: db.draft.note, fcode: freshCode(db.draft), old: db.draft.code, help: 'save' });
 }
+/* 通常アリーナに入れると外れるものがあるときの一言 */
+const arenaNote = (v, f) => v.mode === 'arena' && offArena(f) ? `<p class="notice">${L('通常アリーナで使えない幻霊とシーズンの残響は外れます。ほかの保存先に移すと戻ります。', 'Phantimals and seasonal artifacts cannot be used in Arena, so they are taken off. Move the team elsewhere to get them back.')}</p>` : '';
 function doSave(asNew) {
   const d = db.draft;
   if (!Object.keys(d.ally).length && !Object.keys(d.foe).length) return toast(L('英雄を1体以上置いてから保存してください', 'Place at least one hero first'));
   const old = savedOf(d), before = JSON.stringify([db.saved, d]), code = codeIn($('#fcode').value);
   if (!code && $('#fcode').value.trim()) return badCode();
   d.name = $('#fname').value.trim(); d.note = $('#fnote').value.trim(); d.code = code; d.codeOf = code && sig(d);
-  Object.assign(d, seat(view, asNew ? null : old));
+  Object.assign(d, seat(view, asNew ? null : old)); fitMode(d);
   if (asNew || !old) { const f = { ...core(d), id: uid(), battles: [], updatedAt: Date.now() }; db.saved.push(f); d.id = f.id; }
   else Object.assign(old, core(d), { updatedAt: Date.now() });
   if (!store()) { [db.saved, db.draft] = JSON.parse(before); return; }
@@ -522,7 +543,7 @@ const textSheet = () => open(L('テキストから配置', 'Place from text'), (
 function doText() {
   const r = fromText($('#intext').value, db.draft);
   if (!r.n) return toast(L('番号と英雄の名前が見つかりませんでした', 'No numbers and names found'));
-  sel = null;
+  sel = null; r.f.mode = plain(db.draft) ? 'arena' : ''; fitMode(r.f);
   change(d => Object.assign(d, r.f));
   close();
   toast(L(`${r.n}マスに並べました`, `${r.n} tiles placed`) + (r.skipped.length ? ` ${L('置けなかったもの', 'Skipped')} ${[...new Set(r.skipped)].slice(0, 4).join(L('、', ', '))}` : ''), true);
