@@ -10,7 +10,7 @@ const box = vm.createContext({ console, URL, document: dummy, window: dummy, nav
 /* app.js と tour.js は画面を描き始めるので読まない */
 const code = scripts.filter(f => !['js/app.js', 'js/tour.js'].includes(f)).map(f => read(f).replace("'use strict';", '')).join('\n');
 const D = vm.runInContext(`(() => { ${code}
-  return { INFO, FACTS, SKILLS, TAGS: Object.keys(INFO_TAGS), LOG, SVGS: Object.keys(SVGS), VERSION, RENAMED, MODES, PRESETS, WEEKS, MAPS, ARTIFACTS, CHARM: Object.keys(CHARM), PICS: [...PICS].map(h => [h, picOf(h)]), used: [...new Set(LINES.flatMap(x => x.team).concat(GROUPS.flatMap(g => [...g.core, ...Object.keys(g.flex)])))],
+  return { INFO, FACTS, SKILLS, TAGS: Object.keys(INFO_TAGS), LOG, SVGS: Object.keys(SVGS), VERSION, PICKUPS, RENAMED, MODES, PRESETS, WEEKS, MAPS, ARTIFACTS, CHARM: Object.keys(CHARM), PICS: [...PICS].map(h => [h, picOf(h)]), used: [...new Set(LINES.flatMap(x => x.team).concat(GROUPS.flatMap(g => [...g.core, ...Object.keys(g.flex)])))],
     ids: { hero: Object.values(HEROES).flat().concat(SPIRITS).map(h => h[0]), map: MAPS.map(m => m.id), art: ARTIFACTS, mode: Object.keys(MODES), charm: Object.keys(CMARK) } }; })()`, box);
 const FILE = at('tools/ids.json'), old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, maps = new Set(D.ids.map), heroes = new Set([...D.ids.hero, 'Twins']);
 for (const [kind, list] of Object.entries(old)) for (const id of list) {
@@ -31,6 +31,10 @@ D.LOG.forEach((x, i) => {
 /* 英雄の説明。新しい英雄を足したら js/info.js にも書く */
 for (const h of [...D.ids.hero, 'Twins']) if (!h.startsWith('spirit-') && !['Elijah', 'Lailah'].includes(h)) need(D.INFO[h]?.length === 3 && D.INFO[h][0] && D.INFO[h][1] && [...D.INFO[h][2]].every(t => D.TAGS.includes(t)), `js/info.js に ${h} の説明、英語、印のどれかがありません`);
 for (const h of [...D.ids.hero, 'Twins']) if (!h.startsWith('spirit-') && !['Elijah', 'Lailah'].includes(h)) need(D.FACTS[h]?.length === 4 && /^\d{4}-\d\d-\d\d$/.test(D.FACTS[h][3]), `js/skills.js の FACTS に ${h} がありません`);
+/* ピックアップの期間。書き方のまちがいは止め、書き忘れと、まだ足していない英雄は知らせるだけにする */
+const tell = [], time = t => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t) ? Date.parse(t + ':00+09:00') : NaN;
+for (const p of D.PICKUPS) { need(time(p.from) < time(p.to), `PICKUPS の ${p.hero} の期間が正しくありません（2027-01-14T09:00 の形、日本時間）`); if (!heroes.has(p.hero)) tell.push(`PICKUPS の ${p.hero} は、まだ英雄の一覧にありません。同じ目印で足すと出ます`); }
+for (const h of D.ids.hero) if (D.FACTS[h]?.[3] >= '2026-12-24' && !D.PICKUPS.some(p => p.hero === h)) tell.push(`${h} のピックアップの期間が、data.js の PICKUPS にありません`);
 /* スキルは6つ。日本語と英語で同じ数値になっているか（1〜3は「1体」などで片方だけに出るので見ない） */
 const nums3 = t => [...new Set((t.match(/\d+(\.\d+)?/g) || []).filter(n => n > 3))].sort().join();
 for (const [h, k] of Object.entries(D.SKILLS)) { need(heroes.has(h) && k.length === 6 && k.every(x => x.length === 5 && x[3] && x[4]), `js/skills.js の ${h} のスキルが6つそろっていません`); k.forEach((x, i) => need(nums3(x[3]) === nums3(x[4]), `js/skills.js の ${h} の ${i + 1} つ目で、日本語と英語の数値が違います`)); }
@@ -45,5 +49,6 @@ const files = read('sw.js'); for (const f of scripts) need(files.includes(`'${f}
 const idsJs = o => `/* リンクに入れる番号の一覧。tools/check.js save が ids.json から作る。手で直さない */\n'use strict';\nconst IDS = ${JSON.stringify(Object.fromEntries(['hero', 'map', 'art', 'mode'].map(k => [k, o[k]])))};\n`;
 if (process.argv[2] !== 'save') need(read('js/ids.js') === idsJs(old), 'js/ids.js が ids.json と違います。node tools/check.js save で作り直してください');
 if (bad.length) { console.log(bad.map(x => '× ' + x).join('\n')); process.exit(1); }
+if (tell.length) console.log(tell.map(x => '△ ' + x).join('\n'));
 if (process.argv[2] === 'save') { const now = Object.fromEntries(Object.entries(D.ids).map(([k, v]) => [k, [...new Set([...(old[k] || []), ...v])]])); fs.writeFileSync(FILE, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(at('js/ids.js'), idsJs(now)); }
 console.log(`○ バージョン ${D.LOG[0].v}（中の数 ${D.VERSION}）、英雄 ${D.ids.hero.length}、マップ ${maps.size}、遊び方 ${D.ids.mode.length}。公開できます`);

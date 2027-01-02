@@ -220,6 +220,15 @@ const bar = () => {
   const a = KEYHEROES.slice(0, FIRST), n = a.filter(h => db.roster[h]).length, left = 5 - owned();
   return `<div class="prog"><i style="width:${n / a.length * 100}%"></i></div><div class="row"><b class="grow num">${n < a.length ? `${n} / ${a.length}` : svg('check', 24)}</b><button type="button" class="btn main" data-a="gobuild"${left > 0 ? ' disabled' : ''}>${L('自動編成', 'Build teams')}</button></div>`;
 };
+/* いまピックアップ中の英雄（data.js の PICKUPS）。先に終わる順。期間の間は一番上の枠に出し、下の一覧には出さない（同じ英雄の行が2つ並ばないように） */
+const jst = t => Date.parse(t + ':00+09:00');
+const pickups = (now = Date.now()) => PICKUPS.filter(p => jst(p.from) <= now && now < jst(p.to) && ALLHEROES().includes(p.hero)).sort((a, b) => jst(a.to) - jst(b.to));
+function untilOf(p, now = Date.now()) {
+  const d = new Date(jst(p.to)), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, h = Math.ceil((jst(p.to) - now) / 36e5), n = Math.ceil(h / 24);
+  return [L(`${d.getMonth() + 1}/${d.getDate()} ${hm}まで`, `Until ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${hm}`), h <= 24 ? L(`あと${h}時間`, `${h}h left`) : L(`あと${n}日`, `${n} days left`)];
+}
+/* 検索している間は、結果の行と重ならないように枠を隠す */
+const pickupBox = () => { const l = rosterQ.trim() ? [] : pickups(); return l.length ? `<section class="pickup"><h3>${svg('star', 20)}${L('ピックアップ中', 'Rate-up now')}</h3>${l.map(p => { const [t, n] = untilOf(p); return `<div class="hrs"><p class="until num"><span>${t}</span><b>${n}</b></p>${heroRow(p.hero)}</div>`; }).join('')}</section>` : ''; };
 /* 育成登録の検索。日本語の名前でも英語の名前でも見つかる。探している間は一覧の代わりに結果だけを出す（同じ英雄の行が2つ並ばないように） */
 let rosterQ = '';
 function rosterFound(q) {
@@ -232,11 +241,11 @@ function rosterList() {
   const list = rosterFound(q), cut = list.slice(0, 20);
   return `<p class="small muted" role="status">${list.length ? L(`${list.length}体`, `${list.length} ${list.length > 1 ? 'heroes' : 'hero'}`) + (list.length > cut.length ? L(`のうち${cut.length}体。名前を続けて入れると絞れます`, `, showing ${cut.length}. Keep typing to narrow it down`) : '') : L('当てはまる英雄がいません', 'No heroes match')}</p><div class="hrs">${cut.map(h => heroRow(h)).join('')}</div>`;
 }
-document.addEventListener('input', e => { if (e.target.id === 'rq') { rosterQ = e.target.value; const box = $('#rlist'); box.classList.toggle('on', !!rosterQ.trim()); box.innerHTML = rosterList(); seeFound(e.target); } });
+document.addEventListener('input', e => { if (e.target.id === 'rq') { rosterQ = e.target.value; const box = $('#rlist'); box.classList.toggle('on', !!rosterQ.trim()); box.innerHTML = rosterList(); $('#pickup').innerHTML = pickupBox(); seeFound(e.target); } });
 /* 文字の入力板に結果が隠れないよう、探している間は検索の欄を画面の上に寄せる */
 const seeFound = q => { if (rosterQ.trim() && q.getBoundingClientRect().top > 90) q.scrollIntoView({ block: 'start' }); };
 function rosterAll() {
-  const a = KEYHEROES.slice(0, FIRST), b = KEYHEROES.slice(FIRST), c = Object.keys(db.roster).filter(h => !KEYHEROES.includes(h));
+  const up = pickups().map(p => p.hero), not = h => !up.includes(h), a = KEYHEROES.slice(0, FIRST).filter(not), b = KEYHEROES.slice(FIRST).filter(not), c = Object.keys(db.roster).filter(h => !KEYHEROES.includes(h) && not(h));
   const rest = (k, t, x, on) => x.length ? `<details class="box" data-k="${k}"${on ? ' open' : ''}><summary>${t}<span class="muted num">${x.length}</span></summary><div class="hrs">${x.map(h => heroRow(h)).join('')}</div></details>` : '';
   return `<div class="hrs">${a.map(h => heroRow(h)).join('')}</div>
     ${rest('rest', L('ほかの英雄', 'More heroes'), b, restOpen ?? b.some(h => db.roster[h]))}
@@ -244,7 +253,7 @@ function rosterAll() {
 }
 function rosterPage() {
   return `${headBar(L('育成登録', 'Add heroes'), 'roster')}
-    <div class="stack">${homeNote()}${raiseBtn()}<div class="legend"><span class="cap"><b>${L('ランク', 'Rank')}</b>${info('rank')}</span><span class="cap"><b>${L('武器', 'Weapon')}</b>${info('gear')}</span><span class="cap"><b>${L('アクセ', 'Accessory')}</b>${info('charm')}</span></div>${Object.keys(db.roster).some(bareNeck) ? `<button type="button" class="btn" data-a="wearall">${svg('gem', 18)}${L('おすすめアクセを一括装着', 'Give everyone the recommended accessory')}</button>` : ''}<button type="button" class="btn scanin" data-a="scan">${svg('camera', 22)}${L('スクショでまとめて登録', 'Add all from screenshots')}</button><input type="search" id="rq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(rosterQ)}">
+    <div class="stack"><div id="pickup">${pickupBox()}</div>${homeNote()}${raiseBtn()}<div class="legend"><span class="cap"><b>${L('ランク', 'Rank')}</b>${info('rank')}</span><span class="cap"><b>${L('武器', 'Weapon')}</b>${info('gear')}</span><span class="cap"><b>${L('アクセ', 'Accessory')}</b>${info('charm')}</span></div>${Object.keys(db.roster).some(bareNeck) ? `<button type="button" class="btn" data-a="wearall">${svg('gem', 18)}${L('おすすめアクセを一括装着', 'Give everyone the recommended accessory')}</button>` : ''}<button type="button" class="btn scanin" data-a="scan">${svg('camera', 22)}${L('スクショでまとめて登録', 'Add all from screenshots')}</button><input type="search" id="rq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(rosterQ)}">
     <div id="rlist"${rosterQ.trim() ? ' class="on"' : ''}>${rosterList()}</div>
     <button type="button" class="btn text" data-a="rostertext">${svg('text', 18)}${L('テキスト一括入力', 'Enter as text')}</button></div>
     <div class="dock" id="dock">${bar()}</div>`;
