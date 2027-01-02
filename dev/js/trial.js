@@ -1,19 +1,19 @@
 /* 開発版だけのお試し。server/Code.gs を、この端末の中で動かす。tools/dev.js が組み立てて dev/js/trial.js に置く。本番には入らない。 */
 'use strict';
 const trialHub = (() => {
-  const KEEP = 'afk-dev.trial'; let books = {}, props = {};
-  try { ({ books, props } = JSON.parse(localStorage.getItem(KEEP)) || { books, props }); } catch { /* 初めから */ }
-  const save = () => { try { localStorage.setItem(KEEP, JSON.stringify({ books, props })); } catch { /* 空きがない */ } };
+  const KEEP = 'afk-dev.trial'; let books = {};
+  try { books = JSON.parse(localStorage.getItem(KEEP))?.books || {}; if (!Array.isArray(books.b)) books = {}; } catch { /* 初めから */ }
+  const save = () => { try { localStorage.setItem(KEEP, JSON.stringify({ books })); } catch { /* 空きがない */ } };
   const sheetOf = s => ({ setName(n) { s.name = n; return this; }, getName: () => s.name, appendRow(r) { s.rows.push(r.map(x => x instanceof Date ? x.getTime() : x)); return this; }, getDataRange: () => ({ getValues: () => s.rows.map(r => [...r]) }), getRange: (r, c, h, w) => ({ setValues: v => { for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) s.rows[r - 1 + i][c - 1 + j] = v[i][j]; } }), deleteRow: r => s.rows.splice(r - 1, 1) });
-  const bookOf = (id, b = books[id]) => ({ getSheets: () => b.map(sheetOf), insertSheet: name => { b.push({ name, rows: [] }); return sheetOf(b.at(-1)); }, getSheetByName: n => sheetOf(b.find(s => s.name === n)), getId: () => id, getUrl: () => '' });
-  const SpreadsheetApp = { create: id => { books[id] = [{ name: '', rows: [] }]; return bookOf(id); }, openById: id => bookOf(id) };
-  const PropertiesService = { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) };
+  const b = () => books.b ||= [];
+  const SpreadsheetApp = { getActiveSpreadsheet: () => ({ insertSheet: name => { b().push({ name, rows: [] }); return sheetOf(b().at(-1)); }, getSheetByName: n => { const s = b().find(x => x.name === n); return s && sheetOf(s); } }) };
   const CacheService = { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) }, LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) };
   const ContentService = { MimeType: { JSON: 1 }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }, Logger = { log() {} };
   /* お試しの中だけの目印なので、本物の SHA-256 は使わない */
   const Utilities = { getUuid: () => crypto.randomUUID(), DigestAlgorithm: { SHA_256: 1 }, computeDigest: (_, s) => Array.from({ length: 32 }, (_, i) => { let h = i * 7919 + 17; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h >>> 8 & 255) - 128; }) };
-  /* みんなの投票と、AFKステージの記録を受け取る窓口。Google Apps Script に貼って使う。置き方は README の「みんなの投票と記録を集める」。
-   受け取ったものは、置いた人のドライブにできる表「AFK Tactica 集計」に入る。
+  /** @OnlyCurrentDoc */
+/* ステージの記録を受け取る窓口。Google Apps Script に貼って使う。置き方は README の「ステージの記録を集める」。
+   受け取ったものは、置いた人の表の「記録」に入る。
    端末の番号（dev）は、自分の分だけを直したり取り下げたりするために使い、返事には入れない。
    記録を隠すときは、表の「記録」で、その行の「隠す」に 1 と入れる。
    知り合いだけの記録は、グループの番号（code）を送ってきた人にだけ返す。番号は59ビットの乱数で、表には元に戻せない形で残す。
@@ -28,20 +28,16 @@ var FIELDS = ['a', 'd', 'e', 'p'], GRADES = ['S+', 'S', 'A+', 'A', 'B', 'C'], MA
 var SITES = /^https:\/\/((www\.|m\.)?youtube\.com|youtu\.be|(www\.|m\.)?bilibili\.com|b23\.tv|(www\.)?(x|twitter)\.com|(www\.)?twitch\.tv|(www\.)?nicovideo\.jp|(www\.)?tiktok\.com)\/[\w\-.~\/?=&%@#+]{1,250}$/;
 var NAME = /^[A-Za-z][\w&'. -]{0,39}$/;
 
-function book_() {
-  var p = PropertiesService.getScriptProperties(), id = p.getProperty('BOOK'), b;
-  if (id) return SpreadsheetApp.openById(id);
-  b = SpreadsheetApp.create('AFK Tactica 集計');
-  b.getSheets()[0].setName('投票').appendRow(['端末', '日時', '中身']);
-  b.insertSheet('記録').appendRow(['番号', '端末', '日時', '隠す', '見せる相手', '中身']);
-  p.setProperty('BOOK', b.getId());
-  return b;
+/* 記録を入れる表。このスクリプトを開いた表の中に作る。上の @OnlyCurrentDoc で、使う許可をこの表だけに絞っている */
+function sheet_(name) {
+  var b = SpreadsheetApp.getActiveSpreadsheet(), s = b.getSheetByName(name); if (s) return s;
+  s = b.insertSheet(name); s.appendRow(name === '投票' ? ['端末', '日時', '中身'] : ['番号', '端末', '日時', '隠す', '見せる相手', '中身']); return s;
 }
 /* 置いた直後に1回だけ押す。表を作り、使う許可を求める */
-function setup() { Logger.log(book_().getUrl()); }
+function setup() { sheet_('記録'); }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function rows_(name) { return book_().getSheetByName(name).getDataRange().getValues().slice(1); }
+function rows_(name) { return sheet_(name).getDataRange().getValues().slice(1); }
 function key_(code) { return 'g' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, code).slice(0, 16).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
 /* 見せる相手がちょうど同じ記録だけを、新しいものから */
 function seen_(list, to, max) {
@@ -105,12 +101,12 @@ function post_(e) {
   try {
     var sh, list, i, n = 0, hour = 0, had = -1, fresh = function () { CacheService.getScriptCache().remove('all'); };
     if (o.votes && VOTES) {
-      var v = cleanVotes_(o.votes); sh = book_().getSheetByName('投票'); list = rows_('投票');
+      var v = cleanVotes_(o.votes); sh = sheet_('投票'); list = rows_('投票');
       for (i = 0; i < list.length && list[i][0] !== o.dev; i++);
       if (i < list.length) sh.getRange(i + 2, 1, 1, 3).setValues([[o.dev, new Date(), JSON.stringify(v)]]); else sh.appendRow([o.dev, new Date(), JSON.stringify(v)]);
       fresh(); return out_({ ok: true });
     }
-    sh = book_().getSheetByName('記録'); list = rows_('記録');
+    sh = sheet_('記録'); list = rows_('記録');
     /* 公開する、知り合いに見せる、中身や相手を変える。id は、前に出した自分の記録 */
     if (o.clear) {
       var c = cleanClear_(o.clear, o.to === 'all'); if (!c || o.to !== 'all' && !code(o.to)) return out_({ ok: false, why: 'bad' });
@@ -137,6 +133,6 @@ function post_(e) {
 }
 
   const ask = o => { const r = JSON.parse((o ? doPost({ postData: { contents: JSON.stringify(o) } }) : doGet()).s); save(); return r; };
-  if (!props.BOOK) for (const [i, team, help, art, no] of [[1, ['Rolan', 'Frieren', 'Himmel', 'Saida', 'Contess'], '', 'Candleflame', 901], [2, ['Senea', 'Alna', 'Zorya', 'Evie', 'Daimon'], 'Rolan', 'Tidesurge', 915]]) ask({ dev: String(i).repeat(32), to: 'all', clear: { season: 8, kind: i > 1 ? 'v' : 'n', phase: i, no, team, help, art, grow: {}, url: '', pos: {}, foes: [], wed: [] } });
+  if (!books.b) for (const [i, team, help, art, no] of [[1, ['Rolan', 'Frieren', 'Himmel', 'Saida', 'Contess'], '', 'Candleflame', 901], [2, ['Senea', 'Alna', 'Zorya', 'Evie', 'Daimon'], 'Rolan', 'Tidesurge', 915]]) ask({ dev: String(i).repeat(32), to: 'all', clear: { season: 8, kind: i > 1 ? 'v' : 'n', phase: i, no, team, help, art, grow: {}, url: '', pos: {}, foes: [], wed: [] } });
   return async o => { await new Promise(r => setTimeout(r, 250)); return ask(o); };
 })();

@@ -113,7 +113,7 @@ function resultPart() {
     ${a.mode === 'arena' ? `<p class="small muted">${L('通常アリーナでは幻霊とシーズンの残響を使えないので、勝率は目安です。', 'Arena has no phantimals or seasonal artifacts, so treat the win rate as a guide.')}</p>` : ''}
     ${got < a.n ? `<p class="notice">${L(`英雄が足りず、${got}編成までです。`, `Not enough heroes: ${got} of ${a.n} teams.`)}</p>` : ''}
     ${p.teams.map((t, i) => teamCard(t, i)).join('')}
-    ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('一括保存', 'Save all')}</button>` : ''}<button type="button" class="btn" data-a="linkplan">${svg('link', 18)}${L('リンクで送る', 'Send as a link')}</button>${ask}`;
+    ${got > 1 ? `<button type="button" class="btn" data-a="keepall">${svg('mark', 18)}${L('一括保存', 'Save all')}</button>` : ''}<button type="button" class="btn" data-a="linkplan">${svg('link', 18)}${L('リンクで送る', 'Send as a link')}</button>${raiseBtn()}${ask}`;
 }
 /* 5編成の勝率の棒。z は高さの倍率 */
 const pips5 = (ps, z) => `<div class="pips">${ps.map(p => `<i class="${tone(p)}" style="height:${Math.round((14 + p * 40) * z)}px"></i>`).join('')}</div>`;
@@ -242,7 +242,7 @@ function rosterAll() {
 }
 function rosterPage() {
   return `${headBar(L('育成登録', 'Add heroes'), 'roster')}
-    <div class="stack">${homeNote()}<div class="legend"><span class="cap"><b>${L('ランク', 'Rank')}</b>${info('rank')}</span><span class="cap"><b>${L('武器', 'Weapon')}</b>${info('gear')}</span><span class="cap"><b>${L('アクセ', 'Accessory')}</b>${info('charm')}</span></div>${Object.keys(db.roster).some(bareNeck) ? `<button type="button" class="btn" data-a="wearall">${svg('gem', 18)}${L('おすすめアクセを一括装着', 'Give everyone the recommended accessory')}</button>` : ''}<button type="button" class="btn scanin" data-a="scan">${svg('camera', 22)}${L('スクショでまとめて登録', 'Add all from screenshots')}</button><input type="search" id="rq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(rosterQ)}">
+    <div class="stack">${homeNote()}${raiseBtn()}<div class="legend"><span class="cap"><b>${L('ランク', 'Rank')}</b>${info('rank')}</span><span class="cap"><b>${L('武器', 'Weapon')}</b>${info('gear')}</span><span class="cap"><b>${L('アクセ', 'Accessory')}</b>${info('charm')}</span></div>${Object.keys(db.roster).some(bareNeck) ? `<button type="button" class="btn" data-a="wearall">${svg('gem', 18)}${L('おすすめアクセを一括装着', 'Give everyone the recommended accessory')}</button>` : ''}<button type="button" class="btn scanin" data-a="scan">${svg('camera', 22)}${L('スクショでまとめて登録', 'Add all from screenshots')}</button><input type="search" id="rq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(rosterQ)}">
     <div id="rlist"${rosterQ.trim() ? ' class="on"' : ''}>${rosterList()}</div>
     <button type="button" class="btn text" data-a="rostertext">${svg('text', 18)}${L('テキスト一括入力', 'Enter as text')}</button></div>
     <div class="dock" id="dock">${bar()}</div>`;
@@ -267,7 +267,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; 
 const menuRow = ([a, v, i, t, n = '']) => `<button type="button" data-a="${a}" data-v="${v}">${svg(i, 26)}<b>${t}</b><span class="num">${n}</span></button>`;
 /* よく使う順に上から。見出しは3つ */
 const menuSheet = () => open(L('メニュー', 'Menu'), () => `<nav class="menu">
-  <h3>${L('編成の準備', 'Get ready')}</h3>${[['goto', 'roster', 'person', L('育成登録', 'Add heroes'), owned()], ['goto', 'board', 'board', L('手動配置', 'Place by hand')]].map(menuRow).join('')}
+  <h3>${L('編成の準備', 'Get ready')}</h3>${[['goto', 'roster', 'person', L('育成登録', 'Add heroes'), owned()], ...(owned() ? [['raise', '', 'chart', L('次に育てる英雄', 'Who to raise next')]] : []), ['goto', 'board', 'board', L('手動配置', 'Place by hand')]].map(menuRow).join('')}
   <h3>${L('ヘルプ', 'Help')}</h3>${[['tour', '', 'tap', L('使い方', 'How to use')], ['terms', '', 'text', L('用語集', 'Glossary')], ['about', '', 'info', L('勝率の出どころ', 'Where win rates come from')], ['log', '', 'clock', L('更新履歴', 'Update history'), LOG[0].v]].map(menuRow).join('')}
   <h3>${L('設定', 'Settings')}</h3>${[['backup', '', 'box', L('バックアップ', 'Backup')], ['faces', '', 'camera', L('英雄の顔', 'Hero faces'), Object.keys(faces).length || '']].map(menuRow).join('')}
   <div>${svg('globe', 26)}<div class="seg slim grow" role="group" aria-label="Language"><button type="button" data-a="lang" data-v="ja" aria-pressed="${LANG === 'ja'}">日本語</button><button type="button" data-a="lang" data-v="en" aria-pressed="${LANG === 'en'}">English</button></div></div>${install ? menuRow(['install', '', 'plus', L('ホーム画面に追加', 'Add to home screen')]) : ''}</nav><p class="muted small mid">${L('非公式のファンツール', 'Unofficial fan tool')}</p>`, {}, 'side');
