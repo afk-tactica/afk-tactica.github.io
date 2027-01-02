@@ -10,21 +10,36 @@
 (()=>{
 const $=i=>document.getElementById(i),hex=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''),code=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
 const url=()=>{const u=$('u').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))throw alert('住所の形がちがいます');return u};
+const b64=x=>{let s='';for(let i=0;i<x.length;i+=32768)s+=String.fromCharCode(...x.subarray(i,i+32768));return btoa(s)};
+/* 動く絵を描いて、アプリと同じ部品で MP4 にする */
+const film=async(sec,rate)=>{const{smallCodec,mp4Of}=new Function(await(await fetch('js/shrink.js')).text()+';return{smallCodec,mp4Of}')(),w=360,h=640,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),out=[],conf=await smallCodec(w,h,rate);let desc;const e=new VideoEncoder({output:(k,m)=>{const x=new Uint8Array(k.byteLength);k.copyTo(x);out.push({x,t:k.timestamp,key:k.type==='key'});const q=m?.decoderConfig?.description;if(q)desc=new Uint8Array(ArrayBuffer.isView(q)?q.buffer.slice(q.byteOffset,q.byteOffset+q.byteLength):q.slice(0))},error:x=>{throw x}});e.configure(conf);
+ for(let i=0;i<sec*30;i++){for(let j=0;j<rate/7e3;j++){g.fillStyle='hsl('+Math.random()*360+' 70% 50%)';g.fillRect(Math.random()*w,Math.random()*h,24,24)}const f=new VideoFrame(c,{timestamp:i/30*1e6});e.encode(f,{keyFrame:i%60===0});f.close();if(e.encodeQueueSize>8)await new Promise(r=>setTimeout(r,30))}await e.flush();e.close();return new Uint8Array(await new Blob(mp4Of(out,{w,h,codec:conf.codec,desc})).arrayBuffer())};
+const plays=x=>new Promise(r=>{const v=document.createElement('video');v.muted=true;v.onerror=()=>r(false);v.onloadeddata=()=>{v.currentTime=8};v.onseeked=()=>r(v.videoWidth===360&&v.duration>11);v.src=URL.createObjectURL(new Blob([x],{type:'video/mp4'}));setTimeout(()=>r(false),9000)});
 $('t').onclick=async()=>{const u=url(),seen=[],ok=(c,m)=>{$('o').insertAdjacentHTML('beforeend','<li>'+(c?'○ ':'× ')+m+'</li>')};$('o').textContent=$('raw').textContent='';
- const ask=async(b,raw)=>{const t0=Date.now(),r=await fetch(u,b||raw?{method:'POST',body:raw||JSON.stringify(b)}:undefined),s=await r.text();seen.push(r.status+' '+(Date.now()-t0)+'ms '+s);$('raw').textContent=seen.join('\n');try{return JSON.parse(s)}catch{return{text:s}}};
- const A=hex(),B=hex(),G=code(),X=code(),C={season:8,kind:'n',phase:1,no:99001,team:['Rolan','Frieren'],help:'',art:'Healwind',grow:{},url:'',pos:{},foes:[],wed:[],note:'テストのメモ'},mine=[];let r,id;
+ const ask=async(b,raw)=>{const t0=Date.now(),r=await fetch(u,b||raw?{method:'POST',body:raw||JSON.stringify(b)}:undefined),s=await r.text();seen.push(r.status+' '+(Date.now()-t0)+'ms '+s.slice(0,600));$('raw').textContent=seen.join('\n');try{return JSON.parse(s)}catch{return{text:s}}};
+ const A=hex(),B=hex(),G=code(),X=code(),C={season:8,kind:'n',phase:1,no:99001,team:['Rolan','Frieren'],help:'',art:'Healwind',grow:{},url:'',pos:{},foes:[],wed:[],note:'テストのメモ'},mine=[];let r,id,last;
  try{const first=await ask();ok(first.ok,'読む');const n=first.clears.length;
   r=await ask({dev:A,to:G,clear:C});id=r.id;ok(r.ok&&id,'知り合いだけで出す');
   ok(!(await ask()).clears.some(c=>c.id===id),'全体の一覧に出ない');
   r=await ask({dev:B,see:[G]});ok(r.groups[G].length===1&&r.groups[G][0].note===C.note,'番号を持つ別の端末に届く');
   ok((await ask({dev:B,see:[X]})).groups[X].length===0,'ちがう番号では空');
   await ask({dev:B,drop:id});ok((await ask({dev:B,see:[G]})).groups[G].length===1,'別の端末からは取り下げられない');
-  r=await ask({dev:A,to:'all',id,clear:C});ok(r.id===id,'みんなに公開へ変える');
-  r=(await ask()).clears.find(c=>c.id===id);ok(r&&!('note' in r),'一覧に出て、メモは入らない');ok((await ask({dev:B,see:[G]})).groups[G].length===0,'グループからは消える');
+  ok((await ask({dev:A,to:'all',id,clear:C})).ok===false,'みんなに公開は断る');ok((await ask({dev:B,see:[G]})).groups[G].length===1,'断ったあとも、グループには残る');
+  const send=(dev,f,d)=>ask({dev,film:{id,d,data:b64(f)}}),get=async c=>{let at=0,l=[],q;do{q=await ask({dev:B,play:id,code:c,from:at});if(!q.ok)return null;const x=Uint8Array.from(atob(q.data),c=>c.charCodeAt(0));if(!x.length)return null;l.push(x);at+=x.length}while(at<q.size);return new Uint8Array(await new Blob(l).arrayBuffer())},same=(x,y)=>!!x&&x.length===y.length&&x.every((v,i)=>v===y[i]),see=async()=>(await ask({dev:B,see:[G]})).groups[G][0].film;
+  const f1=await film(12,1e5),f2=await film(12,2.9e6);ok(f1.length>5e5&&f1.length<3e6&&f2.length>3e6,'お試しの動画 '+f1.length+' と '+f2.length);
+  ok((await send(B,f1,12)).ok===false,'別の端末からは動画を付けられない');ok(!await see(),'まだ動画はない');
+  ok((await send(A,f1,12)).ok,'動画を送る');r=await see();ok(r&&r.s===f1.length,'別の端末に、動画があると伝わる');
+  let g=await get(G);ok(same(g,f1),'別の端末で受け取り、中身が同じ');ok(g&&await plays(g),'受け取った動画が動く');
+  ok(await get(X)===null,'ちがう番号では動画も渡さない');ok(!('film' in ((await ask()).clears[0]||{})),'全体の一覧に動画はない');
+  ok((await send(A,f2,12)).ok,'大きい動画に替える');g=await get(G);ok(same(g,f2)&&await plays(g),'分けて受け取っても、中身が同じで動く');
+  ok((await send(A,new Uint8Array(61e5).map((_,i)=>i<12?f1[i]:0),12)).ok===false,'大きすぎる動画は断る');ok((await send(A,new Uint8Array(5000),12)).ok===false,'動画でないものは断る');
+  await ask({dev:B,nofilm:id});ok(!!await see(),'別の端末からは動画を消せない');
+  ok((await ask({dev:A,nofilm:id})).ok&&!await see()&&await get(G)===null,'動画だけを取り下げる');
+  ok((await send(A,f1,12)).ok&&!!await see(),'もう一度付ける');last=async()=>await get(G)===null;
   for(const s of ['{','{}','<x>',JSON.stringify({dev:A}),JSON.stringify({dev:A,to:'all',clear:{}}),JSON.stringify({dev:A,see:[{}]})])ok((await ask(null,s)).ok===false,'変な中身を断る');
   r=await fetch(u+'?x='+encodeURIComponent('<b>')).then(r=>r.text());seen.push(r);ok(JSON.parse(r).ok,'余分な言葉が付いても同じ返事');
  }catch(e){ok(false,'止まった '+e.message)}
- if(id){await ask({dev:A,drop:id});r=await ask();ok(!r.clears.some(c=>c.id===id)&&(await ask({dev:B,see:[G]})).groups[G].length===0,'取り下げて、何も残らない')}
+ if(id){await ask({dev:A,drop:id});r=await ask();ok(!r.clears.some(c=>c.id===id)&&(await ask({dev:B,see:[G]})).groups[G].length===0,'取り下げて、何も残らない');if(last)ok(await last(),'取り下げたあとは、動画も受け取れない')}
  const all=seen.join('\n');ok(!/@|gmail|owner|spreadsheet|docs\.google|stack/i.test(all),'返事に、メールや持ち主の手がかりがない');ok(!all.includes(A)&&!all.includes(B),'端末の番号を返さない');ok(true,'終わり')};
 $('a').onclick=async()=>{const u=url(),d=$('d').value.replace(/\W/g,'')||'a',get=p=>fetch(p,{cache:'no-store'}).then(r=>r.text());let h=await get('index.html');
  h=h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'');
