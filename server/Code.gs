@@ -51,7 +51,7 @@ function save_(name, blob) {
   try { json_(drive_('upload/drive/v3/files/' + id + '?uploadType=media&fields=id', { method: 'patch', contentType: 'video/mp4', payload: blob.getBytes() })); } catch (e) { gone_(id); throw e; }
   return id;
 }
-function load_(id, a, b) { var r = drive_('drive/v3/files/' + id + '?alt=media', { headers: { Range: 'bytes=' + a + '-' + b } }); if (r.getResponseCode() !== 206 && r.getResponseCode() !== 200) throw new Error('drive'); return r.getContent(); }
+function load_(id, a, b) { var r = drive_('drive/v3/files/' + id + '?alt=media', { headers: { Range: 'bytes=' + a + '-' + b } }); if (r.getResponseCode() !== 206 && r.getResponseCode() !== 200) throw new Error('drive'); var c = r.getContent(); return c.length > b - a + 1 ? c.slice(a, b + 1) : c; }
 /* ゴミ箱に残さず、すぐに消す。もうなければ、消えたものとする */
 function gone_(id) { var n = drive_('drive/v3/files/' + id, { method: 'delete' }).getResponseCode(); return n === 204 || n === 200 || n === 404; }
 function film_(r) { var f = r[6] && parse_(r[6]); return f && f.f ? f : null; }
