@@ -9,7 +9,7 @@ const HELP = {
     [glyph('person'), L('一覧', 'List'), L('名前、勢力、役割、できることで探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or what they do. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
     [glyph('jheart'), L('できること', 'What they do'), L('スキルの説明を読んで付けた印です。武器の+で付く効果も入れています。技を出している間だけの無敵や足止め無効は入れていません。沈黙には、必殺や技を封じるものも入ります。まとまりを開くと、iのボタンで1つずつの意味が出ます。', 'Marks taken from the skill text, including effects unlocked by weapon levels. Invincibility or control immunity that lasts only while casting is left out. Silence includes effects that block ultimates or skills. Open a group and press i to see what each one means.')],
     [glyph('chart'), L('ティア', 'Tiers'), L('S+がいちばん上で、Cがいちばん下です。遊ぶ場面ごとに分かれています。', 'S+ is the top and C the bottom, with a separate list for each mode.')],
-    ...(HUB ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
+    ...(HUB && VOTES ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
   skills: [L('スキルの見方', 'Reading skills'), () => [
     ['<b class="gl">Lv</b>', L('右上の印', 'Top right mark'), L('スキルが開く段階です。Lvは英雄のレベル、L+、M+、S+はランクです。時計は、次に使えるまでの秒数です。', 'When the skill unlocks: hero level, or rank L+, M+, S+. The clock is the cooldown.')],
     ['<b class="gl">%</b>', L('攻撃力○%', '% ATK'), L('その英雄の攻撃力に対する割合です。どの数値も、スキルをいちばん上まで上げたときのものです。SPなどで伸びる細かい上乗せは省いています。', 'A share of that hero\'s ATK. Every number is at max skill level. Small bonuses that scale with other stats are left out.')],
@@ -22,11 +22,17 @@ const HELP = {
   hrec: [L('頂上リーグの記録', 'Supreme League record'), () => [
     [wl(30, 20, ''), L('組み合わせの勝敗', 'Record of the core'), L(`シーズン8の${META_INFO.games.toLocaleString()}戦の集計で、その英雄がよく入る組み合わせの勝ちと負けです。出どころは「勝率の出どころ」にあります。`, `Wins and losses of cores that include this hero, from ${META_INFO.games.toLocaleString()} season 8 battles. See "Where win rates come from".`)]]],
   stage: [L('ステージ', 'Stages'), () => [
-    [glyph('peak'), L('突破した編成を残す', 'Keep what worked'), L('フェーズと、通常か先鋒かを選び、ステージ番号と英雄を入れて保存します。登録済みの英雄は、ランク、武器、アクセサリも一緒に残ります。', 'Pick the phase and Normal or Vanguard, then enter the stage number and heroes. Ranks, weapons and accessories you registered are kept too.')],
-    [glyph('camera'), L('スクショから読む', 'Read a screenshot'), L('勝った後の結果の画面から、ステージの番号、英雄、ランク、武器、残響が入ります。並びは、マスを押して置きます。リプレイの始まりか、「戦闘」を押す前の画面も一緒に選ぶと、並びも入ります。アクセサリの種類は画面に出ないので、自分の登録から入ります。画像は端末の中だけで読みます。', 'Choose the result screen shown after a win. The stage number, heroes, ranks, weapons and the artifact are filled in. Place the heroes by tapping tiles. Add the start of the replay, or the screen before the battle, and the placement is filled in too. Accessory types are not shown there, so they come from your own list. The image never leaves this device.')],
+    [glyph('peak'), L('突破した編成を残す', 'Keep what worked'), L('録画を貼り、入った中身を確かめ、フェーズを選んで保存します。英雄と配置は、手でも入れられます。', 'Attach a recording, check what was filled in, pick the phase and save. You can also enter the heroes and placement by hand.')],
+    [glyph('camera'), L('スクショから読む', 'Read a screenshot'), L('勝った後の結果の画面から、ステージの番号、英雄、残響が入ります。並びは、マスを押して置きます。リプレイの始まりか、「戦闘」を押す前の画面も一緒に選ぶと、並びも入ります。画像は端末の中だけで読みます。', 'Choose the result screen shown after a win. The stage number, heroes and the artifact are filled in. Place the heroes by tapping tiles. Add the start of the replay, or the screen before the battle, and the placement is filled in too. The image never leaves this device.')],
     [`<span class="lend">${medal('Rolan')}${lentMark()}</span>`, L('借りた英雄', 'Borrowed hero'), L('ほかの人から英雄を借りて6人で勝ったときは、6人目に入れます。', 'If you borrowed a hero and won with six, put them in the sixth spot.')],
     [glyph('play'), L('プレイ動画', 'Video'), L('勝った後の結果の画面で、画面の録画を始めて「リプレイ」を押します。英雄が動き出したら、画面の録画を止めます。長く写っても読めます。貼るだけで編成と配置が入ります。動画はこの端末の中に残り、外には送りません。バックアップにも入らないので、元の録画も残しておいてください。', 'On the result screen after a win, start a screen recording and tap Replay. Once the heroes move, stop the recording. A longer one works too. Attach it and the team and placement are filled in. It stays on this device and is not in the backup, so keep the original.')],
     [glyph('link'), L('送る', 'Send'), L('リンクを送ると、相手の画面に同じ編成が出ます。動画は、続けて別に送ります。', 'Send the link and the same team opens on their screen. The video is sent separately.')]]],
+  scope: [L('見せる相手', 'Who can see it'), () => [
+    [glyph('lock'), L('自分だけ', 'Only me'), L('この端末の中だけに残ります。初めはどの記録もこれです。', 'Stays on this device. Every clear starts here.')],
+    [glyph('group'), L('知り合いだけ', 'Friends only'), L('グループを作って招待のリンクを送ります。参加した人だけが、一覧で見られます。メモも入ります。', 'Make a group and send the invitation. Only people who join see it in their list. The note is included.')],
+    [glyph('globe'), L('みんなに公開', 'Everyone'), L('アプリを使う人みんなの一覧に出ます。メモは入りません。', 'Shown in the list for everyone using the app. The note is not included.')],
+    [glyph('undo'), L('変える、やめる', 'Change or stop'), L('いつでも相手を変えたり、自分だけに戻したりできます。機種変更の前にバックアップを取ると、新しい端末からも変えられます。', 'You can change it or make it private any time. Make a backup before changing phones so you can still do it there.')],
+    ['', '', L('記録を集めている人は、知り合いだけの記録も見られます。間違いやいたずらの記録は、集めている人が隠すことがあります。', 'The person who runs the collection can also see friends-only clears, and may hide mistakes or abuse.')]]],
   build: [L('編成作成', 'Build'), () => [
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],
@@ -38,6 +44,11 @@ const HELP = {
     [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも編成できます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
     [glyph('trash'), L('リセット', 'Reset'), L('入れた相手を、育成ごと消します。1試合ずつでも、全部まとめてでも消せます。押した直後なら元に戻せます。', 'Clears the enemies and their levels, for one match or all of them. You can undo right after.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
+  side: [L('攻めと防衛', 'Attack and defense'), () => [
+    [glyph('sword'), L('攻め', 'Attack'), L('相手を見て攻めるときの編成です。入れた相手に勝ちやすい順に出します。', 'For when you attack. Teams most likely to beat the enemy you entered come first.')],
+    [glyph('jshield'), L('防衛', 'Defense'), L('攻めてくる相手が、こちらの並びを見て一番有利な当て方を選ぶ、と見て計算します。どの当て方でも崩れにくい編成が上に出ます。相手は入れなくて大丈夫です。', 'Assumes the attacker sees your teams and picks the best way to match up. Teams that hold up against any matchup come first. You do not need to enter an enemy.')],
+    [ring(.35, '', 'even'), L('守り切る見込み', 'Chance to hold'), L('相手が選べるぶん、攻めより低い数字になります。攻めの数字とは比べず、案どうしを比べるのに使ってください。', 'It is lower than in attack because the attacker gets to choose. Use it to compare plans, not against attack numbers.')],
+    ['', '', L('相手の手持ちは、頂上リーグの記録でよく使われた編成から作った仮のものです。防衛の勝敗の記録はありません。', 'The attackers are made up from teams often used in Supreme League records. There are no records of defense battles.')]]],
   peak: [L('頂上リーグの相手', 'Supreme League enemies'), () => [
     [glyph('sword'), L('相手は予想', 'A guess'), L('相手の編成が見えるのは、自分の編成が確定した後です。前の戦いなどから予想して入れます。予想が外れると、勝率も変わります。', 'You see the enemy teams only after yours are locked. Enter what you expect, for example from their last matches. If the guess is wrong, the win rates change too.')],
     [glyph('person'), L('予選とスイス', 'Qualifiers, Swiss'), L('大勢とランダムに戦うので、「1戦」で相手を空のまま編成します。平均的な相手に3勝しやすい5編成になります。', 'You meet many random players, so pick "One match" and leave the enemies empty. You get five teams likely to win three or more against an average player.')],
@@ -52,7 +63,7 @@ const HELP = {
   match: [L('全体の見込み', 'Overall chance'), () => [
     [ring(.68, ''), L('大きい輪', 'Large ring'), L('書いてある勝ち数以上を取れる見込みです。殿堂アリーナなら2勝以上、頂上リーグなら3勝以上です。', 'The chance to win at least the number shown: two in Supreme Arena, three in Supreme League.')],
     ['<span class="pips"><i class="good" style="height:44px"></i><i class="even" style="height:32px"></i><i class="bad" style="height:22px"></i></span>', L('棒', 'Bars'), L('左から第1、第2と、それぞれの編成の勝率です。高いほど勝ちやすい編成です。', 'Each team in order, from the left. Taller means more likely to win.')],
-    [glyph('chart'), L('案', 'Plans'), L('案1が一番見込みの高い組み合わせです。案2と案3は、違う英雄を使う候補です。', 'Plan 1 has the best chance. Plans 2 and 3 use different heroes.')]]],
+    [glyph('chart'), L('案', 'Plans'), L('案1がおすすめです。見込みの差が記録の誤差の中のときは、幻霊が出る編成の多い案を案1にします。案2と案3は、違う英雄を使う候補です。', 'Plan 1 is the pick. When plans are within the error of the records, the one with more phantimals becomes plan 1. Plans 2 and 3 use different heroes.')]]],
   team: [L('編成の見方', 'Reading a team'), () => [
     [ring(.62, ''), L('勝率の見込み', 'Estimated win rate'), L('緑は55%以上、金は45〜54%、赤は44%以下です。記録に育成の差を足した見込みで、アクセサリは入っていません。', 'Green is 55% or more, gold 45 to 54%, red 44% or less. It is an estimate from records plus your levels, without accessories.')],
     [wl(49, 24, ''), L('勝敗の帯', 'Record bar'), L('左が勝ち、右が負けの数です。同じ5人で戦った実際の記録です。', 'Wins on the left, losses on the right. Real battles with the same five heroes.')],
