@@ -541,6 +541,8 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 .ults { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .ults li { display: grid; grid-template-columns: minmax(58px, auto) 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); } .ults li:first-child { border-top: 0; }
 .ults li > b { font-size: 17px; white-space: nowrap; } .ults li > span { display: flex; flex-wrap: wrap; gap: 4px 12px; } .ults em { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 14px; font-weight: 600; } .ults .fb, .ultedit .fb { display: none; } .ults em + em::before { content: "→"; color: var(--muted); } .ults .medal { width: 26px; height: 30px; }
 .ultedit .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; } .ultedit .medal { width: 24px; height: 28px; }
+.ultauto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 10px; border-radius: 10px; background: var(--wash, #eef0f6); } .ultauto em { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-size: 13px; } .ultauto .medal { width: 22px; height: 26px; } .ultauto .fb, .ultman .fb { display: none; }
+.ultman { display: grid; gap: 8px; } .ultman .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 6px; } .ultman .medal { width: 26px; height: 30px; }
 .ultnow { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--green); border-radius: var(--cut); background: var(--card); } .ultnow .step .small { margin-left: 8px; }
 
 /* 英雄の絞り込み。左に見出し、ボタンは全部同じ大きさ */

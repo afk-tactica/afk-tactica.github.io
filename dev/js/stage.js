@@ -26,14 +26,14 @@ function cleanClear(c) {
   for (const [h, r] of Object.entries(obj(c.grow))) { const x = cleanGrow(r), n = nowHero(h); if (x && (team.includes(n) || n === lent)) grow[n] = x; }
   /* 知り合いから届いた記録では、必殺のタイミングがメモの頭に入っている */
   const all = str(c.note, 400), pack = all.match(ULTNOTE)?.[1] || '', note = all.replace(ULTNOTE, '');
-  return { id: okId(c.id) ? c.id : uid(), at: +c.at || Date.now(), season: Number.isInteger(c.season) && c.season > 0 && c.season < 999 ? c.season : seasonNow(), kind: c.kind, phase: PHASES.includes(+c.phase) ? +c.phase : 0, no, team, help: lent, art: ARTIFACTS.includes(nowName('art', c.art)) ? nowName('art', c.art) : '', grow, url: urlOf(c.url)?.href || '', pos: cleanAt(c.pos, placed({ team, help: lent })), foes: cleanTiles(c.foes), wed: cleanTiles(c.wed), note: str(note, 200), ults: cleanUlts(c.ults || openUlts(pack, ultTeam({ team, help: lent })), ultTeam({ team, help: lent })), video: c.video && +c.video.s > 0 ? { s: +c.video.s, d: +c.video.d || 0, ...(c.video.b > 0 && { a: +c.video.a || 0, b: +c.video.b }) } : null, ...(c.film && +c.film.s > 0 && { film: { s: +c.film.s, d: +c.film.d || 0, v: str(c.film.v, 12), ...(c.film.old && { old: 1 }) } }), hub: okId(c.hub) ? c.hub : '', ...(okId(c.hub) && { ...(c.to && { to: c.to === 'all' || GCODE.test(c.to) ? c.to : 'all' }), ...(c.sum && { sum: str(c.sum, 8) }) }) };
+  return { id: okId(c.id) ? c.id : uid(), at: +c.at || Date.now(), season: Number.isInteger(c.season) && c.season > 0 && c.season < 999 ? c.season : seasonNow(), kind: c.kind, phase: PHASES.includes(+c.phase) ? +c.phase : 0, no, team, help: lent, art: ARTIFACTS.includes(nowName('art', c.art)) ? nowName('art', c.art) : '', grow, url: urlOf(c.url)?.href || '', pos: cleanAt(c.pos, placed({ team, help: lent })), foes: cleanTiles(c.foes), wed: cleanTiles(c.wed), note: str(note, 200), ults: cleanUlts(c.ults || openUlts(pack, ultTeam({ team, help: lent })), ultTeam({ team, help: lent })), man: cleanMan(c.man || openMan(pack, ultTeam({ team, help: lent })), ultTeam({ team, help: lent })), video: c.video && +c.video.s > 0 ? { s: +c.video.s, d: +c.video.d || 0, ...(c.video.b > 0 && { a: +c.video.a || 0, b: +c.video.b }) } : null, ...(c.film && +c.film.s > 0 && { film: { s: +c.film.s, d: +c.film.d || 0, v: str(c.film.v, 12), ...(c.film.old && { old: 1 }) } }), hub: okId(c.hub) ? c.hub : '', ...(okId(c.hub) && { ...(c.to && { to: c.to === 'all' || GCODE.test(c.to) ? c.to : 'all' }), ...(c.sum && { sum: str(c.sum, 8) }) }) };
 }
 const cleanClears = l => { const ids = new Set(); return (Array.isArray(l) ? l : []).map(cleanClear).filter(c => c && !ids.has(c.id) && ids.add(c.id)); };
 
 /* ---------- リンク ---------- */
 function stageLink(c) {
   const n = h => { const i = IDS.hero.indexOf(h); return i < 0 ? h : i; };
-  const body = b64(new TextEncoder().encode(JSON.stringify([1, c.season, c.kind, c.phase, c.no, c.team.map(n), c.help ? n(c.help) : '', c.art, [], c.url, c.note, Object.entries(c.pos || {}).map(([t, h]) => [+t, placed(c).indexOf(h)]), c.foes || [], c.wed || [], ...(c.ults?.length ? [packUlts(c.ults, ultTeam(c))] : [])])));
+  const body = b64(new TextEncoder().encode(JSON.stringify([1, c.season, c.kind, c.phase, c.no, c.team.map(n), c.help ? n(c.help) : '', c.art, [], c.url, c.note, Object.entries(c.pos || {}).map(([t, h]) => [+t, placed(c).indexOf(h)]), c.foes || [], c.wed || [], ...(c.ults?.length ? [packPlay(c)] : [])])));
   return location.href.split(/[?#]/)[0] + '#s=' + body + sumOf(body);
 }
 function openStage(src) {
@@ -44,7 +44,7 @@ function openStage(src) {
     const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
     if (a[0] > 1) return { bad: 'newer' };
     const h = x => typeof x === 'number' ? IDS.hero[x] : x, team = a[5].map(h), help = a[6] === '' ? '' : h(a[6]);
-    const c = cleanClear({ season: a[1], kind: a[2], phase: a[3], no: a[4], team, help, art: a[7], url: a[9], note: a[10], pos: Object.fromEntries((a[11] || []).map(([t, i]) => [t, placed({ team, help })[i]])), foes: a[12], wed: a[13], ults: a[14] ? openUlts(a[14], [...team, help].filter(Boolean)) : [] });
+    const c = cleanClear({ season: a[1], kind: a[2], phase: a[3], no: a[4], team, help, art: a[7], url: a[9], note: a[10], pos: Object.fromEntries((a[11] || []).map(([t, i]) => [t, placed({ team, help })[i]])), foes: a[12], wed: a[13], ults: a[14] ? openUlts(a[14], [...team, help].filter(Boolean)) : [], man: a[14] ? openMan(a[14], [...team, help].filter(Boolean)) : null });
     /* この版にない英雄が入っていれば、読めたことにしない */
     return c && c.team.length === team.length && !!c.help === !!help ? { stage: c } : { bad: c ? 'newer' : 'broken' };
   } catch { return { bad: 'broken' }; }
