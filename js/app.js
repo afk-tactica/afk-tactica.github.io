@@ -464,7 +464,7 @@ function paint(t) {
 }
 const keepMapForm = () => { view.m.name = $('#mapname').value; view.mirror = $('#mirror').checked; };
 /* 描き直しても、縦の位置と、絞り込みの列を横に送った位置を保つ */
-const drawKeep = () => { const y = sheet.scrollTop, x = sheet.querySelector('.sift .chips')?.scrollLeft; drawSheet(); sheet.scrollTop = y; const c = sheet.querySelector('.sift .chips'); if (x && c) c.scrollLeft = x; };
+const drawKeep = () => { const y = sheet.scrollTop, rows = () => [...sheet.querySelectorAll('.sift .chips')], x = rows().map(c => c.scrollLeft); drawSheet(); sheet.scrollTop = y; rows().forEach((c, i) => { if (x[i]) c.scrollLeft = x[i]; }); };
 
 /* 保存する */
 function saveSheet() {
