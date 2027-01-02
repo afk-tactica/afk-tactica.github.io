@@ -110,9 +110,17 @@ const cleanUlts = (l, who) => (Array.isArray(l) ? l : []).filter(u => Array.isAr
 /* 1回を2文字にまとめる。リンクと、知り合いに送るメモの頭に入れる。メモに入れるのは、記録を集める窓口を変えずに送るため */
 const B64S = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const packUlts = (l, who) => (l || []).map(u => { const n = u[0] << 4 | who.indexOf(u[1]) << 1 | u[2]; return B64S[n >> 6] + B64S[n & 63]; }).join('');
-const openUlts = (s, who) => cleanUlts((String(s).match(/[\w-]{2}/g) || []).map(p => { const n = B64S.indexOf(p[0]) << 6 | B64S.indexOf(p[1]); return [n >> 4, who[n >> 1 & 7], n & 1]; }), who);
-const ULTNOTE = /^⏱([\w-]*)⏱/;
+const openUlts = (s, who) => cleanUlts((String(s).split('.')[0].match(/[\w-]{2}/g) || []).map(p => { const n = B64S.indexOf(p[0]) << 6 | B64S.indexOf(p[1]); return [n >> 4, who[n >> 1 & 7], n & 1]; }), who);
+/* 手動で撃った英雄。選ぶまでは man がなく、全部の必殺を見せる。選んだあとも読んだ分は残し、見せるときに絞る。
+   送るときは、まとめた文字の後ろに「.」と、編成の何番目が手動かを2進で足した1文字を付ける（前の版は読み飛ばさないので、必ず一緒に直す） */
+const cleanMan = (l, who) => { const m = who.filter(h => Array.isArray(l) && l.includes(h)); return m.length ? m : null; };
+const packMan = (m, who) => m?.length ? '.' + B64S[who.reduce((n, h, i) => n | m.includes(h) << i, 0)] : '';
+const openMan = (s, who) => { const n = B64S.indexOf(String(s).split('.')[1] || ''); return n > 0 ? cleanMan(who.filter((h, i) => n >> i & 1), who) : null; };
+const packPlay = c => c.ults?.length ? packUlts(ultShown(c), ultTeam(c)) + packMan(c.man, ultTeam(c)) : '';   // 送るのは、見せている分だけ
+const ULTNOTE = /^⏱([\w.-]*)⏱/;
 const ultTeam = c => [...c.team, c.help].filter(Boolean);
+const ultShown = c => c.man?.length ? c.ults.filter(u => c.man.includes(u[1])) : c.ults;
+const ultAuto = c => c.man?.length ? ultTeam(c).filter(h => !c.man.includes(h)) : [];
 
 /* ---------- 動画を流して読む ---------- */
 async function readUlts(v, file) {
@@ -156,7 +164,7 @@ async function filmUlts() {
     Object.assign(v, { uraw: r.ults, uwho: r.who, uask: r.ask.filter(a => ultTeam(c).some(h => !r.who.includes(h))), uopen: true, usel: -1 }); ultFill(v);
   }
   drawKeep(); if (v.uask?.length) $('#sheet [data-a=stuwho]')?.scrollIntoView({ block: 'center' });
-  toast(r ? L(`必殺を${r.ults.length}回読みました`, `Read ${r.ults.length} ultimates`) : skip ? L('必殺の読み取りをやめました', 'Stopped reading ultimates') : L('必殺のタイミングは読めませんでした。戦いの最後まで写った録画なら読めます', 'Could not read the ultimates. Use a recording that runs to the end of the fight'));
+  toast(r ? L(`必殺を${r.ults.length}回読みました。手動の英雄を押すと、その分だけになります`, `Read ${r.ults.length} ultimates. Tap your manual heroes to keep only theirs`) : skip ? L('必殺の読み取りをやめました', 'Stopped reading ultimates') : L('必殺のタイミングは読めませんでした。戦いの最後まで写った録画なら読めます', 'Could not read the ultimates. Use a recording that runs to the end of the fight'));
 }
 const ultFill = v => { v.c.ults = cleanUlts(v.uraw.map(u => [u.s, v.uwho[u.k], u.about]), ultTeam(v.c)); };
 
@@ -164,18 +172,21 @@ const ultFill = v => { v.c.ults = cleanUlts(v.uraw.map(u => [u.s, v.uwho[u.k], u
 const ultSec = u => L(`${u[0]}秒${u[2] ? 'ごろ' : ''}`, `${u[2] ? '~' : ''}${u[0]}s`);
 /* 同じ秒に使ったものは、1行に順番で並べる */
 const ultRows = l => l.reduce((a, u) => { if (a.length && a.at(-1)[0][0] === u[0]) a.at(-1).push(u); else a.push([u]); return a; }, []);
-const ultBox = (c, open) => c.ults?.length ? `<details class="box"${open ? ' open' : ''}><summary>${svg('clock', 18)}${L('必殺のタイミング', 'Ultimate timing')} <small class="muted num">${L(`${c.ults.length}回`, `${c.ults.length}`)}</small></summary><ol class="ults">${ultRows(c.ults).map(r => `<li><b class="num">${ultSec(r.find(u => !u[2]) || r[0])}</b><span>${r.map(u => `<em>${medal(u[1])}${nameHTML(shortName(u[1]))}</em>`).join('')}</span></li>`).join('')}</ol><button type="button" class="btn" data-a="stucopy" data-v="${c.id}">${svg('copy', 18)}${L('文字でコピー', 'Copy as text')}</button></details>` : '';
-const ultText = c => `${stageName(c)} ${c.no} ${L('必殺のタイミング（残り秒数）', 'Ultimate timing (seconds left)')}\n${ultRows(c.ults).map(r => `${ultSec(r.find(u => !u[2]) || r[0])} ${r.map(u => shortName(u[1])).join(' → ')}`).join('\n')}`;
+/* 手動の英雄を選んであれば、頭にオートの英雄をまとめ、下には手動の必殺だけを並べる */
+const ultBox = (c, open) => { if (!c.ults?.length && !c.man) return ''; const l = ultShown(c), auto = ultAuto(c);
+  return `<details class="box"${open ? ' open' : ''}><summary>${svg('clock', 18)}${c.man ? L('手動の必殺のタイミング', 'Manual ultimates') : L('必殺のタイミング', 'Ultimate timing')} <small class="muted num">${L(`${l.length}回`, `${l.length}`)}</small></summary>${auto.length ? `<p class="ultauto"><b>${L('オート', 'Auto')}</b>${auto.map(h => `<em>${medal(h)}${nameHTML(shortName(h))}</em>`).join('')}</p>` : ''}${l.length ? `<ol class="ults">${ultRows(l).map(r => `<li><b class="num">${ultSec(r.find(u => !u[2]) || r[0])}</b><span>${r.map(u => `<em>${medal(u[1])}${nameHTML(shortName(u[1]))}</em>`).join('')}</span></li>`).join('')}</ol>` : `<p class="small muted">${L('手動の英雄は、必殺を使っていません', 'No manual ultimates were used')}</p>`}<button type="button" class="btn" data-a="stucopy" data-v="${c.id}">${svg('copy', 18)}${L('文字でコピー', 'Copy as text')}</button></details>`; };
+const ultText = c => { const auto = ultAuto(c); return [`${stageName(c)} ${c.no} ${c.man ? L('手動の必殺（残り秒数）', 'Manual ultimates (seconds left)') : L('必殺のタイミング（残り秒数）', 'Ultimate timing (seconds left)')}`, ...(auto.length ? [`${L('オート', 'Auto')} ${auto.map(shortName).join(L('、', ', '))}`] : []), ...ultRows(ultShown(c)).map(r => `${ultSec(r.find(u => !u[2]) || r[0])} ${r.map(u => shortName(u[1])).join(' → ')}`)].join('\n'); };
 function ultField(v) {
-  const c = v.c, l = c.ults || [], team = ultTeam(c), film = v.film || c.video, u = l[v.usel]; if (v.scan || !team.length || !l.length && !film && !v.uopen && !v.uask?.length) return '';
+  const c = v.c, l = c.ults || [], man = cleanMan(c.man, ultTeam(c)), seen = man ? l.filter(u => man.includes(u[1])).length : l.length, team = ultTeam(c), film = v.film || c.video, u = l[v.usel]; if (v.scan || !team.length || !l.length && !film && !v.uopen && !v.uask?.length) return '';
   const pick = (a, h, on) => `<button type="button" class="chip pick" data-a="${a}"${on === undefined ? '' : ` aria-pressed="${on}"`}>${medal(h)}${nameHTML(shortName(h))}</button>`;
-  return `<details class="box" data-k="stult"${v.uopen ? ' open' : ''}><summary>${svg('clock', 18)}${L('必殺のタイミング（任意）', 'Ultimate timing (optional)')} ${l.length ? `<small class="muted num">${L(`${l.length}回`, `${l.length}`)}</small>` : ''}</summary>
+  return `<details class="box" data-k="stult"${v.uopen ? ' open' : ''}><summary>${svg('clock', 18)}${L('必殺のタイミング（任意）', 'Ultimate timing (optional)')} ${l.length ? `<small class="muted num">${L(`${seen}回`, `${seen}`)}</small>` : ''}</summary>
     ${(v.uask || []).map((q, i) => `<div class="seen"><img src="${q.img}" alt="${L('下に並ぶカード', 'Card in the bottom row')}"><div><p class="small">${L('必殺を使ったこの英雄はだれ？', 'Who is this?')}</p><div class="offs">${team.filter(h => !v.uwho.includes(h)).map(h => pick(`stuwho" data-v="${i}|${esc(h)}`, h)).join('')}</div></div></div>`).join('')}
-    ${l.length ? `<div class="offs ultedit">${l.map((x, i) => `<button type="button" class="chip pick" data-a="stusel" data-v="${i}" aria-pressed="${v.usel === i}"><b class="num">${ultSec(x)}</b>${medal(x[1])}</button>`).join('')}</div>` : ''}
+    ${l.length ? `<div class="ultman"><p class="small"><b>${L('手動で撃った英雄を押す', 'Tap the heroes you fired manually')}</b><br><span class="muted">${man ? L('ほかの英雄は「オート」とまとめて出ます。もう一度押すと外れます', 'The rest are listed as Auto. Tap again to undo') : L('押した英雄の必殺だけが残ります。押さなければ、全員の分が出ます', 'Only their ultimates stay. With none chosen, all are shown')}</span></p><div class="offs">${team.map(h => pick(`stuman" data-v="${esc(h)}`, h, !!man?.includes(h))).join('')}</div></div>` : ''}
+    ${l.length ? `<div class="offs ultedit">${l.map((x, i) => man && !man.includes(x[1]) ? '' : `<button type="button" class="chip pick" data-a="stusel" data-v="${i}" aria-pressed="${v.usel === i}"><b class="num">${ultSec(x)}</b>${medal(x[1])}</button>`).join('')}</div>` : ''}
     ${u ? `<div class="ultnow"><div class="step"><button type="button" class="btn" data-a="stusec" data-v="1" aria-label="${L('1秒早く', 'One second earlier')}">＋</button><b class="num">${u[0]}</b><button type="button" class="btn" data-a="stusec" data-v="-1" aria-label="${L('1秒遅く', 'One second later')}">−</button><span class="small">${L('残り秒数', 'Seconds left')}</span></div><div class="offs">${team.map(h => pick(`stuhero" data-v="${esc(h)}`, h, h === u[1])).join('')}</div><button type="button" class="btn danger" data-a="studel">${svg('trash', 18)}${L('この1回を消す', 'Delete this one')}</button></div>` : l.length ? `<p class="small muted">${L('違うところがあれば、押すと直せます', 'Tap one to correct it')}</p>` : ''}
     <div class="two">${film ? `<button type="button" class="btn" data-a="sturead">${svg('play', 18)}${l.length ? L('読み直す', 'Read again') : L('動画から読む', 'Read from the video')}</button>` : ''}<button type="button" class="btn" data-a="stuadd">${svg('plus', 18)}${L('足す', 'Add')}</button></div></details>`;
 }
-const findClear = id => [view?.c, shared?.stage, ...db.clears, ...crowd.clears, ...Object.values(crowd.groups).flat()].find(c => c?.id === id && c.ults?.length);
+const findClear = id => [view?.c, shared?.stage, ...db.clears, ...crowd.clears, ...Object.values(crowd.groups).flat()].find(c => c?.id === id && (c.ults?.length || c.man));
 /* 直した後は、秒の順に並べ直して、同じものを選んだままにする */
 const ultPut = (i, u) => { const v = view, l = v.c.ults; l[i] = u; l.sort((a, b) => b[0] - a[0]); v.usel = l.indexOf(u); v.uopen = true; drawKeep(); };
 const ultAct = {
@@ -185,6 +196,7 @@ const ultAct = {
   stusec: n => { keepStage(); const u = view.c.ults[view.usel]; ultPut(view.usel, [Math.max(0, Math.min(99, u[0] + +n)), u[1], 0]); },
   stuhero: h => { keepStage(); const u = view.c.ults[view.usel]; ultPut(view.usel, [u[0], h, u[2]]); },
   studel: () => { keepStage(); view.c.ults.splice(view.usel, 1); view.usel = -1; drawKeep(); },
-  stuadd: () => { keepStage(); const c = view.c, l = c.ults ||= []; if (l.length >= ULTMAX) return toast(L(`${ULTMAX}回までです`, `Up to ${ULTMAX}`)); const u = [l[view.usel]?.[0] ?? l.at(-1)?.[0] ?? 89, ultTeam(c)[0], 0]; l.push(u); ultPut(l.length - 1, u); },
+  stuadd: () => { keepStage(); const c = view.c, l = c.ults ||= []; if (l.length >= ULTMAX) return toast(L(`${ULTMAX}回までです`, `Up to ${ULTMAX}`)); const u = [l[view.usel]?.[0] ?? l.at(-1)?.[0] ?? 89, cleanMan(c.man, ultTeam(c))?.[0] || ultTeam(c)[0], 0]; l.push(u); ultPut(l.length - 1, u); },
+  stuman: h => { keepStage(); const v = view, c = v.c, m = c.man || []; c.man = cleanMan(m.includes(h) ? m.filter(x => x !== h) : [...m, h], ultTeam(c)); v.usel = -1; v.uopen = true; drawKeep(); },
   stuwho: x => { keepStage(); const v = view, [i, h] = x.split('|'), q = v.uask[+i]; v.uwho[q.k] = h; v.uask.splice(+i, 1); if (v.uask.length && ultTeam(v.c).every(t => v.uwho.includes(t))) v.uask = []; ultFill(v); drawKeep(); },
 };
