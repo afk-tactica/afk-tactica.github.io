@@ -38,6 +38,11 @@ const HELP = {
     [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも編成できます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
     [glyph('trash'), L('リセット', 'Reset'), L('入れた相手を、育成ごと消します。1試合ずつでも、全部まとめてでも消せます。押した直後なら元に戻せます。', 'Clears the enemies and their levels, for one match or all of them. You can undo right after.')],
     [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
+  side: [L('攻めと防衛', 'Attack and defense'), () => [
+    [glyph('sword'), L('攻め', 'Attack'), L('相手を見て攻めるときの編成です。入れた相手に勝ちやすい順に出します。', 'For when you attack. Teams most likely to beat the enemy you entered come first.')],
+    [glyph('jshield'), L('防衛', 'Defense'), L('攻めてくる相手が、こちらの並びを見て一番有利な当て方を選ぶ、と見て計算します。どの当て方でも崩れにくい編成が上に出ます。相手は入れなくて大丈夫です。', 'Assumes the attacker sees your teams and picks the best way to match up. Teams that hold up against any matchup come first. You do not need to enter an enemy.')],
+    [ring(.35, '', 'even'), L('守り切る見込み', 'Chance to hold'), L('相手が選べるぶん、攻めより低い数字になります。攻めの数字とは比べず、案どうしを比べるのに使ってください。', 'It is lower than in attack because the attacker gets to choose. Use it to compare plans, not against attack numbers.')],
+    ['', '', L('相手の手持ちは、頂上リーグの記録でよく使われた編成から作った仮のものです。防衛の勝敗の記録はありません。', 'The attackers are made up from teams often used in Supreme League records. There are no records of defense battles.')]]],
   peak: [L('頂上リーグの相手', 'Supreme League enemies'), () => [
     [glyph('sword'), L('相手は予想', 'A guess'), L('相手の編成が見えるのは、自分の編成が確定した後です。前の戦いなどから予想して入れます。予想が外れると、勝率も変わります。', 'You see the enemy teams only after yours are locked. Enter what you expect, for example from their last matches. If the guess is wrong, the win rates change too.')],
     [glyph('person'), L('予選とスイス', 'Qualifiers, Swiss'), L('大勢とランダムに戦うので、「1戦」で相手を空のまま編成します。平均的な相手に3勝しやすい5編成になります。', 'You meet many random players, so pick "One match" and leave the enemies empty. You get five teams likely to win three or more against an average player.')],
@@ -52,7 +57,7 @@ const HELP = {
   match: [L('全体の見込み', 'Overall chance'), () => [
     [ring(.68, ''), L('大きい輪', 'Large ring'), L('書いてある勝ち数以上を取れる見込みです。殿堂アリーナなら2勝以上、頂上リーグなら3勝以上です。', 'The chance to win at least the number shown: two in Supreme Arena, three in Supreme League.')],
     ['<span class="pips"><i class="good" style="height:44px"></i><i class="even" style="height:32px"></i><i class="bad" style="height:22px"></i></span>', L('棒', 'Bars'), L('左から第1、第2と、それぞれの編成の勝率です。高いほど勝ちやすい編成です。', 'Each team in order, from the left. Taller means more likely to win.')],
-    [glyph('chart'), L('案', 'Plans'), L('案1が一番見込みの高い組み合わせです。案2と案3は、違う英雄を使う候補です。', 'Plan 1 has the best chance. Plans 2 and 3 use different heroes.')]]],
+    [glyph('chart'), L('案', 'Plans'), L('案1がおすすめです。見込みの差が記録の誤差の中のときは、幻霊が出る編成の多い案を案1にします。案2と案3は、違う英雄を使う候補です。', 'Plan 1 is the pick. When plans are within the error of the records, the one with more phantimals becomes plan 1. Plans 2 and 3 use different heroes.')]]],
   team: [L('編成の見方', 'Reading a team'), () => [
     [ring(.62, ''), L('勝率の見込み', 'Estimated win rate'), L('緑は55%以上、金は45〜54%、赤は44%以下です。記録に育成の差を足した見込みで、アクセサリは入っていません。', 'Green is 55% or more, gold 45 to 54%, red 44% or less. It is an estimate from records plus your levels, without accessories.')],
     [wl(49, 24, ''), L('勝敗の帯', 'Record bar'), L('左が勝ち、右が負けの数です。同じ5人で戦った実際の記録です。', 'Wins on the left, losses on the right. Real battles with the same five heroes.')],

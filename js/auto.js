@@ -8,7 +8,7 @@ const PRESETS = { duel: [L('ギルド対決', 'Guild Duel'), ['arena-1', 'sa-1',
 const LEVELS = { '-15': L('格下', 'Low'), 0: L('同格', 'Same'), 15: L('格上', 'High') };
 /* foes と grow は、0〜4 が1人目（相手A）の第1〜第5、5〜9 が2連戦の2人目（相手B）の第1〜第5。two は頂上リーグの2連戦 */
 const SECOND = 5;
-const newAuto = () => ({ mode: 'arena', two: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), off: [] });
+const newAuto = () => ({ mode: 'arena', two: false, def: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), off: [] });
 const okHero = h => h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark && !PAIRS[h]);
 const cleanAuto = a => {
   const d = newAuto(); if (!a || typeof a !== 'object') return d;
@@ -16,9 +16,11 @@ const cleanAuto = a => {
   const five = l => d.maps.map((m, i) => okId(l?.[i]) ? nowName('map', l[i]) : m), fits = k => PRESETS[k][1].length === count && PRESETS[k][1].every((m, i) => m === a.maps?.[i]);
   /* 前の版には kind がなく、初めの形がギルド対決だった。触っていないその形は、フリー編成の初めの形にする */
   const kind = a.kind === 'free' || has(PRESETS, a.kind) ? a.kind : fits('statue') ? 'statue' : 'free', fresh = !a.kind && fits('duel'), was = obj(a.free);
-  return { mode, two: a.two === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
+  return { mode, two: a.two === true, def: a.def === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
 };
 const isTwo = () => db.auto.mode === 'peak' && db.auto.two;
+/* 防衛。頂上リーグは両方が同時に編成を決めるので、攻めと防衛の区別がない */
+const isDef = () => db.auto.mode !== 'peak' && db.auto.def;
 /* 今の遊び方で使う、相手の番号 */
 const a5 = () => db.auto.n > 3;   // 組み合わせが多く、計算に時間がかかる
 const foeAt = side => { const a = db.auto, one = [...Array(a.n).keys()], b = one.map(i => i + SECOND); return side === 'A' ? one : side === 'B' ? b : isTwo() ? [...one, ...b] : one; };
@@ -43,7 +45,8 @@ const cluster = n => { const at = { 1: [[0, 0]], 2: [[-9, -7], [9, -7]], 4: [[-9
 /* ---------- 組む ---------- */
 function runAuto() {
   const a = db.auto, roster = Object.fromEntries(Object.entries(db.roster).map(([h, r]) => [h, a.off.includes(h) ? { k: NONE, e: 0 } : r]));
-  const who = { roster, foes: a.foes.slice(0, a.n), grow: a.grow, level: a.lv, plain: a.mode === 'arena', ...(isTwo() && { foes2: a.foes.slice(SECOND, SECOND + a.n), grow2: a.grow.slice(SECOND) }) }, r = build(who), maps = autoMaps();
+  const who = { roster, foes: a.foes.slice(0, a.n), grow: a.grow, level: a.lv, plain: a.mode === 'arena', ...(isTwo() && { foes2: a.foes.slice(SECOND, SECOND + a.n), grow2: a.grow.slice(SECOND) }) }, def = isDef(), r = def ? guard({ ...who, n: a.n }) : build(who), maps = autoMaps();
+  if (def) { who.foes = who.foes.map(() => []); who.grow = []; }
   /* 相手が決まっていない試合の中で、並べやすいマップに割り当てる */
   for (const p of r.plans) {
     const free = p.teams.map((_, i) => i).filter(i => !r.set[i]);
@@ -72,22 +75,23 @@ const autoSoon = jump => {
 const menuBtn = () => `<button type="button" class="btn icon" data-a="menu" aria-label="${L('メニュー', 'Menu')}">${svg('menu', 24)}</button>`;
 const headBar = (title, help = '', side = '') => `<header class="top">${help ? '<p class="brand">AFK Tactica</p>' : ''}${DEV ? `<b class="devmark">${L('開発版', 'Preview')}</b>` : ''}<div class="row"><h1 class="grow">${title}${help ? info(help, title) : ''}</h1>${side}${menuBtn()}</div></header>`;
 function autoPage() {
-  const a = db.auto, maps = autoMaps(), two = isTwo(), filled = side => foeAt(side).filter(i => a.foes[i].length).length, any = filled() > 0, other = a.mode === 'other';
+  const a = db.auto, maps = autoMaps(), two = isTwo(), filled = side => foeAt(side).filter(i => a.foes[i].length).length, any = !isDef() && filled() > 0, def = isDef(), other = a.mode === 'other';
   const vs = i => {
     const t = a.foes[i], who = `${nth(i % SECOND)} ${two ? foeName(i) + ' ' : ''}`;
     return `<button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${who}${L('対戦相手を選択', 'Choose enemy heroes')}`)}"><b>${two ? mark(i < SECOND ? 'A' : 'B') : svg('sword', 18)}${foeName(i)}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j], a.grow[i][t[j]]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button>${t.length ? `<button type="button" class="wipe" data-a="foewipe" data-v="${i}" aria-label="${esc(`${who}${L('相手をリセット', 'Reset enemies')}`)}">${svg('trash', 15)}${L('リセット', 'Reset')}</button>` : ''}`; };
   const fight = i => {
     const m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${MODES[a.mode][2] || a.mode === 'hall' && (thisWeek() || nextWeek()) ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('マップを変更', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
-      ${two ? `<div class="pairup">${[i, i + SECOND].map(k => `<div>${vs(k)}</div>`).join('')}</div>` : vs(i)}</div>`; };
+      ${def ? '' : two ? `<div class="pairup">${[i, i + SECOND].map(k => `<div>${vs(k)}</div>`).join('')}</div>` : vs(i)}</div>`; };
   return `${headBar(L('編成作成', 'Build'), 'build', `<button type="button" class="btn onbar" data-a="tab" data-v="roster" aria-label="${L('育成登録', 'Add heroes')}">${svg('person', 20)}${owned() ? `<span class="num">${owned()}</span>` : `<span>${L('育成登録', 'Add heroes')}</span>`}</button>`)}<div class="stack">
     <div class="seg modes">${Object.entries(MODES).map(([k, [t, n]]) => `<button type="button" data-a="mode" data-v="${k}" aria-pressed="${a.mode === k}">${cluster(n)}${t}</button>`).join('')}</div>
     ${a.mode === 'peak' ? `<div class="row"><div class="seg slim grow">${[[0, L('1戦', 'One match')], [1, L('2連戦', 'Two in a row')]].map(([k, t]) => `<button type="button" data-a="two" data-v="${k}" aria-pressed="${+a.two === k}">${t}</button>`).join('')}</div>${info('peak')}</div>${two ? '' : `<p class="hint">${L('予選とスイスは、相手が空のままで編成', 'Qualifiers and Swiss: leave enemies empty')}</p>`}` : ''}
     ${other ? `<div class="seg slim evts">${[...Object.entries(PRESETS), ['free', [L('フリー編成', 'Free build')]]].map(([k, [t]]) => `<button type="button" data-a="preset" data-v="${k}" aria-pressed="${a.kind === k}">${t}</button>`).join('')}</div>
     ${a.kind === 'free' ? `<div class="seg count" role="group" aria-label="${L('編成の数', 'Number of teams')}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-a="acount" data-v="${n}" aria-pressed="${a.n === n}" aria-label="${L(`${n}編成`, `${n} ${n > 1 ? 'teams' : 'team'}`)}">${cluster(n)}<b class="num">${n}</b></button>`).join('')}</div>` : ''}` : ''}
-    <div class="cap"><b>${a.mode === 'peak' ? L('マップと相手の予想', 'Map and expected enemy') : L('マップと対戦相手', 'Map and enemy')}</b>${info(a.mode === 'peak' ? 'peak' : 'fight')}${two ? '' : filled() > 1 ? `<button type="button" class="wipe all" data-a="foewipe" data-v="all">${svg('trash', 15)}${L('すべてリセット', 'Reset all')}</button>` : ''}</div>${two && any ? `<div class="row clears">${['A', 'B'].filter(k => filled(k)).map(k => `<button type="button" class="wipe" data-a="foewipe" data-v="${k}">${svg('trash', 15)}${L(`相手${k}をリセット`, `Reset enemy ${k}`)}</button>`).join('')}</div>` : ''}
-    <div class="fights">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
-    ${any ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
+    ${a.mode === 'peak' ? '' : `<div class="row"><div class="seg slim grow">${[[0, 'sword', L('攻め', 'Attack')], [1, 'jshield', L('防衛', 'Defense')]].map(([k, i, t]) => `<button type="button" data-a="def" data-v="${k}" aria-pressed="${+def === k}">${svg(i, 17)} ${t}</button>`).join('')}</div>${info('side')}</div>`}
+    <div class="cap"><b>${def ? L('マップ', 'Map') : a.mode === 'peak' ? L('マップと相手の予想', 'Map and expected enemy') : L('マップと対戦相手', 'Map and enemy')}</b>${info(a.mode === 'peak' ? 'peak' : 'fight')}${two || def ? '' : filled() > 1 ? `<button type="button" class="wipe all" data-a="foewipe" data-v="all">${svg('trash', 15)}${L('すべてリセット', 'Reset all')}</button>` : ''}</div>${two && any ? `<div class="row clears">${['A', 'B'].filter(k => filled(k)).map(k => `<button type="button" class="wipe" data-a="foewipe" data-v="${k}">${svg('trash', 15)}${L(`相手${k}をリセット`, `Reset enemy ${k}`)}</button>`).join('')}</div>` : ''}
+    <div class="fights${def ? ' maponly' : ''}">${Array.from({ length: a.n }, (_, i) => fight(i)).join('')}</div>
+    ${any || def ? `<div class="row"><span class="small muted cap">${L('相手の育成', 'Enemy level')}${info('level')}</span><div class="seg slim grow">${['-15', '0', '15'].map((k, i) => `<button type="button" data-a="lv" data-v="${k}" aria-pressed="${a.lv === +k}"><i aria-hidden="true">${'▼＝▲'[i]}</i> ${LEVELS[k]}</button>`).join('')}</div></div>` : ''}
     <button type="button" class="btn main go" data-a="runauto"${result?.busy ? ' disabled aria-busy="true"' : ''}>${result?.busy ? `<i class="spin" aria-hidden="true"></i>${L('計算中', 'Calculating')}` : result && !result.sample ? L('再編成', 'Rebuild') : L('自動編成', 'Build teams')}</button>
     ${a.off.length ? `<div class="offs">${a.off.map(h => `<button type="button" class="chip" data-a="unoff" data-v="${esc(h)}" aria-label="${esc(heroName(h))} ${L('を戻す', 'bring back')}"><s>${esc(heroName(h))}</s> ${svg('undo', 15)}</button>`).join('')}</div>` : ''}
     <div id="result" class="stack in">${result ? resultPart() : ''}</div></div>`;
@@ -100,9 +104,11 @@ function resultPart() {
   const more = (result.need2.length ? result.need2.map(m => [m.h, m.with.slice(0, 2)]) : got < a.n ? KEYHEROES.filter(h => !db.roster[h]).map(h => [h, []]) : []).slice(0, 4);
   const ask = more.length ? `<section class="ask"><h2 class="cap">${L('おすすめ英雄', 'Do you own these too?')}${info('ask')}</h2>${more.map(([h, w]) => heroRow(h, w)).join('')}</section>` : '';
   if (!p) return `<p class="notice">${L('5人そろう編成がまだありません。英雄を足してください。', 'No full team of five yet. Please add more heroes.')}</p>${ask}`;
+  const best = Math.max(...result.plans.map(x => x.all)), ahead = result.show === 0 && p.all < best - 1e-9 && a.mode !== 'arena';
   return `${result.plans.length > 1 ? `<div class="seg slim">${result.plans.map((x, i) => `<button type="button" data-a="plan" data-v="${i}" aria-pressed="${i === result.show}">${L('案', 'Plan ')}${i + 1}</button>`).join('')}</div>` : ''}
+    ${ahead ? `<p class="small muted">${L(`案1は、幻霊が出る編成を優先しています。見込みが一番高い案との差は${Math.max(1, Math.round((best - p.all) * 100))}ポイントで、記録の誤差の中です。`, `Plan 1 puts phantimals first. It is ${Math.max(1, Math.round((best - p.all) * 100))} points below the top plan, within the error of the records.`)}</p>` : ''}
     ${a.n > 1 && got === a.n ? `${isTwo() ? `<div class="sum duo"><div class="both">${ring(p.all, L('両方に勝つ見込み', 'Chance to beat both'), tone(Math.sqrt(p.all)))}<b class="cap">${L('両方に勝つ', 'Beat both')}${info('peak')}</b></div><div class="each">${['A', 'B'].map((k, s) => `<div class="one"><span>${mark(k)}${L('に勝つ', ' win')}</span><b class="num ${tone(p.wins[s])}">${pc(p.wins[s])}</b>${pips5(p.teams.map(t => s ? t.b.p : t.p), .6)}</div>`).join('')}</div></div>`
-      : `<div class="sum">${ring(p.all, L('勝ち越す見込み', 'Chance to win the match'))}<div><b class="cap">${L(`${result.need}勝以上`, `${result.need}+ wins`)}${info('match')}</b>${pips5(p.teams.map(t => t.p), 1)}</div></div>`}` : ''}
+      : `<div class="sum">${ring(p.all, result.guard ? L('守り切る見込み', 'Chance to hold') : L('勝ち越す見込み', 'Chance to win the match'), result.guard ? tone(p.all + .2) : undefined)}<div><b class="cap">${result.guard ? L('守り切る', 'Hold') : L(`${result.need}勝以上`, `${result.need}+ wins`)}${info(result.guard ? 'side' : 'match')}</b>${pips5(p.teams.map(t => t.p), 1)}</div></div>`}` : ''}
     <button type="button" class="src" data-a="about">${svg('chart', 18)}<span><b>${L('勝率の出どころ', 'Where the win rates come from')}</b>AFK Stargazer ${L(`${META_INFO.games.toLocaleString()}戦の集計`, `${META_INFO.games.toLocaleString()} battles`)}</span></button>
     ${a.mode === 'arena' ? `<p class="small muted">${L('通常アリーナでは幻霊とシーズンの残響を使えないので、勝率は目安です。', 'Arena has no phantimals or seasonal artifacts, so treat the win rate as a guide.')}</p>` : ''}
     ${got < a.n ? `<p class="notice">${L(`英雄が足りず、${got}編成までです。`, `Not enough heroes: ${got} of ${a.n} teams.`)}</p>` : ''}
@@ -111,6 +117,8 @@ function resultPart() {
 }
 /* 5編成の勝率の棒。z は高さの倍率 */
 const pips5 = (ps, z) => `<div class="pips">${ps.map(p => `<i class="${tone(p)}" style="height:${Math.round((14 + p * 40) * z)}px"></i>`).join('')}</div>`;
+/* その5人で出る幻霊。出ない編成は、そうと分かるように書く */
+const spiritTag = team => { const s = spiritsFor(team); return `<p class="ghosts${s.length ? '' : ' no'}">${s.length ? s.map(k => `<span>${svg(SPIRITMARK[k][0], 16)}${esc(piece(k).name)}</span>`).join('') : `<span>${svg('ghost', 16)}${L('幻霊なし', 'No phantimal')}</span>`}</p>`; };
 const GAP = .2;   // 2人との勝率の差がこれ以上なら「A向き」「B向き」を出す
 let cards = {};   // マップを開いている編成
 function teamCard(t, i) {
@@ -119,13 +127,14 @@ function teamCard(t, i) {
   return `<section class="team"><div class="head"><button type="button" class="thumb" data-a="showmap" data-v="${i}" aria-expanded="${on}" aria-label="${esc(`${nth(i)} ${L('配置', 'Placement')}`)}">${boardSVG(f, { mini: true })}${a.n > 1 && !demo ? `<b class="no num">${i + 1}</b>` : ''}</button>
       <div class="grow"><p class="art cap">${a.mode === 'arena' && !demo ? `<button type="button" class="btn artbtn" data-a="teamart" data-v="${i}">${t.art.n ? artTag(t.art.n, 26) : L('残響を選ぶ', 'Pick artifact')}</button>` : t.art.n ? artTag(t.art.n, 26) : ''}${info('team')}</p>${n ? `${wl(t.x.w, t.x.l, L('この5人の記録', 'Record of these five'))}<small class="rec">${L('この5人の記録', 'these five')}</small>` : `<div class="dim">${wl(g.w, g.l, L('似た型の記録', 'Record of similar teams'))}<small>${L('似た型の記録', 'similar teams')}</small></div>`}${[[result.kinds[i], t.v, 'A'], [t.b && result.kinds2[i], t.b?.v, 'B']].map(([k, v, s]) => k && v ? `<div class="row small">${t.b ? mark(s) : svg('sword', 16)}<span class="grow">${wl(v[0], v[1], t.b ? L(`相手${s}との記録`, `Record against enemy ${s}`) : L('この相手との記録', 'Record against this enemy'))}</span></div>` : '').join('')}</div>
       ${t.b ? `<div class="abs">${[['A', t.p], ['B', t.b.p]].map(([s, p]) => `<span class="${tone(p)}">${mark(s)}<b class="num">${pc(p)}</b></span>`).join('')}${Math.abs(t.p - t.b.p) >= GAP ? `<small>${t.p > t.b.p ? L('A向き', 'Best vs A') : L('B向き', 'Best vs B')}</small>` : ''}</div>` : ring(t.p, L('勝率の見込み', 'Estimated win rate'))}</div>
+    ${a.mode === 'arena' || demo ? '' : spiritTag(t.x.team)}
     <div class="five">${t.x.team.map(h => face(h, 'off', L('外して再編成', 'remove and rebuild'), (demo || db.roster)[h])).join('')}</div>
     ${on ? `<div class="cap"><b>${L('配置', 'Placement')}</b>${info('place')}</div>${boardSVG(f, { top: cut, noArt: true })}` : ''}
     ${demo ? '' : `<div class="three"><button type="button" class="btn" data-a="showmap" data-v="${i}">${svg('board', 20)}${on ? L('閉じる', 'Hide') : L('配置', 'Placement')}</button><button type="button" class="btn" data-a="charm" data-v="${i}">${svg('gem', 20)}${L('アクセサリ', 'Accessories')}</button><button type="button" class="btn" data-a="toboard" data-v="${i}">${svg('swap', 20)}${L('編集・保存', 'Edit, save')}</button></div>`}</section>`;
 }
 const formFrom = (t, i) => {
-  const a = db.auto, foe = a.foes[i] || [], foe2 = t.b ? a.foes[i + SECOND] : [], vs = (k, f) => f.length ? `\n${L('相手', 'vs')}${k && L('', ' ') + k} ${f.map(heroName).join(L('、', ', '))}` : '', set = a.n > 1 ? ((result.sets ||= {})[result.show] ||= uid()) : '';
-  return { ...newDraft(t.map), ally: { ...t.at }, art: t.art.n, mode: a.mode, set, no: set ? i : 0, setName: set ? setNameOf(a.mode, set) : '', note: `${L('見込み', 'Est.')} ${t.b ? `A ${pc(t.p)}${L('、', ', ')}B ${pc(t.b.p)}` : pc(t.p)}${vs(t.b ? 'A' : '', foe)}${vs('B', foe2)}` };
+  const a = db.auto, foe = isDef() ? [] : a.foes[i] || [], foe2 = t.b ? a.foes[i + SECOND] : [], vs = (k, f) => f.length ? `\n${L('相手', 'vs')}${k && L('', ' ') + k} ${f.map(heroName).join(L('、', ', '))}` : '', set = a.n > 1 ? ((result.sets ||= {})[result.show] ||= uid()) : '';
+  return { ...newDraft(t.map), ally: { ...t.at }, art: t.art.n, mode: a.mode, set, no: set ? i : 0, setName: set ? setNameOf(a.mode, set) : '', note: `${isDef() ? L('防衛の見込み', 'Defense est.') : L('見込み', 'Est.')} ${t.b ? `A ${pc(t.p)}${L('、', ', ')}B ${pc(t.b.p)}` : pc(t.p)}${vs(t.b ? 'A' : '', foe)}${vs('B', foe2)}` };
 };
 
 /* 相手の英雄を選ぶ */
@@ -267,8 +276,10 @@ const aboutSheet = () => open(L('勝率の出どころ', 'Where the win rates co
   <a class="origin" href="${META_INFO.url}" target="_blank" rel="noopener"><small>${L('元のレポート', 'Source report')}</small><b>AFK Stargazer</b><span>${L('シーズン8 頂上リーグ', 'Season 8 Supreme League')}</span><span class="num">${L(`${META_INFO.games.toLocaleString()}戦　${META_INFO.updated.replace(/-/g, '/')} 更新`, `${META_INFO.games.toLocaleString()} battles, updated ${META_INFO.updated}`)}</span></a>
   <p>${L('プレイヤーが持ち寄った試合結果を、サイトが自動で集計したものです。課金の多い上位の人の対戦が中心で、全部の試合ではありません。', 'The site counts match results shared by players. Most come from top spenders, and not every match is included.')}</p>
   <h3>${L('勝率への入れ方', 'What goes into the number')}</h3>
-  <table class="srcs">${srcRow(L('型と5人の勝敗', 'Wins and losses of the team'), L('少ない記録は控えめに', 'less weight if few'), 1)}${srcRow(L('相手の型との勝敗', 'Record against the enemy type'), L('入れたとき', 'if entered'), 1)}${srcRow(L('P1つの差', 'One paragon level'), L('約+7%', 'about +7%'), 1)}${srcRow(L('精錬4つの差', 'Four refines'), L('約+3%', 'about +3%'), 1)}${srcRow(L('S+より下の差', 'Ranks below S+'), L('このアプリの値', 'set by this app'), 0)}${srcRow(L('武器+25より下の差', 'Weapon below +25'), L('このアプリの値', 'set by this app'), 0)}</table>
+  <table class="srcs">${srcRow(L('型と5人の勝敗', 'Wins and losses of the team'), L('少ない記録は控えめに', 'less weight if few'), 1)}${srcRow(L('相手の型との勝敗', 'Record against the enemy type'), L('入れたとき', 'if entered'), 1)}${srcRow(L('P1つの差', 'One paragon level'), L('約+7%', 'about +7%'), 1)}${srcRow(L('精錬4つの差', 'Four refines'), L('約+3%', 'about +3%'), 1)}${srcRow(L('S+より下の差', 'Ranks below S+'), L('このアプリの値', 'set by this app'), 0)}${srcRow(L('武器+25より下の差', 'Weapon below +25'), L('このアプリの値', 'set by this app'), 0)}${srcRow(L('防衛で攻めてくる相手', 'Attackers in defense'), L('よく使われた編成から作成', 'made from common teams'), 0)}</table>
   <p class="small">${L('「仮」は記録がないので、このアプリで決めた値です。%は互角の相手と戦ったときの目安です。', '"Guess" means there is no record, so this app sets the value. The percentages are for an even match.')}</p>
+  <h3>${L('幻霊', 'Phantimals')}</h3>
+  <p>${L('元の勝敗は、幻霊が出る編成も出ない編成も、出たままの結果です。幻霊だけの強さを分けた記録はないので、勝率には足していません。そのかわり、見込みの差が記録の誤差の中のときは、幻霊が出る編成を先に出します。', 'The records already include battles with and without phantimals. Nothing separates out how much a phantimal adds, so the number does not include a bonus. Instead, when two plans are within the error of the records, the one with phantimals comes first.')}</p>
   <h3>${L('入っていないもの', 'Not included')}</h3>
   <p>${L('アクセサリ、配置、操作の差。元の記録に、アクセサリの情報はありません。', 'Accessories, placement and play skill. The source has no accessory data.')}</p>
   <h3>${L('相手の育成', 'Enemy levels')}</h3>
@@ -295,6 +306,7 @@ const autoAct = {
   amap: i => { mapSlot = +i; pickMap(); },
   mode: v => { const a = db.auto; a.mode = v; a.n = MODES[v][1] || a.count; result = null; store(); render(); },
   two: v => { db.auto.two = !!+v; result = null; store(); render(); },
+  def: v => { db.auto.def = v === '1'; result = null; store(); render(); },
   lv: v => { db.auto.lv = +v; store(); if (result && !result.busy) autoSoon(); else render(); },
   /* 英雄がまだいないときは、計算せずに登録へ案内する */
   runauto: () => { if (owned()) return autoSoon(true); show('roster'); if (db.tour === 'done') toast(L('先に、持っている英雄を選んでください', 'First, choose the heroes you own')); },
