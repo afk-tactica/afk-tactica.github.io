@@ -4,9 +4,16 @@
    端末の番号（dev）は、自分の分だけを直したり取り下げたりするために使い、返事には入れない。
    記録を隠すときは、表の「記録」で、その行の「隠す」に 1 と入れる。
    知り合いだけの記録は、グループの番号（code）を送ってきた人にだけ返す。番号は59ビットの乱数で、表には元に戻せない形で残す。
-   表を置いた人は、知り合いだけの記録の中身も見られる。 */
+   表を置いた人は、知り合いだけの記録の中身も見られる。
+   知り合いだけの記録には、小さくした動画を1本付けられる。動画は、置いた人のドライブに作る「AFK Tactica 動画」フォルダに入る。
+   動画に共有のリンクは付けない。グループの番号を送ってきた人にだけ、この窓口が中身を読んで返す。
+   ドライブで触れるのは、このスクリプトが自分で作ったファイルだけ（server/appsscript.json の drive.file）。 */
 /* 投票を集めるときは true にする（js/hub.js の VOTES も） */
 var VOTES = false;
+/* みんなに公開した記録を受け取り、返すときは true にする（js/group.js の PUBLIC も） */
+var PUBLIC = false;
+/* 動画の上限。1本の大きさ、1台ごとの本数、全体の本数と大きさ、1時間に増やせる本数 */
+var MAXFILM = 6e6, MYFILMS = 12, ALLFILMS = 150, ALLBYTES = 500e6, HOURFILMS = 40, PART = 3e6;
 /* 全体の件数と、1時間に増やせる件数。端末の番号は作り直せるので、1台ごとの上限だけでは足りない */
 var MAXROWS = 3000, MAXHOUR = 200, MAXSEE = 200;
 var CODE = /^[a-hjkmnp-z2-9]{12}$/;
@@ -18,10 +25,36 @@ var NAME = /^[A-Za-z][\w&'. -]{0,39}$/;
 /* 記録を入れる表。このスクリプトを開いた表の中に作る。上の @OnlyCurrentDoc で、使う許可をこの表だけに絞っている */
 function sheet_(name) {
   var b = SpreadsheetApp.getActiveSpreadsheet(), s = b.getSheetByName(name); if (s) return s;
-  s = b.insertSheet(name); s.appendRow(name === '投票' ? ['端末', '日時', '中身'] : ['番号', '端末', '日時', '隠す', '見せる相手', '中身']); return s;
+  s = b.insertSheet(name); s.appendRow(name === '投票' ? ['端末', '日時', '中身'] : ['番号', '端末', '日時', '隠す', '見せる相手', '中身', '動画']); return s;
 }
-/* 置いた直後に1回だけ押す。表を作り、使う許可を求める */
-function setup() { sheet_('記録'); }
+/* 置いた直後と、貼り直した後に1回だけ押す。表とフォルダを作り、使う許可を求め、動画を入れて読んで消せるかを確かめる */
+function setup() {
+  sheet_('記録').getRange(1, 7, 1, 1).setValues([['動画']]);
+  var id = save_('確認用', Utilities.newBlob([1, 2, 3], 'video/mp4')), n = load_(id, 0, 2).length; if (!gone_(id) || n !== 3) throw new Error('ドライブの確認に失敗しました');
+  console.log('準備ができました');
+}
+
+/* ---------- 動画を入れるドライブ。許可をこのスクリプトが作ったファイルだけに絞るため、DriveApp は使わない ---------- */
+function drive_(path, o) {
+  o = o || {}; o.headers = o.headers || {}; o.headers.Authorization = 'Bearer ' + ScriptApp.getOAuthToken(); o.muteHttpExceptions = true;
+  return UrlFetchApp.fetch('https://www.googleapis.com/' + path, o);
+}
+function json_(r) { if (r.getResponseCode() !== 200) throw new Error('drive ' + r.getResponseCode()); return JSON.parse(r.getContentText()); }
+function make_(meta) { return json_(drive_('drive/v3/files?fields=id', { method: 'post', contentType: 'application/json', payload: JSON.stringify(meta) })).id; }
+function folder_() {
+  var k = PropertiesService.getScriptProperties(), id = k.getProperty('folder');
+  if (id) { var r = drive_('drive/v3/files/' + id + '?fields=trashed'); if (r.getResponseCode() === 200 && !JSON.parse(r.getContentText()).trashed) return id; if (r.getResponseCode() !== 200 && r.getResponseCode() !== 404) throw new Error('drive'); }
+  id = make_({ name: 'AFK Tactica 動画', mimeType: 'application/vnd.google-apps.folder' }); k.setProperty('folder', id); return id;
+}
+function save_(name, blob) {
+  var id = make_({ name: name + '.mp4', mimeType: 'video/mp4', parents: [folder_()] });
+  try { json_(drive_('upload/drive/v3/files/' + id + '?uploadType=media&fields=id', { method: 'patch', contentType: 'video/mp4', payload: blob.getBytes() })); } catch (e) { gone_(id); throw e; }
+  return id;
+}
+function load_(id, a, b) { var r = drive_('drive/v3/files/' + id + '?alt=media', { headers: { Range: 'bytes=' + a + '-' + b } }); if (r.getResponseCode() !== 206 && r.getResponseCode() !== 200) throw new Error('drive'); var c = r.getContent(); return c.length > b - a + 1 ? c.slice(a, b + 1) : c; }
+/* ゴミ箱に残さず、すぐに消す。もうなければ、消えたものとする */
+function gone_(id) { var n = drive_('drive/v3/files/' + id, { method: 'delete' }).getResponseCode(); return n === 204 || n === 200 || n === 404; }
+function film_(r) { var f = r[6] && parse_(r[6]); return f && f.f ? f : null; }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function rows_(name) { return sheet_(name).getDataRange().getValues().slice(1); }
@@ -29,7 +62,7 @@ function key_(code) { return 'g' + Utilities.computeDigest(Utilities.DigestAlgor
 /* 見せる相手がちょうど同じ記録だけを、新しいものから */
 function seen_(list, to, max) {
   var out = [];
-  for (var i = list.length - 1; i >= 0 && out.length < max; i--) { var r = list[i], x = r[4] === to && !r[3] && parse_(r[5]); if (x) { x.id = String(r[0]); x.at = new Date(r[2]).getTime(); out.push(x); } }
+  for (var i = list.length - 1; i >= 0 && out.length < max; i--) { var r = list[i], x = r[4] === to && !r[3] && parse_(r[5]); if (x) { x.id = String(r[0]); x.at = new Date(r[2]).getTime(); var f = to !== 'all' && film_(r); if (f) x.film = { s: f.s, d: f.d, v: f.f.slice(-6) }; out.push(x); } }
   return out;
 }
 function parse_(s) { try { return JSON.parse(s); } catch (e) { return null; } }
@@ -46,7 +79,7 @@ function get_() {
     var v = parse_(r[2]) || {};
     Object.keys(v).forEach(function (h) { Object.keys(v[h]).forEach(function (k) { var t = votes[h] = votes[h] || {}, x = t[k] = t[k] || [0, 0]; x[0] += GRADES.indexOf(v[h][k]); x[1]++; }); });
   });
-  var clears = seen_(rows_('記録'), 'all', 400);
+  var clears = PUBLIC ? seen_(rows_('記録'), 'all', 400) : [];
   var s = JSON.stringify({ ok: true, votes: votes, clears: clears });
   try { c.put('all', s, 60); } catch (e) { /* 大きすぎるときは、控えずに毎回作る */ }
   return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
@@ -75,15 +108,17 @@ function cleanClear_(c, all) {
 }
 
 function post_(e) {
-  var raw = e && e.postData && e.postData.contents; if (!raw || raw.length > 40000) return out_({ ok: false, why: 'bad' });
-  var o = parse_(raw); if (!o || !/^[a-f0-9]{32}$/.test(o.dev)) return out_({ ok: false, why: 'bad' });
+  var raw = e && e.postData && e.postData.contents; if (!raw || raw.length > MAXFILM * 1.34 + 2000) return out_({ ok: false, why: 'bad' });
+  var o = parse_(raw); if (!o || raw.length > 40000 && !o.film || !/^[a-f0-9]{32}$/.test(o.dev)) return out_({ ok: false, why: 'bad' });
   var code = function (x) { return typeof x === 'string' && CODE.test(x); };
   /* 知り合いだけの記録を読む。番号がちがっても「ない」とは言わず、空で返す */
   if (o.see) {
     if (!Array.isArray(o.see) || !o.see.length || o.see.length > 5 || !o.see.every(code)) return out_({ ok: false, why: 'bad' });
     var all = rows_('記録'), got = {}; o.see.forEach(function (x) { got[x] = seen_(all, key_(x), MAXSEE); });
-    return out_({ ok: true, groups: got });
+    return out_({ ok: true, groups: got, film: MAXFILM });
   }
+  if (o.play) return play_(o, code);
+  if (o.film) return put_(o);
   var lock = LockService.getScriptLock(); if (!lock.tryLock(8000)) return out_({ ok: false, why: 'busy' });
   try {
     var sh, list, i, n = 0, hour = 0, had = -1, fresh = function () { CacheService.getScriptCache().remove('all'); };
@@ -96,25 +131,58 @@ function post_(e) {
     sh = sheet_('記録'); list = rows_('記録');
     /* 公開する、知り合いに見せる、中身や相手を変える。id は、前に出した自分の記録 */
     if (o.clear) {
-      var c = cleanClear_(o.clear, o.to === 'all'); if (!c || o.to !== 'all' && !code(o.to)) return out_({ ok: false, why: 'bad' });
+      var c = cleanClear_(o.clear, o.to === 'all'); if (!c || o.to === 'all' && !PUBLIC || o.to !== 'all' && !code(o.to)) return out_({ ok: false, why: 'bad' });
       var body = JSON.stringify(c), to = o.to === 'all' ? 'all' : key_(o.to), now = Date.now();
       for (i = 0; i < list.length; i++) {
         if (now - new Date(list[i][2]).getTime() < 36e5) hour++;
         if (list[i][1] !== o.dev) continue;
         n++; if (String(list[i][0]) === o.id) had = i; else if (!o.id && had < 0 && list[i][4] === to && list[i][5] === body) return out_({ ok: true, id: String(list[i][0]) });
       }
-      if (had >= 0) { sh.getRange(had + 2, 5, 1, 2).setValues([[to, body]]); fresh(); return out_({ ok: true, id: o.id }); }
+      if (had >= 0) { if (to === 'all' && !cut_(sh, had, list[had])) return out_({ ok: false, why: 'stop' }); sh.getRange(had + 2, 5, 1, 2).setValues([[to, body]]); fresh(); return out_({ ok: true, id: o.id, film: MAXFILM }); }
       if (n >= MAXCLEAR) return out_({ ok: false, why: 'many' });
       if (list.length >= MAXROWS || hour >= MAXHOUR) return out_({ ok: false, why: 'full' });
       var id = 'h' + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
-      sh.appendRow([id, o.dev, new Date(), '', to, body]); fresh(); return out_({ ok: true, id: id });
+      sh.appendRow([id, o.dev, new Date(), '', to, body]); fresh(); return out_({ ok: true, id: id, film: MAXFILM });
     }
     /* 1件を取り下げる。グループから抜けるときは、そのグループに出した自分の分を全部取り下げる */
     if (typeof o.drop === 'string' || code(o.leave)) {
       var g = o.leave && key_(o.leave);
-      for (i = list.length - 1; i >= 0; i--) if (list[i][1] === o.dev && (g ? list[i][4] === g : String(list[i][0]) === o.drop)) sh.deleteRow(i + 2);
+      for (i = list.length - 1; i >= 0; i--) if (list[i][1] === o.dev && (g ? list[i][4] === g : String(list[i][0]) === o.drop)) { if (!cut_(sh, i, list[i])) return out_({ ok: false, why: 'stop' }); sh.deleteRow(i + 2); }
       fresh(); return out_({ ok: true });
+    }
+    /* 動画だけを取り下げる */
+    if (typeof o.nofilm === 'string') {
+      for (i = 0; i < list.length; i++) if (list[i][1] === o.dev && String(list[i][0]) === o.nofilm && !cut_(sh, i, list[i])) return out_({ ok: false, why: 'stop' });
+      return out_({ ok: true });
     }
     return out_({ ok: false, why: 'bad' });
   } finally { lock.releaseLock(); }
+}
+
+/* 動画を消して、表からも外す。消せなければ false を返し、表はそのままにして、もう一度試せるようにする */
+function cut_(sh, i, r) { var f = film_(r); if (!f) return true; if (!gone_(f.f)) return false; sh.getRange(i + 2, 7, 1, 1).setValues([['']]); return true; }
+function mine_(list, o) { for (var i = 0; i < list.length; i++) if (list[i][1] === o.dev && String(list[i][0]) === o.film.id) return i; return -1; }
+/* 自分が知り合いに見せている記録に、動画を1本付ける。前の動画は消す。MP4 でないものは受け取らない */
+function put_(o) {
+  var m = o.film; if (!m || typeof m.id !== 'string' || typeof m.data !== 'string' || !int_(Math.round(m.d), 1, 600)) return out_({ ok: false, why: 'bad' });
+  var bytes; try { bytes = Utilities.base64Decode(m.data); } catch (e) { return out_({ ok: false, why: 'bad' }); }
+  if (bytes.length < 1000 || bytes.length > MAXFILM || String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]) !== 'ftyp') return out_({ ok: false, why: 'bad' });
+  var list = rows_('記録'), at = mine_(list, o), now = Date.now(), my = 0, all = 0, size = 0, hour = 0; if (at < 0 || list[at][4] === 'all') return out_({ ok: false, why: 'bad' });
+  list.forEach(function (r, i) { var f = film_(r); if (!f || i === at) return; all++; size += f.s; if (r[1] === o.dev) my++; if (now - f.t < 36e5) hour++; });
+  if (my >= MYFILMS) return out_({ ok: false, why: 'films' });
+  if (all >= ALLFILMS || size + bytes.length > ALLBYTES || hour >= HOURFILMS) return out_({ ok: false, why: 'full' });
+  var id = save_(m.id, Utilities.newBlob(bytes, 'video/mp4')), lock = LockService.getScriptLock(), kept = false;
+  try {
+    if (!lock.tryLock(20000)) return out_({ ok: false, why: 'busy' });
+    /* 入れている間に取り下げられていたら、付けずに消す */
+    var sh = sheet_('記録'); list = rows_('記録'); at = mine_(list, o); if (at < 0 || list[at][4] === 'all' || !cut_(sh, at, list[at])) return out_({ ok: false, why: 'stop' });
+    sh.getRange(at + 2, 7, 1, 1).setValues([[JSON.stringify({ f: id, s: bytes.length, d: Math.round(m.d), t: now })]]); kept = true; return out_({ ok: true });
+  } finally { lock.releaseLock(); if (!kept) gone_(id); }
+}
+/* グループの番号が合う記録の動画を、少しずつ返す。番号がちがうときも、ないときも、同じ返事にする */
+function play_(o, code) {
+  if (typeof o.play !== 'string' || !code(o.code) || !int_(o.from, 0, MAXFILM)) return out_({ ok: false, why: 'bad' });
+  var to = key_(o.code), f = null; rows_('記録').forEach(function (r) { if (String(r[0]) === o.play && r[4] === to && !r[3]) f = film_(r); });
+  if (!f || o.from >= f.s) return out_({ ok: false, why: 'none' });
+  return out_({ ok: true, size: f.s, data: Utilities.base64Encode(load_(f.f, o.from, Math.min(f.s, o.from + PART) - 1)) });
 }

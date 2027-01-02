@@ -474,7 +474,7 @@ a.src { text-decoration: none; }
 .lend { position: relative; } .six > .lend { flex: 1 1 0; max-width: 58px; } .lent { position: absolute; z-index: 1; top: -7px; left: -5px; padding: 1px 6px; border-radius: 99px; background: #7443dc; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.5; }
 .slots.six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .slots.six .medal { width: 46px; height: 53px; } .slots.six .face { font-size: 11px; } .slots.six .lend .medal.none { border: 2px dashed #a98bea; background: none; color: #7443dc; } .find .slots.six { padding-top: 6px; }
 .tools { display: flex; gap: 8px; } .tools:empty { display: none; } .tools .btn:not(.icon) { flex: 1; } .tools a { text-decoration: none; color: var(--ink); } .tools small { display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--muted); }
-.sending .btn { opacity: .6; pointer-events: none; }
+.sending .btn { opacity: .6; pointer-events: none; } .sending:has(#sendbar) .sheethead .btn { opacity: 1; pointer-events: auto; }
 @media (max-width: 360px) { .stage .kc { width: 41px; } .slots.six .medal { width: 40px; height: 46px; } .four .medal { width: 42px; height: 48px; } }
 /* フリー編成の数 */
 .seg.count button { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 58px; padding: 5px 0; } .seg.count .cluster { width: 44px; height: 28px; } .seg.count b { font-size: 16px; line-height: 1.2; } .evts button { padding: 4px 2px; }
@@ -499,16 +499,12 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 .eg summary { padding: 9px 0; display: flex; align-items: center; gap: 10px; } .eg summary > span { flex: 1; min-width: 0; line-height: 1.35; } .eg summary small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); } .eg.always { padding: 14px; } .stack + .eg, .two + .eg, .scanin + input + .eg { margin-top: 10px; }
 .egs { display: grid; gap: 12px; } .egs.two { grid-template-columns: 1fr 1fr; } .egs figure { margin: 0; display: grid; gap: 8px; align-content: start; } .egs:not(.two) figure { grid-template-columns: 150px 1fr; align-items: center; } .egs svg { display: block; width: 100%; max-width: 190px; height: auto; } .egs figcaption { display: grid; gap: 4px; font-size: 13.5px; line-height: 1.4; } .egs figcaption span { display: flex; gap: 6px; align-items: baseline; } .egs figcaption i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #c65f00; color: #fff; font-size: 11.5px; font-weight: 800; font-style: normal; line-height: 18px; text-align: center; } .eg .in > .small { margin: 10px 0 0; }
 /* 英雄の絞り込み */
-.sift { display: grid; gap: 6px; min-width: 0; } .stack > .sift .chips { margin: 0 -14px; padding: 2px 14px; }
-.jobs { display: grid; grid-template-columns: 3.8fr 5fr 3.8fr 5fr 5fr 4.3fr; gap: 5px; } .jobs button { min-width: 0; min-height: 48px; padding: 4px 0 3px; display: grid; justify-items: center; align-content: center; gap: 1px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--ink); font-size: 11.5px; font-weight: 600; line-height: 1.2; letter-spacing: -.03em; white-space: nowrap; } .jobs svg { color: var(--leaf); }
-.jobs [aria-pressed=true] { background: #e2f6ed; border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.sift { display: grid; gap: 6px; min-width: 0; } 
+
 .sifting { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 6px; font-size: 13.5px; line-height: 1.4; } .sifting p { flex: 1; min-width: 0; margin: 0; color: var(--muted); } .sifting .num { margin-right: 6px; } .sifting b { color: var(--ink); white-space: nowrap; } .sifting .btn { flex: none; min-height: 44px; padding: 0 4px; font-size: 13.5px; } .sifting .btn svg { width: 15px; height: 15px; }
 .finder { display: grid; gap: 8px; margin-top: 8px; padding-bottom: 8px; }
-html[lang=en] .jobs button { font-size: 10.5px; letter-spacing: -.04em; }
-@media (max-width: 379px) { .jobs { gap: 3px; } .jobs button { font-size: 10.5px; letter-spacing: -.08em; } html[lang=en] .jobs button { font-size: 9.5px; letter-spacing: -.05em; } }
-html[lang=en] .jobs { grid-template-columns: 4fr 5fr 4fr 6.4fr 4.2fr 5.2fr; }
 #sheet .find { margin-inline: -16px; padding-inline: 16px; }
-.tagrows { min-width: 0; } .chips .setof { display: inline-flex; align-items: center; gap: 5px; padding-right: 9px; } .setof::after { content: ""; width: 7px; height: 7px; margin: -4px 2px 0 1px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .setof[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 4px; } .setof[aria-expanded=true] { border-color: var(--ink); } .setof.on { background: #e2f6ed; border-color: var(--green); } .setof b { min-width: 19px; padding: 0 5px; border-radius: 10px; background: var(--green); color: #fff; font-size: 12px; line-height: 19px; text-align: center; }
+.tagrows { min-width: 0; } .setof::after { content: ""; width: 7px; height: 7px; margin: -4px 2px 0 1px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .setof[aria-expanded=true]::after { transform: rotate(225deg); margin-top: 4px; } .setof[aria-expanded=true] { border-color: var(--ink); } .setof.on { background: #e2f6ed; border-color: var(--green); } .setof b { min-width: 19px; padding: 0 5px; border-radius: 10px; background: var(--green); color: #fff; font-size: 12px; line-height: 19px; text-align: center; }
 .tagset { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding: 8px; border-radius: 14px; background: rgb(255 255 255 / .75); border: 1px solid var(--line); } .tagset button { min-height: 44px; padding: 2px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); font-size: 13px; font-weight: 600; } .tagset [aria-pressed=true] { background: #e2f6ed; border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
 
 /* 用語 */
@@ -534,5 +530,25 @@ html[lang=en] .jobs { grid-template-columns: 4fr 5fr 4fr 6.4fr 4.2fr 5.2fr; }
 .up { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); } .up > .mi { flex: none; width: 52px; } .up .mi .kc { width: 52px; } .up .name { display: block; font-size: 15px; line-height: 1.35; } .up .mates { flex: none; display: flex; gap: 3px; } .up .mates .medal { width: 30px; height: 30px; }
 .onestep { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin: 2px 0 0; font-size: 14px; color: var(--muted); } .onestep b { white-space: nowrap; font-size: 17px; color: var(--ink); }
 .up .grow { flex: 1; } .up .mates .medal .fb { display: none; }
+/* 結果の画面から入れる相手 */
+.foeshot { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); } .foeshot.off { opacity: .6; } .foeshot .gots { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .foeshot .got > span { font-size: 11.5px; white-space: normal; }
+.foeart { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: var(--ink); font-weight: 600; font-size: 12px; }
+.foeshot .got img { width: 100%; max-width: 58px; height: auto; aspect-ratio: 58 / 84; } .foeshot .got { padding: 5px 2px 7px; }
+@media (max-width: 360px) { .foeart span { display: none; } }
 .kindhead { display: flex; align-items: center; gap: 4px; margin: 6px 0 -2px; font: 700 16px/1.4 var(--head); color: var(--ink); } .kindhead span { margin-left: 4px; } .up .need { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); }
 .kindhead + .how { margin-top: -2px; }
+/* 必殺のタイミング */
+.ults { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .ults li { display: grid; grid-template-columns: minmax(58px, auto) 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); } .ults li:first-child { border-top: 0; }
+.ults li > b { font-size: 17px; white-space: nowrap; } .ults li > span { display: flex; flex-wrap: wrap; gap: 4px 12px; } .ults em { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 14px; font-weight: 600; } .ults .fb, .ultedit .fb { display: none; } .ults em + em::before { content: "→"; color: var(--muted); } .ults .medal { width: 26px; height: 30px; }
+.ultedit .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; } .ultedit .medal { width: 24px; height: 28px; }
+.ultauto { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 10px; border-radius: 10px; background: var(--wash, #eef0f6); } .ultauto em { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-size: 13px; } .ultauto .medal { width: 22px; height: 26px; } .ultauto .fb, .ultman .fb { display: none; }
+.ultman { display: grid; gap: 8px; } .ultman .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 6px; } .ultman .medal { width: 26px; height: 30px; }
+.ultnow { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--green); border-radius: var(--cut); background: var(--card); } .ultnow .step .small { margin-left: 8px; }
+
+/* 英雄の絞り込み。左に見出し、ボタンは全部同じ大きさ */
+.siftrow { display: flex; align-items: center; gap: 8px; min-width: 0; } .siftrow > b { flex: none; width: 26px; font-size: 13px; color: var(--ink); white-space: nowrap; } html[lang=en] .siftrow > b { width: 46px; font-size: 12.5px; }
+.siftrow .chips { flex: 1; min-width: 0; gap: 4px; margin: 0 -14px 0 0; padding: 2px 14px 2px 1px; }
+.siftrow .chips button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; width: 76px; height: 48px; padding: 0; border-radius: 12px; color: var(--ink); font-size: 11px; line-height: 1.2; letter-spacing: -.05em; } .siftrow .chips .fm, .siftrow .chips i { margin: 0; }
+.siftrow .setof::after { margin: -2px 0 2px; } .siftrow .setof[aria-expanded=true]::after { margin: 3px 0 -3px; } .siftrow .setof b { position: absolute; bottom: 4px; right: 4px; min-width: 17px; padding: 0 4px; font-size: 11px; line-height: 17px; }
+.sift .tagset { display: grid; grid-template-columns: 1fr 1fr; } .sift .tagset button { min-width: 0; height: 44px; padding: 0 4px; line-height: 1.2; } .sift .tagset:has(.i) { position: relative; padding-right: 44px; } .sift .tagset .i { position: absolute; right: 0; top: calc(50% - 22px); width: 44px; }
+.siftrow .chips button > svg:not(.fm) { color: var(--green); }

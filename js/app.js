@@ -464,7 +464,7 @@ function paint(t) {
 }
 const keepMapForm = () => { view.m.name = $('#mapname').value; view.mirror = $('#mirror').checked; };
 /* 描き直しても、縦の位置と、絞り込みの列を横に送った位置を保つ */
-const drawKeep = () => { const y = sheet.scrollTop, x = sheet.querySelector('.sift .chips')?.scrollLeft; drawSheet(); sheet.scrollTop = y; const c = sheet.querySelector('.sift .chips'); if (x && c) c.scrollLeft = x; };
+const drawKeep = () => { const y = sheet.scrollTop, rows = () => [...sheet.querySelectorAll('.sift .chips')], x = rows().map(c => c.scrollLeft); drawSheet(); sheet.scrollTop = y; rows().forEach((c, i) => { if (x[i]) c.scrollLeft = x[i]; }); };
 
 /* 保存する */
 function saveSheet() {
@@ -686,7 +686,7 @@ document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) restore(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
 $('#tabs').innerHTML = [['auto', 'hex', L('編成作成', 'Build')], ['list', 'mark', L('保存編成', 'Saved')], ['stage', 'peak', L('ステージ', 'Stages')], ['heroes', 'person', L('英雄情報', 'Heroes')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
-load(); loadFaces(); loadNotes(); loadCrowd();
+load(); loadFaces(); loadNotes(); loadCrowd(); setTimeout(endPublic, 1500);
 $('#newer').innerHTML = `${svg('fresh', 20)}<span>${L('新しい版があります。タップで更新', 'New version. Tap to update')}</span>`;
 takeLink();
 render();

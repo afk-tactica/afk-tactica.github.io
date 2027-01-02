@@ -1,4 +1,5 @@
-/* プレイ動画。端末の写真にある録画をそのまま貼り、端末の中（IndexedDB）に残す。どこにもアップロードしない。
+/* プレイ動画。端末の写真にある録画をそのまま貼り、端末の中（IndexedDB）に残す。
+   外に出るのは、知り合いに「動画も見せる」を選んだときの、小さくした写しだけ（js/shrink.js と js/group.js）。
    大きいので、書き出すファイルと送るリンクには入れない。送るときは、動画だけを共有の画面に渡す。 */
 'use strict';
 const FILMMAX = 500e6;   // これより大きい録画は、切り取ってから貼ってもらう
@@ -69,8 +70,8 @@ async function filmTeam() {
     for (let t = d - .15, n = 0, late = 0, got = !!won; !got && t > 0 && n < 50 && late < 5; n++, t -= n < 24 ? .6 : 1.5) { keep(await viewWon(await look(t), tick)); if (won) { late++; if (done() && late > 1) break; } v.done = Math.min(.97, .6 + n / 50 * .37); }
   } catch { if (view !== v) return; } finally { el.removeAttribute('src'); el.load(); URL.revokeObjectURL(url); v.scan = ''; }
   if (view !== v) return; if (!v.pick) keepStage();
-  const r = joinRead(joinRead(won, place), fight); if (!r) { drawKeep(); return toast(L('動画に、結果の画面とリプレイの始まりが見つかりませんでした', 'No result screen or start of a replay was found in the video')); }
-  useRead(v, r);
+  const r = joinRead(joinRead(won, place), fight); if (r) useRead(v, r); else { drawKeep(); toast(L('動画に、結果の画面とリプレイの始まりが見つかりませんでした', 'No result screen or start of a replay was found in the video')); }
+  if (v.seen.length) v.later = true; else await filmUlts();   // 続けて、必殺のタイミングも読む。英雄を聞いているときは、答えた後に
 }
 
 /* ---------- 画面の部品 ---------- */
@@ -88,7 +89,7 @@ function fillThumbs() {
 }
 function filmField(v) {
   const c = v.c, on = v.film || c.video; if (!v.film && c.video) fillThumbs();
-  return `<div class="field"><span>${L('プレイ動画', 'Video')}</span>${v.reading ? `<p class="busy" role="status">${L('動画を読んでいます', 'Reading the video')}</p>` : on ? `<div class="filmrow">${tile(v.film ? v.film.thumb : thumbs[c.id], v.film ? v.film.d : c.video.d, v.film ? '' : c.id)}<div><small class="num">${mb(v.film ? v.film.file.size : c.video.s)}</small><button type="button" class="btn" data-a="stfile">${L('選び直す', 'Change')}</button><button type="button" class="btn danger" data-a="stnofilm">${L('外す', 'Remove')}</button></div></div>${v.scan ? '' : `<button type="button" class="btn scanin" data-a="stfilmread">${svg('camera', 22)}${L('動画から編成と配置を読む', 'Read the team from the video')}</button>`}`
+  return `<div class="field"><span>${L('プレイ動画', 'Video')}</span>${v.reading ? `<p class="busy" role="status">${L('動画を読んでいます', 'Reading the video')}</p>` : on ? `<div class="filmrow">${tile(v.film ? v.film.thumb : thumbs[c.id], v.film ? v.film.d : c.video.d, v.film ? '' : c.id)}<div><small class="num">${mb(v.film ? v.film.file.size : c.video.s)}</small><button type="button" class="btn" data-a="stfile">${L('選び直す', 'Change')}</button><button type="button" class="btn danger" data-a="stnofilm">${L('外す', 'Remove')}</button></div></div>${v.scan ? '' : `<button type="button" class="btn scanin" data-a="stfilmread">${svg('camera', 22)}${L('動画から読み直す', 'Read the video again')}</button>`}`
     : `<button type="button" class="btn scanin" data-a="stfile">${svg('play', 22)}${L('録画を貼って読む', 'Read a recording')}<span class="tag real">${L('おすすめ', 'Best')}</span></button>`}<input type="file" id="stfile" accept="video/*" hidden></div>`;
 }
 const filmSheet = async id => {
@@ -98,6 +99,6 @@ const filmSheet = async id => {
   open(`${stageName(c)} ${c.no}`, () => `<video class="shot" src="${url}" controls playsinline autoplay></video><button type="button" class="btn" data-a="stfilmsend">${svg('share', 18)}${L('動画を送る', 'Send the video')}<small class="num">${mb(file.size)}</small></button>`, { url, film: file });
 };
 const filmAct = {
-  stfile: () => $('#stfile').click(), stnofilm: () => { keepStage(); view.film = null; view.c.video = null; drawKeep(); },
+  stfile: () => $('#stfile').click(), stnofilm: () => { keepStage(); view.film = null; view.c.video = null; if (view.c.film) view.c.film.old = 1; drawKeep(); },
   stfilmread: filmTeam, stfilm: filmSheet, stfilmsend: () => view.film && give(view.film),
 };

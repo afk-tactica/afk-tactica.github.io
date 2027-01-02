@@ -249,10 +249,10 @@ function guard({ roster, n, level = 0, only, plain = false }) {
   if (!pool.length) return none;
   const ways = orders(n, size), sets = raid(size);
   const hold = (d, count) => {
-    const v = d.teams.map(t => versus(t.x, t.art.d, t.diff + base)), ps = Array(n).fill(0), full = d.teams.length === n; let all = 0;
+    const v = d.teams.map(t => versus(t.x, t.art.d, t.diff + base)), ps = Array(n).fill(0), full = d.teams.length === n, want = Math.min(need, d.teams.length); let all = 0;   // 編成が足りないときは、ある分だけで一番不利な当て方を選ぶ
     for (const set of sets.slice(0, count)) {
       let worst = null;
-      for (const o of ways) { const p = v.map((r, i) => r[set[o[i]]]), w = atLeast(p, need); if (!worst || w < worst.w) worst = { w, p }; }
+      for (const o of ways) { const p = v.map((r, i) => r[set[o[i]]]), w = atLeast(p, want); if (!worst || w < worst.w) worst = { w, p }; }
       all += full ? worst.w : 0; worst.p.forEach((p, i) => { ps[i] += p; });
     }
     const k = Math.min(count, sets.length);

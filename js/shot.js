@@ -1,4 +1,4 @@
-/* 配置画面のスクリーンショットを、この端末の中だけで読む。画像はどこにも送らず、保存もしない。
+/* 「戦闘」を押す前の配置画面のスクリーンショットを、この端末の中だけで読む。画像はどこにも送らず、保存もしない。
    英雄の頭の上の「Lv.」の札を探し、札の左の印から勢力を見分ける。英雄の名前は人が選び、
    選んだ答えから色の特徴（数字）だけを覚えて、次から候補の順番に使う。 */
 'use strict';
@@ -107,8 +107,8 @@ Object.assign(autoAct, {
     const got = view.foes.filter(x => x.h), team = [...new Set(got.map(x => x.h))].slice(0, 5), i = view.i;
     if (!team.length) return toast(L('英雄を1体以上選んでください', 'Choose at least one hero'));
     for (const x of got) if (!x.auto) db.looks.push({ h: x.h, v: x.look });
-    db.looks = db.looks.slice(-200); db.auto.foes[i] = team; db.auto.grow[i] = {}; result = null; store(); close();
+    db.looks = db.looks.slice(-200); db.auto.foes[i] = team; db.auto.grow[i] = {}; db.auto.arts[i] = ''; result = null; store(); close();
     toast(L(`相手を${team.length}体入れました`, `${team.length} enemies added`));
   },
 });
-document.addEventListener('change', e => { if (e.target.id === 'shotfile' && e.target.files[0]) startShot(e.target.files[0], view.i); });
+document.addEventListener('change', e => { if (e.target.id === 'shotfile' && e.target.files[0]) { const f = [...e.target.files].slice(0, 5); e.target.value = ''; startFoeShots(f, view.i); } });
