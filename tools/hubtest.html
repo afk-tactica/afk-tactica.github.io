@@ -14,7 +14,7 @@ const b64=x=>{let s='';for(let i=0;i<x.length;i+=32768)s+=String.fromCharCode(..
 /* 動く絵を描いて、アプリと同じ部品で MP4 にする */
 const film=async(sec,rate)=>{const{smallCodec,mp4Of}=new Function(await(await fetch('js/shrink.js')).text()+';return{smallCodec,mp4Of}')(),w=360,h=640,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),out=[],conf=await smallCodec(w,h,rate);let desc;const e=new VideoEncoder({output:(k,m)=>{const x=new Uint8Array(k.byteLength);k.copyTo(x);out.push({x,t:k.timestamp,key:k.type==='key'});const q=m?.decoderConfig?.description;if(q)desc=new Uint8Array(ArrayBuffer.isView(q)?q.buffer.slice(q.byteOffset,q.byteOffset+q.byteLength):q.slice(0))},error:x=>{throw x}});e.configure(conf);
  for(let i=0;i<sec*30;i++){for(let j=0;j<rate/7e3;j++){g.fillStyle='hsl('+Math.random()*360+' 70% 50%)';g.fillRect(Math.random()*w,Math.random()*h,24,24)}const f=new VideoFrame(c,{timestamp:i/30*1e6});e.encode(f,{keyFrame:i%60===0});f.close();if(e.encodeQueueSize>8)await new Promise(r=>setTimeout(r,30))}await e.flush();e.close();return new Uint8Array(await new Blob(mp4Of(out,{w,h,codec:conf.codec,desc})).arrayBuffer())};
-const plays=x=>new Promise(r=>{const v=document.createElement('video');v.muted=true;v.onerror=()=>r(false);v.onloadeddata=()=>{v.currentTime=8};v.onseeked=()=>r(v.videoWidth===360&&v.duration>11);v.src=URL.createObjectURL(new Blob([x],{type:'video/mp4'}));setTimeout(()=>r(false),9000)});
+const plays=x=>new Promise(r=>{const v=document.createElement('video');v.muted=true;v.onerror=()=>r(false);v.onloadeddata=()=>{v.currentTime=5};v.onseeked=()=>r(v.videoWidth===360&&v.duration>8);v.src=URL.createObjectURL(new Blob([x],{type:'video/mp4'}));setTimeout(()=>r(false),9000)});
 $('t').onclick=async()=>{const u=url(),seen=[],ok=(c,m)=>{$('o').insertAdjacentHTML('beforeend','<li>'+(c?'○ ':'× ')+m+'</li>')};$('o').textContent=$('raw').textContent='';
  const ask=async(b,raw)=>{const t0=Date.now(),r=await fetch(u,b||raw?{method:'POST',body:raw||JSON.stringify(b)}:undefined),s=await r.text();seen.push(r.status+' '+(Date.now()-t0)+'ms '+s.slice(0,600));$('raw').textContent=seen.join('\n');try{return JSON.parse(s)}catch{return{text:s}}};
  const A=hex(),B=hex(),G=code(),X=code(),C={season:8,kind:'n',phase:1,no:99001,team:['Rolan','Frieren'],help:'',art:'Healwind',grow:{},url:'',pos:{},foes:[],wed:[],note:'テストのメモ'},mine=[];let r,id,last;
@@ -26,12 +26,12 @@ $('t').onclick=async()=>{const u=url(),seen=[],ok=(c,m)=>{$('o').insertAdjacentH
   await ask({dev:B,drop:id});ok((await ask({dev:B,see:[G]})).groups[G].length===1,'別の端末からは取り下げられない');
   ok((await ask({dev:A,to:'all',id,clear:C})).ok===false,'みんなに公開は断る');ok((await ask({dev:B,see:[G]})).groups[G].length===1,'断ったあとも、グループには残る');
   const send=(dev,f,d)=>ask({dev,film:{id,d,data:b64(f)}}),get=async c=>{let at=0,l=[],q;do{q=await ask({dev:B,play:id,code:c,from:at});if(!q.ok)return null;const x=Uint8Array.from(atob(q.data),c=>c.charCodeAt(0));if(!x.length)return null;l.push(x);at+=x.length}while(at<q.size);return new Uint8Array(await new Blob(l).arrayBuffer())},same=(x,y)=>!!x&&x.length===y.length&&x.every((v,i)=>v===y[i]),see=async()=>(await ask({dev:B,see:[G]})).groups[G][0].film;
-  const f1=await film(12,1e5),f2=await film(12,2.9e6);ok(f1.length>5e5&&f1.length<3e6&&f2.length>3e6,'お試しの動画 '+f1.length+' と '+f2.length);
+  const f1=await film(12,1e5),f2=await film(9,2.9e6);ok(f1.length>5e5&&f1.length<3e6&&f2.length>3e6&&f2.length<6e6,'お試しの動画 '+f1.length+' と '+f2.length);
   ok((await send(B,f1,12)).ok===false,'別の端末からは動画を付けられない');ok(!await see(),'まだ動画はない');
   ok((await send(A,f1,12)).ok,'動画を送る');r=await see();ok(r&&r.s===f1.length,'別の端末に、動画があると伝わる');
   let g=await get(G);ok(same(g,f1),'別の端末で受け取り、中身が同じ');ok(g&&await plays(g),'受け取った動画が動く');
   ok(await get(X)===null,'ちがう番号では動画も渡さない');ok(!('film' in ((await ask()).clears[0]||{})),'全体の一覧に動画はない');
-  ok((await send(A,f2,12)).ok,'大きい動画に替える');g=await get(G);ok(same(g,f2)&&await plays(g),'分けて受け取っても、中身が同じで動く');
+  ok((await send(A,f2,9)).ok,'大きい動画に替える');g=await get(G);ok(same(g,f2)&&await plays(g),'分けて受け取っても、中身が同じで動く');
   ok((await send(A,new Uint8Array(61e5).map((_,i)=>i<12?f1[i]:0),12)).ok===false,'大きすぎる動画は断る');ok((await send(A,new Uint8Array(5000),12)).ok===false,'動画でないものは断る');
   await ask({dev:B,nofilm:id});ok(!!await see(),'別の端末からは動画を消せない');
   ok((await ask({dev:A,nofilm:id})).ok&&!await see()&&await get(G)===null,'動画だけを取り下げる');
