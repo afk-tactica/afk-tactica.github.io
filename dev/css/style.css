@@ -537,6 +537,12 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 @media (max-width: 360px) { .foeart span { display: none; } }
 .kindhead { display: flex; align-items: center; gap: 4px; margin: 6px 0 -2px; font: 700 16px/1.4 var(--head); color: var(--ink); } .kindhead span { margin-left: 4px; } .up .need { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); }
 .kindhead + .how { margin-top: -2px; }
+/* 必殺のタイミング */
+.ults { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .ults li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); } .ults li:first-child { border-top: 0; }
+.ults li > b { font-size: 17px; white-space: nowrap; } .ults li > span { display: flex; flex-wrap: wrap; gap: 4px 12px; } .ults em { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 14px; font-weight: 600; } .ults .fb, .ultedit .fb { display: none; } .ults em + em::before { content: "→"; color: var(--muted); } .ults .medal { width: 26px; height: 30px; }
+.ultedit .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; } .ultedit .medal { width: 24px; height: 28px; }
+.ultnow { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--green); border-radius: var(--cut); background: var(--card); } .ultnow .step .small { margin-left: 8px; }
+
 /* 英雄の絞り込み。左に見出し、ボタンは全部同じ大きさ */
 .siftrow { display: flex; align-items: center; gap: 8px; min-width: 0; } .siftrow > b { flex: none; width: 26px; font-size: 13px; color: var(--ink); white-space: nowrap; } html[lang=en] .siftrow > b { width: 46px; font-size: 12.5px; }
 .siftrow .chips { flex: 1; min-width: 0; gap: 4px; margin: 0 -14px 0 0; padding: 2px 14px 2px 1px; }
