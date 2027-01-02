@@ -3,6 +3,7 @@
    n は data.js の VERSION と同じ数。has は [記号, 日本語, 英語] で、できるようになったことを短く書く */
 'use strict';
 const LOG = [
+  { v: '1.4', n: 45, on: '2027-01-02', has: [['jshield', '編成作成に、攻めと防衛の切り替え。防衛は、相手に並びを見て当て方を選ばれても崩れにくい編成を出す', 'Switch between attack and defense. Defense finds teams that hold up even when the attacker picks the matchups'], ['ghost', '見込みがほぼ同じときは、幻霊が出る編成を先に出すように。どの幻霊が出るかも編成に表示', 'When plans are nearly equal, teams with phantimals come first. Each team also shows its phantimals']] },
   { v: '1.3', n: 44, on: '2027-01-02', has: [['group', 'ステージの記録を、自分だけ、知り合いだけ、みんなに公開から選んで見せられるように', 'Choose who sees each stage clear: only you, friends, or everyone'], ['link', '知り合いのグループを作って、リンクで招待', 'Make a group and invite friends with a link']] },
   { v: '1.2.2', n: 43, on: '2027-01-01', has: [['person', '育成登録に英雄の検索。名前を入れると、その英雄のランクや武器をすぐ直せる', 'Search in Add heroes. Type a name to find a hero and change its rank or weapon'], ['hex', '通常アリーナに、使えない幻霊とシーズンの残響が出ないように修正', 'Arena no longer shows phantimals or seasonal artifacts, which cannot be used there']] },
   { v: '1.2.1', n: 42, on: '2026-12-31', has: [['jheart', '英雄のできることを、味方を回復、沈黙、味方の速度を上げるなど、細かく選べるように', 'Finer hero filters, such as heals allies, silence or raises ally speed'], ['text', '用語集。沈黙や処断などの意味を、メニュー、絞り込みのi、英雄のスキルの説明から', 'Glossary of states and terms like silence and Execution, from the menu, the filter i and skill notes']] },

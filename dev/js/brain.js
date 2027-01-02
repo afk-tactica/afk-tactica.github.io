@@ -96,6 +96,38 @@ const OTHER_ART = -.3;   // 型の記録にない残響を使うとき
 /* n 編成のうち need 勝以上する見込み */
 function atLeast(ps, need) { let d = [1]; for (const p of ps) { const e = Array(d.length + 1).fill(0); d.forEach((v, i) => { e[i] += v * (1 - p); e[i + 1] += v * p; }); d = e; } return d.slice(Math.max(0, need)).reduce((a, b) => a + b, 0); }
 
+/* ---------- 幻霊と、記録の誤差 ---------- */
+/* 元の記録には、幻霊が出ない5人の勝敗もそのまま入っている。幻霊の強さを勝率に足す根拠になる記録はないので、勝率は変えない。
+   そのかわり、見込みの差が記録の誤差の中で、どちらが上か記録では決められないときは、幻霊が出る案を先に出す。
+   err はその5人の勝率の誤差（ロジット）。戦った数が少ないほど大きい */
+const bare = t => !spiritsFor(t.x.team).length, bares = p => p.teams.filter(bare).length;
+const err = x => { const q = sigm(logit(GROUP[x.g].raw) + x.d); return 1 / Math.sqrt((x.w + x.l + 20) * q * (1 - q)); };
+/* 2つの案の見込みの差の誤差。同じ5人を同じ試合に使っている分は、どちらにも同じだけ効くので数えない */
+function gapErr(a, b, need) {
+  const part = (p, o) => {
+    const ps = p.teams[0].b ? [p.teams.map(t => t.p), p.teams.map(t => t.b.p)] : [p.teams.map(t => t.p)], win = ps.map(q => atLeast(q, need));
+    return p.teams.reduce((n, t, i) => {
+      if (o.teams[i]?.x === t.x) return n;
+      const d = ps.reduce((m, q, k) => { const r = q.filter((_, j) => j !== i); return m + (atLeast(r, need - 1) - atLeast(r, need)) * q[i] * (1 - q[i]) * win.reduce((x, w, j) => j === k ? x : x * w, 1); }, 0);
+      return n + (d * err(t.x)) ** 2;
+    }, 0);
+  };
+  return Math.sqrt(part(a, b) + part(b, a));
+}
+/* list は良い順。先頭との差が誤差の中にある案のうち、幻霊の出ない編成が一番少ないものを先頭に出す */
+function spiritFirst(list, need) {
+  const top = list[0]; if (!top || !bares(top)) return list;
+  const win = list.filter(p => p.teams.length === top.teams.length && top.all - p.all <= gapErr(top, p, need)).sort((x, y) => bares(x) - bares(y) || y.all - x.all || y.v - x.v)[0];
+  return win === top ? list : [win, ...list.filter(p => p !== win)];
+}
+
+/* 似た案ばかりにならないよう、1編成以上ちがうものを3つまで選ぶ */
+function varied(done, n) {
+  const plans = [];
+  for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
+  return plans;
+}
+
 /* 相手5人の育成の点。grow は { 英雄: { k, e } }。入れていない英雄は、いつもの見方（1体ぶん avg）で数える */
 const grownFoe = (team, grow) => !!grow && team.some(h => usable(grow[h]));
 const foeSum = (team, grow, avg) => Array.from({ length: 5 }, (_, i) => usable(grow?.[team[i]]) ? points(grow[team[i]]) : avg).reduce((a, b) => a + b, 0);
@@ -132,9 +164,9 @@ function build({ roster, foes, grow = [], foes2 = null, grow2 = [], level = 0, o
   done = done.map(t => ({ ...arr(t), t })).sort(order);
   /* 順番を入れ替えるだけで見込みが変わることがある。上の案だけ、残響も決めた上で確かめる */
   if (hard) done = done.slice(0, 30).map(d => { for (let up = true; up;) { up = false; for (let i = 0; i < d.t.length; i++) for (let j = i + 1; j < d.t.length; j++) { const t = [...d.t]; [t[i], t[j]] = [t[j], t[i]]; const e = arr(t); if (e.all > d.all + 1e-9 || e.all === d.all && e.v > d.v + 1e-9) { d = { ...e, t }; up = true; } } } return d; }).sort(order);
-  /* 似た案ばかりにならないよう、1編成以上ちがうものを選ぶ */
-  const plans = [];
-  for (const d of done) { const ks = new Set(d.teams.map(t => t.x.key)); if (plans.every(p => p.teams.filter(t => !ks.has(t.x.key)).length >= Math.min(1, n))) plans.push(d); if (plans.length === 3) break; }
+  /* 先頭に幻霊の出ない編成があるときは、全部の編成に幻霊が出る案も探して比べる */
+  if (!plain && done.length && bares(done[0])) done = spiritFirst([...done, ...build({ roster, foes, grow, foes2, grow2, level, only: x => spiritsFor(x.team).length > 0 && (!only || only(x)) }).plans].sort(order), need);
+  const plans = varied(done, n);
   return { plans, kinds, kinds2: sides[1]?.kinds, set, need, pool: pool.length, base };
 }
 /* 試合ごとに候補を選び、英雄が重ならない組を、見込みの高い順に残していく。
@@ -183,6 +215,53 @@ function polish(seeds, rest, pool, use, n, need) {
   }
   rest.forEach(add);
   return [...out.values()].sort((x, y) => y.v - x.v).map(o => o.t);
+}
+/* ---------- 防衛 ---------- */
+/* 防衛は、相手がこちらの並びを見てから、手持ちの編成の当て方を一番有利に選ぶ、と見て計算する。
+   相手の手持ちは、記録でよく使われた5人から、英雄が重ならないように選んだ組。1編成だけの防衛でも、相手は3編成から選べることにする。
+   育成は自分の主力と同じくらい（level で上下）。組は毎回同じ順で作るので、同じ手持ちなら結果も同じになる */
+const MAIN = LINES.filter(x => !x.made && x.w + x.l >= 25).map(x => ({ x, n: x.w + x.l }));
+/* 5編成ぶんは主な5人だけではそろわないので、内訳の分からない型も、残りの使用回数を分けて入れる */
+const BROAD = LINES.map(x => ({ x, n: !x.made ? x.w + x.l : Math.max(1, GROUP[x.g].w + GROUP[x.g].l - GROUP[x.g].lines.reduce((m, y) => m + y.w + y.l, 0)) / GROUP[x.g].lines.filter(y => y.made).length }));
+const raiders = size => size > 4 ? BROAD : MAIN, raids = {};
+function raid(size) {
+  if (raids[size]) return raids[size];
+  let seed = 11; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, out = [], all = raiders(size);
+  for (let k = 0; k < 3000 && out.length < 300; k++) {
+    const set = []; let left = all;
+    while (set.length < size && left.length) { let r = rnd() * left.reduce((m, o) => m + o.n, 0), got = left[left.length - 1]; for (const o of left) { r -= o.n; if (r <= 0) { got = o; break; } } set.push(all.indexOf(got)); left = left.filter(o => !o.x.team.some(h => got.x.team.includes(h))); }
+    if (set.length === size) out.push(set);
+  }
+  return raids[size] = out;
+}
+const orders = (n, of) => n ? orders(n - 1, of).flatMap(o => Array.from({ length: of }, (_, i) => i).filter(i => !o.includes(i)).map(i => [...o, i])) : [[]];
+/* 防衛で守り切る見込みの高い順。plans の all は守り切る見込み、編成ごとの p は、相手が選んだ当て方での勝率の平均 */
+function guard({ roster, n, level = 0, only, plain = false }) {
+  const need = Math.floor(n / 2) + 1, base = baseline(roster, n) + level, low = (base - level) / 5 - 25, idx = {}; let bits = 0;
+  const size = Math.max(3, n), foes = raiders(size), side = { kinds: Array(n).fill(null), sums: Array(n).fill(base) }, many = foes.reduce((m, o) => m + o.n, 0);
+  const versus = (x, d, sum) => foes.map(({ x: o }) => chance(x, d, sum - base, { g: o.g, x: o }).p);
+  const pool = LINES.filter(x => x.team.every(h => usable(roster[h]) && points(roster[h]) >= low) && (!only || only(x))).map(x => {
+    let a = 0, b = 0; for (const h of x.team) { const i = idx[h] ??= bits++; if (i < 30) a |= 1 << i; else b |= 1 << (i - 30); }
+    const sum = x.team.reduce((s, h) => s + points(roster[h]), 0), arts = plain ? plainArts(x.g) : artOptions(x.g), m = versus(x, arts[0]?.d || 0, sum).reduce((s, p, i) => s + p * foes[i].n, 0) / many;
+    return { x, a, b, sum, arts, ps: [Array(n).fill(m)] };
+  });
+  const none = { plans: [], kinds: side.kinds, set: Array(n).fill(false), pool: 0 };
+  if (!pool.length) return none;
+  const ways = orders(n, size), sets = raid(size);
+  const hold = (d, count) => {
+    const v = d.teams.map(t => versus(t.x, t.art.d, t.diff + base)), ps = Array(n).fill(0), full = d.teams.length === n; let all = 0;
+    for (const set of sets.slice(0, count)) {
+      let worst = null;
+      for (const o of ways) { const p = v.map((r, i) => r[set[o[i]]]), w = atLeast(p, need); if (!worst || w < worst.w) worst = { w, p }; }
+      all += full ? worst.w : 0; worst.p.forEach((p, i) => { ps[i] += p; });
+    }
+    const k = Math.min(count, sets.length);
+    return { ...d, all: all / k, v: all / k + ps.reduce((a, b) => a + b, 0) / k * .02, teams: d.teams.map((t, i) => ({ ...t, p: ps[i] / k })) };
+  };
+  const order = (x, y) => y.v - x.v, wide = n > 3 ? 60 : 200;
+  let done = search(pool, [0], n, need, n === 1 ? 40 : 1500, none.set).slice(0, wide).map(t => hold(arrange(t.map(j => pool[j]), [side], need), 40)).sort(order).slice(0, 24).map(d => hold(d, n > 3 ? 120 : 300)).sort(order);
+  if (!plain && done.length && bares(done[0])) done = spiritFirst([...done, ...guard({ roster, n, level, only: x => spiritsFor(x.team).length > 0 && (!only || only(x)) }).plans].sort(order), need);
+  return { ...none, plans: varied(done, n), need, pool: pool.length, base, guard: true };
 }
 /* 同じ残響を2編成で使わないように割り当てる。相手が2人のときは、編成ごとの2人目との見込みを b に、1人ずつに勝つ見込みを wins に入れる */
 function arrange(cs, sides, need) {
