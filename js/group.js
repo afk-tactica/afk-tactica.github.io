@@ -45,7 +45,7 @@ const toOf = c => c.hub ? c.to || 'all' : '';
 /* 送る中身。メモは自由に書けるので、みんなに公開するときは入れない */
 function outBody(c, to) {
   const { season, kind, phase, no, team, help, art, url } = c;
-  return { season, kind, phase, no, team, help, art, grow: {}, url, pos: c.pos || {}, foes: c.foes || [], wed: c.wed || [], ...(to !== 'all' && c.note && { note: c.note }) };
+  return { season, kind, phase, no, team, help, art, grow: {}, url, pos: c.pos || {}, foes: c.foes || [], wed: c.wed || [], ...(to !== 'all' && (c.note || c.ults?.length) && { note: (c.ults?.length ? `⏱${packUlts(c.ults, ultTeam(c))}⏱` : '') + c.note }) };
 }
 const sentSum = (c, to) => sumOf(JSON.stringify([to, outBody(c, to)])) + sumOf(JSON.stringify([outBody(c, to), to, 1]));
 /* 出したあとに中身を直して、まだ送り直していない記録 */
