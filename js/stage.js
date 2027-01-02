@@ -1,5 +1,6 @@
 /* ステージを突破した編成の記録。難しいステージは、借りた英雄1体を足して6人で挑める。
    自分の記録は端末の中に残し、リンクで送れる。集める場所（hub.js の HUB）があれば、知り合いやみんなにも見せられる（group.js）。
+   入れてもらうのは、英雄、配置、動画まで。育成（grow）は前の版で残した分だけが端末に残り、画面にもリンクにも出さない。
    リンクは #s= より後ろに中身を入れるので、サーバーには送られない。 */
 'use strict';
 /* 今のシーズンは日付で決まる。前のシーズンの記録も、上の切り替えでいつでも見られる */
@@ -23,14 +24,14 @@ function cleanClear(c) {
   const team = [...new Set((Array.isArray(c.team) ? c.team : []).map(nowHero).filter(heroOk))].slice(0, 5), help = nowHero(c.help); if (!team.length) return null;
   const lent = heroOk(help) && !team.includes(help) ? help : '', grow = {};
   for (const [h, r] of Object.entries(obj(c.grow))) { const x = cleanGrow(r), n = nowHero(h); if (x && (team.includes(n) || n === lent)) grow[n] = x; }
-  return { id: okId(c.id) ? c.id : uid(), at: +c.at || Date.now(), season: Number.isInteger(c.season) && c.season > 0 && c.season < 999 ? c.season : seasonNow(), kind: c.kind, phase: PHASES.includes(+c.phase) ? +c.phase : 0, no, team, help: lent, art: ARTIFACTS.includes(nowName('art', c.art)) ? nowName('art', c.art) : '', grow, url: urlOf(c.url)?.href || '', pos: cleanAt(c.pos, placed({ team, help: lent })), foes: cleanTiles(c.foes), wed: cleanTiles(c.wed), note: str(c.note, 200), video: c.video && +c.video.s > 0 ? { s: +c.video.s, d: +c.video.d || 0 } : null, hub: okId(c.hub) ? c.hub : '', ...(okId(c.hub) && { ...(c.to && { to: c.to === 'all' || GCODE.test(c.to) ? c.to : 'all' }), ...(c.bare && { bare: true }), ...(c.sum && { sum: str(c.sum, 8) }) }) };
+  return { id: okId(c.id) ? c.id : uid(), at: +c.at || Date.now(), season: Number.isInteger(c.season) && c.season > 0 && c.season < 999 ? c.season : seasonNow(), kind: c.kind, phase: PHASES.includes(+c.phase) ? +c.phase : 0, no, team, help: lent, art: ARTIFACTS.includes(nowName('art', c.art)) ? nowName('art', c.art) : '', grow, url: urlOf(c.url)?.href || '', pos: cleanAt(c.pos, placed({ team, help: lent })), foes: cleanTiles(c.foes), wed: cleanTiles(c.wed), note: str(c.note, 200), video: c.video && +c.video.s > 0 ? { s: +c.video.s, d: +c.video.d || 0 } : null, hub: okId(c.hub) ? c.hub : '', ...(okId(c.hub) && { ...(c.to && { to: c.to === 'all' || GCODE.test(c.to) ? c.to : 'all' }), ...(c.sum && { sum: str(c.sum, 8) }) }) };
 }
 const cleanClears = l => { const ids = new Set(); return (Array.isArray(l) ? l : []).map(cleanClear).filter(c => c && !ids.has(c.id) && ids.add(c.id)); };
 
 /* ---------- リンク ---------- */
 function stageLink(c) {
-  const n = h => { const i = IDS.hero.indexOf(h); return i < 0 ? h : i; }, all = c.help ? [...c.team, c.help] : c.team;
-  const body = b64(new TextEncoder().encode(JSON.stringify([1, c.season, c.kind, c.phase, c.no, c.team.map(n), c.help ? n(c.help) : '', c.art, all.map(h => { const r = c.grow[h]; return r ? [r.k, r.e, r.c || ''] : 0; }), c.url, c.note, Object.entries(c.pos || {}).map(([t, h]) => [+t, placed(c).indexOf(h)]), c.foes || [], c.wed || []])));
+  const n = h => { const i = IDS.hero.indexOf(h); return i < 0 ? h : i; };
+  const body = b64(new TextEncoder().encode(JSON.stringify([1, c.season, c.kind, c.phase, c.no, c.team.map(n), c.help ? n(c.help) : '', c.art, [], c.url, c.note, Object.entries(c.pos || {}).map(([t, h]) => [+t, placed(c).indexOf(h)]), c.foes || [], c.wed || []])));
   return location.href.split(/[?#]/)[0] + '#s=' + body + sumOf(body);
 }
 function openStage(src) {
@@ -40,20 +41,16 @@ function openStage(src) {
   try {
     const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
     if (a[0] > 1) return { bad: 'newer' };
-    const h = x => typeof x === 'number' ? IDS.hero[x] : x, team = a[5].map(h), help = a[6] === '' ? '' : h(a[6]), all = help ? [...team, help] : team;
-    const c = cleanClear({ season: a[1], kind: a[2], phase: a[3], no: a[4], team, help, art: a[7], grow: Object.fromEntries(all.map((x, i) => [x, a[8][i] ? { k: a[8][i][0], e: a[8][i][1], c: a[8][i][2] } : null])), url: a[9], note: a[10], pos: Object.fromEntries((a[11] || []).map(([t, i]) => [t, placed({ team, help })[i]])), foes: a[12], wed: a[13] });
+    const h = x => typeof x === 'number' ? IDS.hero[x] : x, team = a[5].map(h), help = a[6] === '' ? '' : h(a[6]);
+    const c = cleanClear({ season: a[1], kind: a[2], phase: a[3], no: a[4], team, help, art: a[7], url: a[9], note: a[10], pos: Object.fromEntries((a[11] || []).map(([t, i]) => [t, placed({ team, help })[i]])), foes: a[12], wed: a[13] });
     /* この版にない英雄が入っていれば、読めたことにしない */
     return c && c.team.length === team.length && !!c.help === !!help ? { stage: c } : { bad: c ? 'newer' : 'broken' };
   } catch { return { bad: 'broken' }; }
 }
 
-/* 記録に残す育成。入れていなければ、自分の英雄は今の育成。借りた英雄は人のものなので、自分の育成は付けない */
-/* 育成を決めていない英雄は自分の登録で補う。スクショでランクが読めなかった英雄（blank）は、今の育成と違うかもしれないので補わない */
-const stageGrow = (c, h) => c.grow[h] || (h !== c.help && !c.blank?.includes(h) && usable(db.roster[h]) ? db.roster[h] : null);
-
 /* ---------- 一覧 ---------- */
 const lentMark = () => `<i class="lent">${L('借', 'Lent')}</i>`;
-const stageTeam = c => `<div class="six">${c.team.map(h => tagged(h, c.grow[h])).join('')}${c.help ? `<span class="plus">${svg('plus', 16)}</span><span class="lend">${tagged(c.help, c.grow[c.help])}${lentMark()}</span>` : ''}</div>`;
+const stageTeam = c => `<div class="six">${c.team.map(h => tagged(h)).join('')}${c.help ? `<span class="plus">${svg('plus', 16)}</span><span class="lend">${tagged(c.help)}${lentMark()}</span>` : ''}</div>`;
 const replay = c => { const u = urlOf(c.url); return u ? `<a class="btn" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer nofollow">${svg('play', 18)}<span>${L('リプレイ', 'Replay')}<small>${esc(u.hostname.replace(/^www\./, ''))}</small></span></a>` : ''; };
 const stageCard = (c, mine) => `<section class="team stage"><div class="row"><div class="grow"><small class="muted">${mine === undefined ? `${seasonName(c.season)}${L('・', ', ')}` : ''}${stageName(c)}</small><h2 class="num">${c.no}</h2></div>${c.art ? `<b class="art">${artTag(c.art, 26)}</b>` : ''}</div>
   ${stageTeam(c)}${mine ? scopeChip(c) : mine === false && db.clears.some(x => x.hub === c.id) ? `<p class="small muted">${L('自分の記録', 'Your clear')}</p>` : ''}${placeBox(c, mine === undefined)}${mine !== undefined || c.id === view?.id ? filmBtn(c) : ''}${c.note ? `<p class="small">${esc(c.note)}</p>` : ''}
@@ -81,9 +78,9 @@ function stageHits(from, mine) {
 /* ---------- 記録する ---------- */
 function stageForm(c) {
   const last = db.clears[0], season = seasonOf();
-  open(c ? L('記録を直す', 'Edit') : L('突破した編成', 'A team that cleared'), drawStage, { c: c ? { ...structuredClone(c), blank: c.team.filter(h => !c.grow[h]) } : { id: '', kind: sv.kind || last?.kind || 'n', phase: sv.phase || (last?.season === season ? last.phase : 0), no: '', team: [], help: '', art: '', grow: {}, url: '', note: '', video: null, season, hub: '', pos: {}, foes: [], wed: [] }, film: null, spots: [], psel: '', popen: !!c && Object.keys(c.pos || {}).length > 0, pick: '', q: '', f: noSift(), seen: [], more: false }, 'full');
+  open(c ? L('記録を直す', 'Edit') : L('突破した編成', 'A team that cleared'), drawStage, { c: c ? structuredClone(c) : { id: '', kind: sv.kind || last?.kind || 'n', phase: sv.phase || (last?.season === season ? last.phase : 0), no: '', team: [], help: '', art: '', grow: {}, url: '', note: '', video: null, season, hub: '', pos: {}, foes: [], wed: [] }, film: null, spots: [], psel: '', popen: true, pick: '', q: '', f: noSift(), seen: [], more: !!c?.note }, 'full');
 }
-const stageSlots = v => { const c = v.c, slot = (h, lend) => h ? `<button type="button" class="face${lend ? ' lend' : ''}" data-a="stpick" data-v="${lend ? 'help' : 'team'}" aria-label="${esc([heroName(h), cardNote(stageGrow(c, h))].filter(Boolean).join(' '))}">${card(h, stageGrow(c, h))}<span>${nameHTML(heroName(h))}</span>${lend ? lentMark() : ''}</button>` : `<button type="button" class="face${lend ? ' lend' : ''}" data-a="stpick" data-v="${lend ? 'help' : 'team'}" aria-label="${lend ? L('借りた英雄を選ぶ', 'Pick the borrowed hero') : L('英雄を選ぶ', 'Pick a hero')}"><i class="medal none">${svg('plus', 20)}</i><span>${lend ? L('借りた', 'Lent') : ''}</span></button>`; return `<div class="slots six">${Array.from({ length: 5 }, (_, i) => slot(c.team[i])).join('')}${slot(c.help, true)}</div>`; };
+const stageSlots = v => { const c = v.c, slot = (h, lend) => h ? `<button type="button" class="face${lend ? ' lend' : ''}" data-a="stpick" data-v="${lend ? 'help' : 'team'}" aria-label="${esc(heroName(h))}">${medal(h, true)}<span>${nameHTML(heroName(h))}</span>${lend ? lentMark() : ''}</button>` : `<button type="button" class="face${lend ? ' lend' : ''}" data-a="stpick" data-v="${lend ? 'help' : 'team'}" aria-label="${lend ? L('借りた英雄を選ぶ', 'Pick the borrowed hero') : L('英雄を選ぶ', 'Pick a hero')}"><i class="medal none">${svg('plus', 20)}</i><span>${lend ? L('借りた', 'Lent') : ''}</span></button>`; return `<div class="slots six">${Array.from({ length: 5 }, (_, i) => slot(c.team[i])).join('')}${slot(c.help, true)}</div>`; };
 function drawStage(v) {
   const c = v.c, all = [...c.team, c.help].filter(Boolean);
   if (v.pick === 'art') return `${artGrid('start', c.art)}<button type="button" class="btn ghost" data-a="start" data-v="">${c.art ? L('外す', 'Remove') : L('選ばない', 'None')}</button>`;
@@ -92,19 +89,20 @@ function drawStage(v) {
       <div class="finder"><input type="search" id="stq" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">${sifter('sthits', v.f)}</div><div id="sthits">${pickStage(v)}</div>`;
   }
   const list = seasonList(db.clears.concat(c));
-  return `${list.length > 1 ? `<div class="chips seasons">${list.map(n => `<button type="button" data-a="stseason" data-v="${n}" aria-pressed="${c.season === n}">${seasonName(n)}</button>`).join('')}</div>` : ''}<div class="phases"><div class="seg slim" id="stphases">${PHASES.map(p => `<button type="button" data-a="stphase" data-v="${p}" aria-pressed="${c.phase === p}">${phaseName(p)}</button>`).join('')}</div>
-    <div class="seg slim">${Object.entries(STAGES).map(([k, t]) => `<button type="button" data-a="stkind" data-v="${k}" aria-pressed="${c.kind === k}">${t}</button>`).join('')}</div></div>
-    <label class="field">${L('ステージ番号', 'Stage number')}<input type="text" id="stno" inputmode="numeric" maxlength="5" value="${esc(c.no)}"></label>
-    ${filmField(v)}
+  return `${filmField(v)}
     ${v.scan ? `<div class="busy" role="status"><p>${v.scan === 'film' ? L('動画から編成と配置を読んでいます', 'Reading the team and placement from the video') : L('スクショを読んでいます', 'Reading the screenshot')}</p><div class="prog"><i id="scanbar" style="width:0"></i></div></div>` : `<button type="button" class="btn scanin" data-a="stscan">${svg('camera', 22)}${L('スクショから読む', 'Read screenshots')}</button>`}<input type="file" id="stshot" accept="image/*" multiple hidden>
     ${v.scan ? '' : egBox('replay')}
+    ${list.length > 1 ? `<div class="chips seasons">${list.map(n => `<button type="button" data-a="stseason" data-v="${n}" aria-pressed="${c.season === n}">${seasonName(n)}</button>`).join('')}</div>` : ''}<div class="phases"><div class="seg slim" id="stphases">${PHASES.map(p => `<button type="button" data-a="stphase" data-v="${p}" aria-pressed="${c.phase === p}">${phaseName(p)}</button>`).join('')}</div>
+    <div class="seg slim">${Object.entries(STAGES).map(([k, t]) => `<button type="button" data-a="stkind" data-v="${k}" aria-pressed="${c.kind === k}">${t}</button>`).join('')}</div></div>
+    <label class="field">${L('ステージ番号', 'Stage number')}<input type="text" id="stno" inputmode="numeric" maxlength="5" value="${esc(c.no)}"></label>
     ${stageSlots(v)}${v.seen.map(seenRow).join('')}
     ${v.lend && c.help ? `<div class="field"><span>${L('借りた英雄は？', 'Which one is borrowed?')}</span><div class="offs">${all.map(h => `<button type="button" class="chip pick" data-a="stlend" data-v="${esc(h)}" aria-pressed="${h === c.help}">${medal(h)}${nameHTML(shortName(h))}</button>`).join('')}</div></div>` : ''}
-    ${all.length ? `<details class="box" data-k="stgrow"${v.more ? ' open' : ''}><summary>${svg('gem', 18)}${L('ランク・武器・アクセサリ', 'Rank, weapon, accessory')}</summary><div class="hrs">${all.map(h => heroRow('#' + h)).join('')}</div></details>` : ''}
-    <div class="field"><span>${L('残響', 'Artifact')}</span><button type="button" class="btn artbtn" data-a="stpick" data-v="art">${c.art ? artTag(c.art, 30) : L('選ぶ', 'Choose')}</button></div>
     ${placeField(v)}
     <label class="field">${L('動画のリンク（YouTubeなどにあるとき）', 'Video link (if it is on YouTube or similar)')}<input type="text" id="sturl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://" value="${esc(c.url)}"></label>
+    <details class="box" data-k="stmore"${v.more ? ' open' : ''}><summary>${svg('text', 18)}${L('残響とメモ（任意）', 'Artifact and note (optional)')}${c.art ? ` ${artTag(c.art, 22)}` : ''}</summary><div class="in">
+    <div class="field"><span>${L('残響', 'Artifact')}</span><button type="button" class="btn artbtn" data-a="stpick" data-v="art">${c.art ? artTag(c.art, 30) : L('選ぶ', 'Choose')}</button></div>
     <label class="field">${L('メモ（配置やコツ）', 'Note (placement, tips)')}<textarea id="stnote" maxlength="200" rows="2">${esc(c.note)}</textarea></label>
+    </div></details>
     <button type="button" class="btn main" data-a="stsave">${L('保存', 'Save')}</button>
     ${c.id ? `<button type="button" class="btn danger" data-a="stdel">${svg('trash', 18)}${L('削除', 'Delete')}</button>` : ''}`;
 }
@@ -121,11 +119,10 @@ async function saveStage() {
   if (!c.team.length) return toast(L('英雄を選んでください', 'Pick the heroes'));
   if (c.url.trim() && !urlOf(c.url)) return toast(L('リンクは https:// から始まるものを貼ってください', 'The link must start with https://'));
   c.pos = cleanAt(c.pos, placed(c));
-  const grow = Object.fromEntries([...c.team, c.help].map(h => [h, h && stageGrow(c, h)]).filter(([, r]) => r));
   const id = c.id || uid(), v = view, film = v.film;
   /* 動画を先に残す。入らなければ、記録も変えずに知らせる */
   if (film) { v.busy = true; const ok = await filmPut(id, film); v.busy = false; if (!ok) return toast(L('動画を保存できませんでした。端末の空きが足りないようです', 'Could not save the video. The device may be out of space')); c.video = { s: film.file.size, d: film.d }; }
-  const x = cleanClear({ ...c, id, no: +no, grow, at: c.id ? c.at : Date.now() }), i = db.clears.findIndex(y => y.id === x.id), was = db.clears;
+  const x = cleanClear({ ...c, id, no: +no, at: c.id ? c.at : Date.now() }), i = db.clears.findIndex(y => y.id === x.id), was = db.clears;
   db.clears = i < 0 ? [x, ...was] : was.map(y => y === was[i] ? x : y);
   if (!store()) { db.clears = was; return; }
   if (!x.video) filmDrop(id);
@@ -178,26 +175,22 @@ function useRead(v, r) {
   if (cards.length) {
     /* 6体のときは借りた英雄がいる。自分の育成にない英雄が1体だけならその英雄、分からなければ最後の1体にして、聞く */
     const no = got.filter(h => !usable(db.roster[h])), help = cards.length > 5 && got.length ? no.length === 1 ? no[0] : got.at(-1) : '';
-    Object.assign(c, { team: got.filter(h => h !== help).slice(0, 5), help, art: r.art || c.art, grow: {} }); if (r.no) c.no = r.no; if (r.kind) c.kind = r.kind;
-    for (const x of cards) if (x.h && x.k !== null) c.grow[x.h] = stageRead(x, x.h === help);
-    c.blank = cards.filter(x => x.h && x.k === null).map(x => x.h); c.pos = cleanAt(c.pos, placed(c));
-    Object.assign(v, { lend: !!help, more: cards.some(x => x.h && (x.k === null || x.e === null)), order: cards.every(x => x.list1) ? cards.map(x => x.h) : null, seen: cards.filter(x => !x.h || x.ask.hero).map(x => ({ o: cards.indexOf(x), img: x.img, h: x.h, k: x.k, e: x.e, gold: x.gold, list: x.list.slice(0, 5).map(y => y.h) })) });
+    Object.assign(c, { team: got.filter(h => h !== help).slice(0, 5), help, art: r.art || c.art }); if (r.no) c.no = r.no; if (r.kind) c.kind = r.kind;
+    c.pos = cleanAt(c.pos, placed(c));
+    Object.assign(v, { lend: !!help, order: cards.every(x => x.list1) ? cards.map(x => x.h) : null, seen: cards.filter(x => !x.h || x.ask.hero).map(x => ({ o: cards.indexOf(x), img: x.img, h: x.h, list: x.list.slice(0, 5).map(y => y.h) })) });
     said.push(r.no && L(`ステージ${r.no}`, `Stage ${r.no}`), L(`${cards.length}体`, `${cards.length} heroes`), r.art && L('残響', 'artifact'));
   }
   if (r.place) { Object.assign(c, { pos: {}, foes: r.place.foes, wed: r.place.wed }); Object.assign(v, { spots: r.place.mine, tiles: [...r.place.mine].sort((a, b) => b.t - a.t), popen: true, psel: '', odd: !!r.place.odd }); said.push(L('配置', 'placement')); }
   else if (cards.length && !Object.keys(c.pos).length) Object.assign(v, { popen: true, spots: [], tiles: null, psel: '' });   // 並びは、マスを押して置く
   drawKeep(); $('#sheet .seen')?.scrollIntoView({ block: 'center' });   // 聞くことがあれば、そこまで動かす
-  toast(L(`${said.filter(Boolean).join('、')}を読みました`, `Read ${said.filter(Boolean).join(', ')}`) + (!placed(c).length ? L('。英雄を選ぶと配置に入ります', '. Pick the heroes to fill the board') : cards.length && c.blank.length ? L(`。${c.blank.length}体のランクは選んでください`, `. Pick the rank for ${c.blank.length}`) : ''));
+  toast(L(`${said.filter(Boolean).join('、')}を読みました`, `Read ${said.filter(Boolean).join(', ')}`) + (!placed(c).length ? L('。英雄を選ぶと配置に入ります', '. Pick the heroes to fill the board') : ''));
 }
-/* 読んだランクと武器。金の星は、自分の入力が精錬1〜3ならそれを使う。アクセサリは画面に種類が出ないので、自分の入力から取る */
-const stageRead = (x, lent) => { const own = lent ? null : db.roster[x.h]; return { k: x.k, e: x.k < -2 ? null : x.gold && own?.e > 25 && own.e < 29 ? own.e : x.e, c: own?.c ?? null }; };
-
 /* ---------- 送る ---------- */
 function stageLinkSheet(c, mine) {
   const url = stageLink(c);
   open(L('リンクで送る', 'Send as a link'), v => { const now = mine && db.clears.find(x => x.id === c.id); return `${stageCard(c)}
     <div class="two">${navigator.share ? `<button type="button" class="btn main" data-a="sendlink">${svg('share', 18)}${L('送る', 'Send')}</button>` : ''}<button type="button" class="btn${navigator.share ? '' : ' main wide'}" data-a="copylink">${svg('copy', 18)}${L('コピー', 'Copy')}</button></div>
-    <ul class="in"><li class="yes">${svg('check', 18)}${L('ステージ、英雄、ランク、武器、アクセサリ、残響、メモ', 'Stage, heroes, ranks, weapons, accessories, artifact, note')}</li>${now?.video ? `<li>${svg('close', 18)}${L('動画はリンクに入りません。下のボタンで、続けて送れます', 'The video is not in the link. Send it with the button below')}</li>` : ''}</ul>
+    <ul class="in"><li class="yes">${svg('check', 18)}${L('ステージ、英雄、配置、残響、動画のリンク、メモ', 'Stage, heroes, placement, artifact, video link, note')}</li>${now?.video ? `<li>${svg('close', 18)}${L('動画はリンクに入りません。下のボタンで、続けて送れます', 'The video is not in the link. Send it with the button below')}</li>` : ''}</ul>
     ${now?.video ? `<button type="button" class="btn" data-a="stfilmsend"${v.film ? '' : ' disabled'}>${svg('play', 18)}${L('動画を送る', 'Send the video')}<small class="num">${mb(now.video.s)}</small></button>` : ''}`; },
   { url, say: `AFK Tactica ${stageName(c)} ${c.no}`, id: c.id });
   if (mine && c.video) { const v = view; filmGet(c.id).then(f => { if (view === v && f) { v.film = fileOf(c, f); drawKeep(); } }); }
@@ -209,7 +202,7 @@ function stageShared() {
 }
 const alike = (a, b) => ['season', 'kind', 'phase', 'no', 'help', 'art'].every(k => a[k] === b[k]) && [...a.team].sort().join() === [...b.team].sort().join();
 /* 借りた英雄を入れ替える。前に借りていた英雄は、自分の5体に戻す */
-function lendTo(h) { const c = view.c, i = c.team.indexOf(h); if (i < 0) return; if (c.help) c.team[i] = c.help; else c.team.splice(i, 1); c.help = h; if (c.grow[h]) c.grow[h] = { ...c.grow[h], c: null }; drawKeep(); }
+function lendTo(h) { const c = view.c, i = c.team.indexOf(h); if (i < 0) return; if (c.help) c.team[i] = c.help; else c.team.splice(i, 1); c.help = h; drawKeep(); }
 const stageAct = {
   ...filmAct, ...placeAct,
   swho: v => { sv.who = v; redraw(); }, sseason: v => { Object.assign(sv, { season: +v, kind: '', phase: 0, no: '' }); redraw(); },
@@ -219,8 +212,8 @@ const stageAct = {
   stpick: v => { keepStage(); if (!view.pick) view.top = sheet.scrollTop; view.pick = v; if (v === 'art') { drawSheet(); sheet.scrollTop = 0; } else if (v) { drawKeep(); } else { view.q = ''; view.f = noSift(); drawSheet(); } },
   stput: h => {
     const c = view.c;
-    if (view.pick === 'help') { if (c.team.includes(h)) return lendTo(h); delete c.grow[c.help]; c.help = c.help === h ? '' : h; delete c.grow[h]; }
-    else if (c.team.includes(h)) { c.team = c.team.filter(x => x !== h); delete c.grow[h]; }
+    if (view.pick === 'help') { if (c.team.includes(h)) return lendTo(h); c.help = c.help === h ? '' : h; }
+    else if (c.team.includes(h)) c.team = c.team.filter(x => x !== h);
     else if (c.team.length >= 5) return toast(L('自分の英雄は5体までです。6体目は「借りる」で選びます', 'Five of your own at most. Pick the sixth under Borrow'));
     else { c.team.push(h); if (c.help === h) c.help = ''; }
     view.q = $('#stq').value; drawKeep();
@@ -231,7 +224,7 @@ const stageAct = {
     keepStage(); const [i, h] = v.split('|'), x = view.seen[+i], c = view.c, was = x.h;
     if (h !== was && [...c.team, c.help].includes(h)) return toast(L('その英雄はもう入っています', 'That hero is already in'));
     if (was && c.help === was) c.help = h; else if (was && c.team.includes(was)) c.team[c.team.indexOf(was)] = h; else if (!was) { if (c.team.length < 5) c.team.push(h); else if (!c.help) c.help = h; else return toast(L('もう6体入っています', 'There are already six heroes')); }
-    if (was !== h) delete c.grow[was]; x.h = h; if (view.order && x.o >= 0) view.order[x.o] = h; if (x.k !== null) c.grow[h] = stageRead(x, h === c.help); else c.blank = [...c.blank || [], h]; view.seen.splice(+i, 1); drawKeep();
+    x.h = h; if (view.order && x.o >= 0) view.order[x.o] = h; view.seen.splice(+i, 1); drawKeep();
   },
   stsave: saveStage,
   stdel: () => once(async () => {
@@ -248,5 +241,5 @@ document.addEventListener('input', e => {
   if (e.target.id === 'sq') { sv.no = e.target.value; $('#shits').innerHTML = stageHits(stageFrom(), sv.who === 'me'); }
   if (e.target.id === 'stq') { view.q = e.target.value; $('#sthits').innerHTML = pickStage(view); }
 });
-document.addEventListener('toggle', e => { if (e.target.dataset?.k === 'stgrow' && view?.c) view.more = e.target.open; }, true);
+document.addEventListener('toggle', e => { if (e.target.dataset?.k === 'stmore' && view?.c) view.more = e.target.open; }, true);
 document.addEventListener('change', e => { if (e.target.id === 'stshot' && e.target.files[0]) { const f = [...e.target.files].slice(0, 4); e.target.value = ''; return stageShot(f); } if (e.target.id === 'stfile' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; takeFilm(f); } });

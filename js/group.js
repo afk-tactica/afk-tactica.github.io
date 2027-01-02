@@ -43,29 +43,28 @@ function groupSheet(code, back) {
 /* ---------- 記録を見せる相手 ---------- */
 const toOf = c => c.hub ? c.to || 'all' : '';
 /* 送る中身。メモは自由に書けるので、みんなに公開するときは入れない */
-function outBody(c, to, bare) {
+function outBody(c, to) {
   const { season, kind, phase, no, team, help, art, url } = c;
-  return { season, kind, phase, no, team, help, art, grow: bare ? {} : c.grow, url, pos: c.pos || {}, foes: c.foes || [], wed: c.wed || [], ...(to !== 'all' && c.note && { note: c.note }) };
+  return { season, kind, phase, no, team, help, art, grow: {}, url, pos: c.pos || {}, foes: c.foes || [], wed: c.wed || [], ...(to !== 'all' && c.note && { note: c.note }) };
 }
-const sentSum = (c, to, bare) => sumOf(JSON.stringify([to, outBody(c, to, bare)])) + sumOf(JSON.stringify([outBody(c, to, bare), to, 1]));
+const sentSum = (c, to) => sumOf(JSON.stringify([to, outBody(c, to)])) + sumOf(JSON.stringify([outBody(c, to), to, 1]));
 /* 出したあとに中身を直して、まだ送り直していない記録 */
-const stale = c => !!c.hub && c.sum !== sentSum(c, toOf(c), !!c.bare);
+const stale = c => !!c.hub && c.sum !== sentSum(c, toOf(c));
 const scopeName = to => !to ? [L('自分だけ', 'Only me'), 'lock'] : to === 'all' ? [L('みんなに公開', 'Everyone'), 'globe'] : [groupOf(to)?.name || L('知り合いだけ', 'Friends only'), 'group'];
 const scopeChip = c => { if (!HUB) return ''; const to = toOf(c), [n, i] = scopeName(to); return `<button type="button" class="chip scope${to ? ' on' : ''}" data-a="stscope" data-v="${c.id}" aria-label="${esc(`${L('見せる相手', 'Who can see it')} ${n}`)}">${svg(i, 17)}${esc(n)}${stale(c) ? `<b>${L('直した分は未送信', 'Changes not sent')}</b>` : ''}</button>`; };
 function scopeSheet(id, to) {
   const c = db.clears.find(x => x.id === id); if (!c) return;
-  open(L('見せる相手', 'Who can see it'), drawScope, { id, to: to ?? toOf(c), bare: !!c.bare, help: 'scope' }, 'full');
+  open(L('見せる相手', 'Who can see it'), drawScope, { id, to: to ?? toOf(c), help: 'scope' }, 'full');
 }
 function drawScope(v) {
-  const c = db.clears.find(x => x.id === v.id), was = toOf(c), grp = v.to && v.to !== 'all', out = outBody(c, v.to, v.bare), same = v.to === was && (!was || c.sum === sentSum(c, v.to, v.bare));
+  const c = db.clears.find(x => x.id === v.id), was = toOf(c), grp = v.to && v.to !== 'all', out = outBody(c, v.to), same = v.to === was && (!was || c.sum === sentSum(c, v.to));
   const row = (to, n, i, x, on) => `<button type="button" class="pickrow" data-a="scto" data-v="${esc(to)}" aria-pressed="${on}">${svg(i, 24)}<span><b>${esc(n)}</b><small>${x}</small></span>${on ? svg('check', 20) : ''}</button>`;
   const press = !v.to ? L('自分だけに戻す', 'Make it private') : same ? v.to === 'all' ? L('公開中', 'Shared') : L('共有中', 'Shared') : was === v.to ? L('相手に見える内容を更新', 'Update what they see') : v.to === 'all' ? L('みんなに公開する', 'Share with everyone') : L('このグループに見せる', 'Share with this group');
   return `${trialNote()}<div class="picks">${row('', L('自分だけ', 'Only me'), 'lock', L('この端末の中だけに残ります', 'Stays on this device'), !v.to)}
     ${db.groups.map(g => row(g.code, g.name, 'group', L('知り合いだけ。このグループの人が見られます', 'Friends only. People in this group can see it'), v.to === g.code)).join('')}
     ${db.groups.length < MAXGROUPS ? `<button type="button" class="pickrow" data-a="gnew" data-v="${esc(v.id)}">${svg('plus', 24)}<span><b>${db.groups.length ? L('グループを作る', 'New group') : L('知り合いだけ', 'Friends only')}</b><small>${db.groups.length ? L('見せる人を分けたいとき', 'To share with different people') : L('グループを作って、招待した人だけに見せます', 'Make a group and share only with people you invite')}</small></span></button>` : ''}
     ${row('all', L('みんなに公開', 'Everyone'), 'globe', L('アプリを使う人みんなの一覧に出ます', 'Shown in the list for everyone using the app'), v.to === 'all')}</div>
-    ${v.to ? `<label class="check"><input type="checkbox" id="sclv"${v.bare ? '' : ' checked'}>${L('ランク、武器、アクセサリも見せる', 'Show ranks, weapons and accessories')}</label>
-    <div class="cap"><b>${L('相手に見える内容', 'What they see')}</b></div>${stageCard(cleanClear({ ...out, id: 'pre', at: c.at }))}
+    ${v.to ? `<div class="cap"><b>${L('相手に見える内容', 'What they see')}</b></div>${stageCard(cleanClear({ ...out, id: 'pre', at: c.at }))}
     <ul class="in"><li>${svg('close', 18)}${L('あなたの名前とほかの記録は入りません', 'Your name and other clears are not included')}</li>${c.note && !grp ? `<li>${svg('close', 18)}${L('メモは入りません', 'The note is not included')}</li>` : ''}${c.video ? `<li>${svg('close', 18)}${L('端末の中の動画は入りません', 'The video on this device is not included')}</li>` : ''}</ul>` : ''}
     ${same && !v.to ? '' : `<button type="button" class="btn main" data-a="scgo"${same ? ' disabled' : ''}>${press}</button>`}
     ${was ? `<p class="muted small">${L('いつでも変えたり、自分だけに戻したりできます。もう見た人の画面には、しばらく残ることがあります。', 'You can change this or make it private any time. People who already saw it may still see it for a while.')}</p>` : ''}`;
@@ -113,11 +112,10 @@ const groupAct = {
     const v = view, c = db.clears.find(x => x.id === v.id);
     if (!v.to) { if (!await hubSend({ drop: c.hub })) return; unshare(c); store(); toast(L('自分だけに戻しました', 'Only you can see it now')); }
     else {
-      const r = await hubSend({ clear: outBody(c, v.to, v.bare), to: v.to, ...(c.hub && { id: c.hub }) }); if (!r) return;
-      Object.assign(c, { hub: r.id, to: v.to, bare: v.bare, sum: sentSum(c, v.to, v.bare) }); store(); toast(v.to === 'all' ? L('公開しました。ありがとうございます', 'Shared. Thank you') : L('グループに見せました', 'Shared with the group'));
+      const r = await hubSend({ clear: outBody(c, v.to), to: v.to, ...(c.hub && { id: c.hub }) }); if (!r) return;
+      Object.assign(c, { hub: r.id, to: v.to, sum: sentSum(c, v.to) }); store(); toast(v.to === 'all' ? L('公開しました。ありがとうございます', 'Shared. Thank you') : L('グループに見せました', 'Shared with the group'));
     }
     if (view === v) close(); else redraw();
   }),
 };
-const unshare = c => { c.hub = ''; delete c.to; delete c.sum; delete c.bare; };
-document.addEventListener('change', e => { if (e.target.id === 'sclv') { view.bare = !e.target.checked; drawKeep(); } });
+const unshare = c => { c.hub = ''; delete c.to; delete c.sum; };

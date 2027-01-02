@@ -3,7 +3,7 @@
    見せる相手を選んで押した記録だけが送られる（group.js）。ほかの育成と保存した編成は送らない。
    VOTES が false のうちは、HUB があっても投票は集めない。開発版の HUB は、端末の中だけで動くお試し（tools/dev.js が入れる）。 */
 'use strict';
-let HUB = '';
+let HUB = 'https://script.google.com/macros/s/AKfycbywnXJWwcehDY9cQNhZ934rgXETGtcjEGKo1RjwTr6xYiHrIlR4GUMhfKgNP6Q43hqc/exec';
 const VOTES = false;
 const GRADES = ['S+', 'S', 'A+', 'A', 'B', 'C'];
 /* ティアを付ける場面。分け方は Prydwen のティア表と同じ */

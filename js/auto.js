@@ -200,16 +200,16 @@ function foeHits(v) {
 const FIRST = 24;   // 先に選んでもらう英雄の数
 const PICKS = [[NONE, L('なし', 'None')], [-4, '〜L+'], [-3, 'M'], [-2, 'M+'], [-1, 'S'], [0, 'S+'], ['p', 'P']];
 const radios = (name, label, list, now) => `<div class="radios" role="radiogroup" aria-label="${esc(label)}">${list.map(([v, t]) => `<label><input type="radio" name="${esc(name)}" value="${v}"${String(now) === String(v) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
-/* 育成の置き場所。頭に @ が付くと相手の英雄、@* は相手の全員、# はAFKステージの記録の英雄 */
+/* 育成の置き場所。頭に @ が付くと相手の英雄、@* は相手の全員 */
 const evenly = k => { const v = db.auto.foes[view.i].map(h => db.auto.grow[view.i][h]?.[k] ?? null); return v.every(x => x === v[0]) ? v[0] : null; };
-const growOf = id => id === '@*' ? { k: evenly('k'), e: evenly('e') } : id[0] === '@' ? db.auto.grow[view.i][id.slice(1)] : id[0] === '#' ? stageGrow(view.c, id.slice(1)) : db.roster[id];
+const growOf = id => id === '@*' ? { k: evenly('k'), e: evenly('e') } : id[0] === '@' ? db.auto.grow[view.i][id.slice(1)] : db.roster[id];
 /* アクセサリをまだ入れていない、持っている英雄 */
 const bareNeck = h => usable(db.roster[h]) && (db.roster[h].c ?? null) === null && !!CHARM[h];
 /* 1体の行。w は一緒に組める英雄 */
 function heroRow(id, w = []) {
-  const foe = id[0] === '@', rec = id[0] === '#', all = id === '@*', h = foe || rec ? id.slice(1) : id, r = growOf(id), n = all ? L('一括設定', 'All of them') : heroName(h), up = !all && r && r.k > 0, best = !foe && CHARM[h]?.t;
+  const foe = id[0] === '@', all = id === '@*', h = foe ? id.slice(1) : id, r = growOf(id), n = all ? L('一括設定', 'All of them') : heroName(h), up = !all && r && r.k > 0, best = !foe && CHARM[h]?.t;
   return `<div class="hr${r && !all ? ' done' : ''}" data-h="${esc(id)}" data-w="${esc(w.join('|'))}"><div class="who">${all ? svg('person', 24) : card(h, r)}<b>${esc(n)}</b>${w.length ? `<span class="with" aria-label="${esc(w.map(heroName).join(' '))}">${svg('plus', 14)}${w.map(x => medal(x)).join('')}</span>` : ''}</div>
-    ${radios(`rank:${id}`, `${n} ${L('のランク', 'rank')}`, all ? [[-1, 'S'], [0, 'S+'], [1, 'P1'], [2, 'P2'], [3, 'P3'], [4, 'P4']] : foe || rec ? PICKS.slice(1) : PICKS, r ? (up ? 'p' : r.k) : '')}
+    ${radios(`rank:${id}`, `${n} ${L('のランク', 'rank')}`, all ? [[-1, 'S'], [0, 'S+'], [1, 'P1'], [2, 'P2'], [3, 'P3'], [4, 'P4']] : foe ? PICKS.slice(1) : PICKS, r ? (up ? 'p' : r.k) : '')}
     ${up ? `<div class="more"><b>P</b>${radios(`para:${id}`, `${n} P`, [1, 2, 3, 4].map(x => [x, x]), r.k)}</div>` : ''}
     ${all || (r && r.k >= -2) ? `<div class="more"><b>${L('武器', 'EX')}</b>${radios(`gear:${id}`, `${n} ${L('武器の+', 'weapon level')}`, [0, 5, 10, 15, 20, 25].map(x => [x, '+' + x]), r.e > 25 ? 25 : r.e)}</div>${r.e >= 25 ? `<div class="more"><b>${L('精錬', 'Refine')}</b>${radios(`fine:${id}`, `${n} ${L('精錬', 'refine')}`, [0, 1, 2, 3, 4].map(x => [25 + x, x]), r.e)}</div>` : ''}` : ''}
     ${!foe && usable(r) && CANWEAR[h] ? `<div class="more wear"><b>${L('アクセ', 'Acc.')}</b>${radios(`wear:${id}`, `${n} ${L('アクセサリ', 'accessory')}`, [...CANWEAR[h]].sort((a, b) => (b === best) - (a === best)).map(t => [t, `${charmIcon(t, 24)}<em>${charmName(t)}</em>${t === best ? '<i>★</i>' : ''}`]).concat([['', L('なし', 'None')]]), r.c ?? '-')}</div>` : ''}</div>`;
@@ -251,7 +251,7 @@ let restOpen;
 document.addEventListener('toggle', e => { if (e.target.dataset?.k === 'rest') restOpen = e.target.open; }, true);
 function setHero(id, k, e, c) {
   const old = growOf(id), r = { k, e: k < -2 ? null : e !== undefined ? e : old?.e ?? null, c: k === NONE ? null : c !== undefined ? c : old?.c ?? null };
-  if (id[0] === '@') db.auto.grow[view.i][id.slice(1)] = r; else if (id[0] === '#') view.c.grow[id.slice(1)] = r; else { db.roster[id] = r; delete db.kept.roster[id]; db.rosterAt = Date.now(); }
+  if (id[0] === '@') db.auto.grow[view.i][id.slice(1)] = r; else { db.roster[id] = r; delete db.kept.roster[id]; db.rosterAt = Date.now(); }
 }
 const rosterSheet = () => open(L('テキスト入力', 'Enter as text'), () => `
   <textarea id="rtext" rows="7" aria-label="${L('名前とランク', 'Names and ranks')}" placeholder="${L('ローランド S、フリーレン M+、アルナ M', 'Rolan S, Frieren M+, Alna M')}"></textarea>
@@ -357,7 +357,7 @@ const autoAct = {
 document.addEventListener('change', e => {
   const s = e.target, [kind, h] = (s.type === 'radio' ? s.name : '').split(/:(.*)/s);
   if (!h || !['rank', 'para', 'gear', 'fine', 'wear'].includes(kind)) return;
-  const foe = h[0] === '@', rec = h[0] === '#';
+  const foe = h[0] === '@';
   if (h === '@*') {
     /* 武器だけを選んだときは、まだランクのない英雄をS+と見る */
     for (const x of db.auto.foes[view.i]) { const r = growOf('@' + x); if (kind === 'rank') setHero('@' + x, +s.value); else setHero('@' + x, r && r.k >= -2 ? r.k : 0, +s.value); }
@@ -368,9 +368,8 @@ document.addEventListener('change', e => {
   else if (kind === 'para') setHero(h, +s.value);
   else if (kind === 'wear') setHero(h, old.k, undefined, s.value);
   else setHero(h, old.k, +s.value);
-  if (!rec) store();
-  if (rec) $('.slots.six').outerHTML = stageSlots(view);
-  if (!rec && (foe || tab !== 'auto')) result = null;
+  store();
+  if (foe || tab !== 'auto') result = null;
   if (foe) $('.slots').innerHTML = foeSlots(view);
   /* 画面が動かないよう、この行だけ描き直す */
   const row = s.closest('.hr'), v = s.value;
