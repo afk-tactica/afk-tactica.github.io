@@ -125,7 +125,7 @@ async function groupGet(now) {
   seeing = true; sawAt = Date.now();
   try {
     const r = await hubCall({ dev: myId(), see: db.groups.map(g => g.code) }); if (!r.ok) throw 0;
-    crowd.groups = cleanSeen(r.groups); crowd.film = +r.film || 0; keepCrowd(); if (tab === 'stage' && sv.who === 'grp') redraw(); if (view?.to && view.id && !view.send) drawKeep();
+    crowd.groups = cleanSeen(r.groups); crowd.film = +r.film || 0; keepCrowd(); if (tab === 'stage' && sv.who === 'grp') redraw(); if (view?.to && view.id && !view.send) { if (document.activeElement?.id === 'byname') view.wait = true; else drawKeep(); }   // 名前を入れている途中は、描き直さずに待つ
   } catch { /* 電波がないときは、前に受け取った分を見せる */ }
   seeing = false;
 }
@@ -159,6 +159,8 @@ const groupAct = {
   scto: v => { view.to = v; drawKeep(); },
   scgo: () => once(async () => {
     const v = view, c = db.clears.find(x => x.id === v.id);
+    /* 名前を入れている間に「動画も見せる」が出せるようになっていたら、見せてから決めてもらう */
+    if (v.wait) { v.wait = false; if (v.to && c.video) { drawKeep(); return toast(L('動画も見せるかを確かめて、もう一度押してください', 'Check whether to share the video, then tap again')); } }
     if (!v.to) { if (!await hubSend({ drop: c.hub })) return; unshare(c); store(); toast(L('自分だけに戻しました', 'Only you can see it now')); }
     else {
       const grp = v.to !== 'all', name = cleanBy(v.by) || db.me; if (grp && !name) return byAsk();
@@ -210,4 +212,5 @@ async function filmSeen(id) {
 }
 /* 名前を入れている間は描き直さず、下の見本の名前だけを変える */
 document.addEventListener('input', e => { if (e.target.id !== 'byname' || !view) return; view.by = e.target.value; const b = $('#sheet .by b'); if (b) { b.textContent = cleanBy(view.by) || L('名前なし', 'No name'); b.parentElement.classList.toggle('muted', !cleanBy(view.by)); } });
+document.addEventListener('focusout', e => { const v = view; if (e.target.id === 'byname') setTimeout(() => { if (v?.wait && view === v && !v.send && document.activeElement?.id !== 'byname') { v.wait = false; drawKeep(); } }, 350); });
 document.addEventListener('change', e => { if (e.target.id === 'scfilm' && view) { view.filmOff = !e.target.checked; drawKeep(); } });
