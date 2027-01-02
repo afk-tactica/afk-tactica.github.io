@@ -43,7 +43,7 @@ const HELP = {
     [`<span class="mini">${boardSVG(EMPTY, { map: mapOf('arena-1'), mini: true })}</span>`, L('マップ', 'Map'), L('左下の明るいマスが味方、右上の赤いマスが敵、濃いマスは置けない場所です。', 'Light tiles at the lower left are yours, red tiles are the enemy, dark tiles are blocked.')],
     [hexa('', '#fbe4e8'), L('相手', 'Enemy'), L('空のままでも編成できます。相手の英雄を入れると、その編成に勝った記録の多い型を優先します。3体以上入れると見分けやすくなります。', 'You can leave it empty. If you add enemy heroes, teams with good records against them come first. Three or more work best.')],
     [glyph('trash'), L('リセット', 'Reset'), L('入れた相手を、育成ごと消します。1試合ずつでも、全部まとめてでも消せます。押した直後なら元に戻せます。', 'Clears the enemies and their levels, for one match or all of them. You can undo right after.')],
-    [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、配置画面のスクショから人数と勢力を読めます。英雄の名前は選びます。', 'Inside the enemy screen you can read a placement screenshot. It finds how many enemies there are and their factions, and you pick the names.')]]],
+    [glyph('camera'), L('スクショ', 'Screenshot'), L('相手の欄を開くと、戦った後の結果の画面から、英雄、ランク、武器、残響をまとめて入れられます。「戦闘」を押す前の画面なら、人数と勢力を読めます。', 'Inside the enemy screen, a result screen fills in heroes, ranks, weapons and the artifact. A screen before the battle shows how many enemies there are and their factions.')]]],
   side: [L('攻めと防衛', 'Attack and defense'), () => [
     [glyph('sword'), L('攻め', 'Attack'), L('相手を見て攻めるときの編成です。入れた相手に勝ちやすい順に出します。', 'For when you attack. Teams most likely to beat the enemy you entered come first.')],
     [glyph('jshield'), L('防衛', 'Defense'), L('攻めてくる相手が、こちらの並びを見て一番有利な当て方を選ぶ、と見て計算します。どの当て方でも崩れにくい編成が上に出ます。相手は入れなくて大丈夫です。', 'Assumes the attacker sees your teams and picks the best way to match up. Teams that hold up against any matchup come first. You do not need to enter an enemy.')],
@@ -121,7 +121,12 @@ const HELP = {
   foe: [L('相手の英雄', 'Enemy heroes'), () => [
     [glyph('tap'), L('選ぶ', 'Choose'), L('タップで入れて、もう一度タップで外します。5体までです。', 'Tap to add, tap again to remove. Up to five.')],
     [glyph('chart'), L('相手の育成', 'Their levels'), L('ランクと武器を、全員まとめて、または1体ずつ入れられます。入れた分だけ勝率に反映します。分からない英雄は空のままで大丈夫です。', 'Enter ranks and weapons for all of them at once or one by one. The win rate uses what you enter, and you can leave the rest empty.')],
-    [glyph('camera'), L('スクショ', 'Screenshot'), L('英雄が立ち止まっている配置画面を、切り抜かずに選んでください。', 'Use an uncropped placement screen with the heroes standing still.')]]],
+    [glyph('camera'), L('スクショ', 'Screenshot'), L('一度戦った相手なら、戦った後のダメージの画面から、英雄、ランク、武器、残響が入ります。3編成の結果はまとめて選べます。まだの相手は、「戦闘」を押す前の画面で人数と勢力を読めます。どちらも切り抜かずに選んでください。', 'After a battle, the damage screen fills in heroes, ranks, weapons and the artifact. Choose all three results at once if you like. Before a battle, the placement screen shows how many there are and their factions. Use uncropped images.')]]],
+  foeshot: [L('結果の画面の読み取り', 'Reading a result screen'), () => [
+    [cluster(3), L('どの編成の相手か', 'Which team'), L('画面の下の番号を読んで、第1〜第3に振り分けます。番号が読めないときや、ちがうときは選び直してください。', 'The number at the bottom of the screen decides which team it goes to. Choose again if it is missing or wrong.')],
+    ['<b class="gl">?</b>', L('だれ？', 'Who?'), L('持っていない衣装など、はっきりしない顔です。タップして選ぶと、次から読めるようになります。選ばなければ入りません。', 'A face that is not clear, such as a skin the app does not know. Tap and choose, and it is recognized next time. It is left out if you do not choose.')],
+    [glyph('chart'), L('ランクと武器', 'Ranks and weapons'), L('枠と星から読み、相手の育成に入ります。武器は+5きざみです。精錬は星の色で見分けます。紫が1、金が2、赤が3、虹が4で、紫と赤は推定です。', 'Read from the frame and stars, and saved as their levels. Weapons are read in steps of 5. Refinement comes from the star color: purple 1, gold 2, red 3, rainbow 4. Purple and red are our best guess.')],
+    [glyph('hex'), L('残響', 'Artifact'), L('相手の欄に表示するだけで、勝率の計算には入りません。', 'Only shown next to the enemy. It is not part of the win rate.')]]],
   shot: [L('スクショの読み取り', 'Reading a screenshot'), () => [
     [glyph('camera'), L('絵を見て選ぶ', 'Match the picture'), L('左の絵と同じ英雄を選んでください。選んだ答えは色の特徴だけを覚えて、次から先に選んでおきます。', 'Pick the hero in the picture. Only the color pattern is remembered, so next time it is picked for you.')],
     [glyph('more'), L('ほかの英雄', 'More heroes'), L('候補にいないときにタップします。', 'Tap when the hero is not listed.')]]],

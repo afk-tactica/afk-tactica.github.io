@@ -3,6 +3,7 @@
    n は data.js の VERSION と同じ数。has は [記号, 日本語, 英語] で、できるようになったことを短く書く */
 'use strict';
 const LOG = [
+  { v: '1.6', n: 47, on: '2027-01-02', has: [['camera', '戦った後の結果のスクショから、相手の英雄、ランク、武器、残響を入れられるように。3編成分まとめて選ぶと、第1〜第3に自動で振り分け', 'Add enemy heroes, ranks, weapons and artifact from the result screen after a battle. Pick all three at once and each goes to the right team']] },
   { v: '1.5', n: 46, on: '2027-01-02', has: [['chart', '「次に育てる英雄」。手持ちを1体ずつ、ランクか武器を1段上げたときに、勝率の見込みがどれだけ伸びるかを大きい順に表示。メニューと育成登録から', 'Who to raise next. See how much your estimated win rate grows when each hero goes up one rank or weapon step. Open it from the menu or Add heroes']] },
   { v: '1.4', n: 45, on: '2027-01-02', has: [['jshield', '編成作成に、攻めと防衛の切り替え。防衛は、相手に並びを見て当て方を選ばれても崩れにくい編成を出す', 'Switch between attack and defense. Defense finds teams that hold up even when the attacker picks the matchups'], ['ghost', '見込みがほぼ同じときは、幻霊が出る編成を先に出すように。どの幻霊が出るかも編成に表示', 'When plans are nearly equal, teams with phantimals come first. Each team also shows its phantimals']] },
   { v: '1.3', n: 44, on: '2027-01-02', has: [['group', 'ステージの記録を、自分だけ、知り合いだけ、みんなに公開から選んで見せられるように', 'Choose who sees each stage clear: only you, friends, or everyone'], ['link', '知り合いのグループを作って、リンクで招待', 'Make a group and invite friends with a link']] },

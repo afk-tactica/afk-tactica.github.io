@@ -189,7 +189,7 @@ function useRead(v, r) {
   drawKeep(); $('#sheet .seen')?.scrollIntoView({ block: 'center' });   // 聞くことがあれば、そこまで動かす
   toast(L(`${said.filter(Boolean).join('、')}を読みました`, `Read ${said.filter(Boolean).join(', ')}`) + (!placed(c).length ? L('。英雄を選ぶと配置に入ります', '. Pick the heroes to fill the board') : cards.length && c.blank.length ? L(`。${c.blank.length}体のランクは選んでください`, `. Pick the rank for ${c.blank.length}`) : ''));
 }
-/* 読んだランクと武器。精錬1〜3は見分けられないので、自分の入力があればそれを使う。アクセサリは画面に種類が出ないので、自分の入力から取る */
+/* 読んだランクと武器。金の星は、自分の入力が精錬1〜3ならそれを使う。アクセサリは画面に種類が出ないので、自分の入力から取る */
 const stageRead = (x, lent) => { const own = lent ? null : db.roster[x.h]; return { k: x.k, e: x.k < -2 ? null : x.gold && own?.e > 25 && own.e < 29 ? own.e : x.e, c: own?.c ?? null }; };
 
 /* ---------- 送る ---------- */

@@ -6,9 +6,9 @@ const MODES = { arena: [L('通常アリーナ', 'Arena'), 1], hall: [L('殿堂�
 /* 「その他」の中身。フリー編成（free）は1〜5編成とマップを自由に選ぶ。ほかは数とマップが一度に入り、マップは後から1つずつ変えられる */
 const PRESETS = { duel: [L('ギルド対決', 'Guild Duel'), ['arena-1', 'sa-1', 'sa-11']], statue: [L('神像紛争', 'Statue event'), Array(5).fill('arena-1')] };
 const LEVELS = { '-15': L('格下', 'Low'), 0: L('同格', 'Same'), 15: L('格上', 'High') };
-/* foes と grow は、0〜4 が1人目（相手A）の第1〜第5、5〜9 が2連戦の2人目（相手B）の第1〜第5。two は頂上リーグの2連戦 */
+/* foes と grow は、0〜4 が1人目（相手A）の第1〜第5、5〜9 が2連戦の2人目（相手B）の第1〜第5。arts は相手の残響（見るだけで、計算には入らない）。two は頂上リーグの2連戦 */
 const SECOND = 5;
-const newAuto = () => ({ mode: 'arena', two: false, def: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), off: [] });
+const newAuto = () => ({ mode: 'arena', two: false, def: false, n: 1, lv: 0, map: 'arena-1', count: 3, kind: 'free', free: null, maps: Array(5).fill('arena-1'), foes: Array.from({ length: 10 }, () => []), grow: Array.from({ length: 10 }, () => ({})), arts: Array(10).fill(''), off: [] });
 const okHero = h => h === 'Twins' || (Object.hasOwn(PIECE, h) && !PIECE[h].mark && !PAIRS[h]);
 const cleanAuto = a => {
   const d = newAuto(); if (!a || typeof a !== 'object') return d;
@@ -16,7 +16,7 @@ const cleanAuto = a => {
   const five = l => d.maps.map((m, i) => okId(l?.[i]) ? nowName('map', l[i]) : m), fits = k => PRESETS[k][1].length === count && PRESETS[k][1].every((m, i) => m === a.maps?.[i]);
   /* 前の版には kind がなく、初めの形がギルド対決だった。触っていないその形は、フリー編成の初めの形にする */
   const kind = a.kind === 'free' || has(PRESETS, a.kind) ? a.kind : fits('statue') ? 'statue' : 'free', fresh = !a.kind && fits('duel'), was = obj(a.free);
-  return { mode, two: a.two === true, def: a.def === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
+  return { mode, two: a.two === true, def: a.def === true, count, n: MODES[mode][1] || count, kind, free: [1, 2, 3, 4, 5].includes(was.n) ? { n: was.n, maps: five(was.maps) } : null, maps: fresh ? d.maps : five(a.maps), lv: LEVELS[a.lv] ? +a.lv : 0, map: okId(a.map) ? a.map : d.map, foes: d.foes.map((_, i) => [...new Set(Array.isArray(a.foes?.[i]) ? a.foes[i].filter(okHero) : [])].slice(0, 5)), grow: d.grow.map((_, i) => cleanRoster(a.grow?.[i], 3)), arts: d.arts.map((_, i) => ARTIFACTS.includes(nowName('art', a.arts?.[i])) ? nowName('art', a.arts[i]) : ''), off: Array.isArray(a.off) ? a.off.filter(okHero) : [] };
 };
 const isTwo = () => db.auto.mode === 'peak' && db.auto.two;
 /* 防衛。頂上リーグは両方が同時に編成を決めるので、攻めと防衛の区別がない */
@@ -78,7 +78,7 @@ function autoPage() {
   const a = db.auto, maps = autoMaps(), two = isTwo(), filled = side => foeAt(side).filter(i => a.foes[i].length).length, any = !isDef() && filled() > 0, def = isDef(), other = a.mode === 'other';
   const vs = i => {
     const t = a.foes[i], who = `${nth(i % SECOND)} ${two ? foeName(i) + ' ' : ''}`;
-    return `<button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${who}${L('対戦相手を選択', 'Choose enemy heroes')}`)}"><b>${two ? mark(i < SECOND ? 'A' : 'B') : svg('sword', 18)}${foeName(i)}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j], a.grow[i][t[j]]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button>${t.length ? `<button type="button" class="wipe" data-a="foewipe" data-v="${i}" aria-label="${esc(`${who}${L('相手をリセット', 'Reset enemies')}`)}">${svg('trash', 15)}${L('リセット', 'Reset')}</button>` : ''}`; };
+    return `<button type="button" class="vs" data-a="foe" data-v="${i}" aria-label="${esc(`${who}${L('対戦相手を選択', 'Choose enemy heroes')}`)}"><b>${two ? mark(i < SECOND ? 'A' : 'B') : svg('sword', 18)}${foeName(i)}${a.arts[i] && t.length ? `<span class="foeart">${artIcon(a.arts[i], 20)}${two ? '' : `<span>${esc(artName(a.arts[i]))}</span>`}</span>` : ''}</b><span class="medals">${Array.from({ length: 5 }, (_, j) => t[j] ? tagged(t[j], a.grow[i][t[j]]) : `<i class="medal none">${j === t.length ? svg('plus', 16) : ''}</i>`).join('')}</span></button>${t.length ? `<button type="button" class="wipe" data-a="foewipe" data-v="${i}" aria-label="${esc(`${who}${L('相手をリセット', 'Reset enemies')}`)}">${svg('trash', 15)}${L('リセット', 'Reset')}</button>` : ''}`; };
   const fight = i => {
     const m = maps[i], pic = `${boardSVG(EMPTY, { map: mapOf(m), mini: true })}<small>${esc(mapOf(m).name.replace('Supreme Arena', 'SA'))}</small>`;
     return `<div class="fight">${MODES[a.mode][2] || a.mode === 'hall' && (thisWeek() || nextWeek()) ? `<div class="thumb">${pic}</div>` : `<button type="button" class="thumb" data-a="amap" data-v="${i}" aria-label="${esc(`${nth(i)} ${L('マップを変更', 'Change map')} ${mapOf(m).name}`)}">${pic}</button>`}
@@ -145,11 +145,11 @@ function drawFoe(v) {
   return `<div class="find"><div class="slots">${foeSlots(v)}</div>
     <div class="two${t.length ? ' tri' : ''}"><button type="button" class="btn" data-a="shot">${svg('camera', 20)}${L('スクショ', 'Screenshot')}</button>${t.length ? `<button type="button" class="btn" data-a="foewipe" data-v="${v.i}">${svg('trash', 20)}${L('リセット', 'Reset')}</button>` : ''}<button type="button" class="btn main" data-a="close">${svg('check', 20)}${L('決定', 'Done')}</button></div>
     ${t.length ? `<div class="seg slim">${[[0, 'person', L('英雄', 'Heroes')], [1, 'chart', L('相手の育成', 'Their levels')]].map(([k, i, n]) => `<button type="button" data-a="foetab" data-v="${k}" aria-pressed="${!!v.grow === !!k}">${svg(i, 17)} ${n}</button>`).join('')}</div>` : ''}
-    ${v.grow && t.length ? `</div><input type="file" id="shotfile" accept="image/*" hidden><div class="hrs">${t.length > 1 ? heroRow('@*') : ''}${t.map(h => heroRow('@' + h)).join('')}</div>
+    ${v.grow && t.length ? `</div><input type="file" id="shotfile" accept="image/*" multiple hidden><div class="hrs">${t.length > 1 ? heroRow('@*') : ''}${t.map(h => heroRow('@' + h)).join('')}</div>
     <p class="muted small">${L('入れていない英雄は、自分と同じくらいの育成として計算します。', 'Heroes left blank count as about your own level.')}</p>${Object.keys(db.auto.grow[v.i]).length ? `<button type="button" class="btn text" data-a="ungrow">${svg('undo', 18)}${L('相手の育成をクリア', 'Clear their levels')}</button>` : ''}` : `</div>
     <div class="finder"><input type="search" id="q" placeholder="${L('英雄を検索', 'Search')}" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="${L('英雄を検索', 'Search by name')}" value="${esc(v.q)}">
     ${sifter('hits', v.f)}</div>
-    <input type="file" id="shotfile" accept="image/*" hidden>
+    <input type="file" id="shotfile" accept="image/*" multiple hidden>
     ${egBox('foe')}<div id="hits">${foeHits(v)}</div>`}`;
 }
 /* 英雄の絞り込み。勢力、役割、できること。同じ種類の中は「どれか」、種類の間は「どれも」。できることは、まとまり（TAGSETS）ごとに1つの種類として数える。英雄を選ぶ画面はすべてこれを使う */
@@ -318,17 +318,17 @@ const autoAct = {
   foetab: k => { if ($('#q')) view.q = $('#q').value; view.grow = !!+k; drawKeep(); },
   /* 相手の英雄と、その育成を消す。直前の内容は「元に戻す」で戻せる */
   foewipe: v => {
-    const a = db.auto, was = JSON.stringify([a.foes, a.grow]), at = isNaN(v) ? foeAt(v) : [+v];
-    for (const i of at) { a.foes[i] = []; a.grow[i] = {}; }
+    const a = db.auto, was = JSON.stringify([a.foes, a.grow, a.arts]), at = isNaN(v) ? foeAt(v) : [+v];
+    for (const i of at) { a.foes[i] = []; a.grow[i] = {}; a.arts[i] = ''; }
     wiped = was; result = null; store(); if (view?.foe) { view.grow = false; drawKeep(); } render();
     toast(L('相手をリセットしました', 'Enemies cleared'), 'foeback');
   },
-  foeback: () => { if (!wiped) return; [db.auto.foes, db.auto.grow] = JSON.parse(wiped); wiped = null; result = null; store(); if (view?.foe) drawKeep(); render(); $('#toast').classList.remove('on'); },
+  foeback: () => { if (!wiped) return; [db.auto.foes, db.auto.grow, db.auto.arts] = JSON.parse(wiped); wiped = null; result = null; store(); if (view?.foe) drawKeep(); render(); $('#toast').classList.remove('on'); },
   ungrow: () => { db.auto.grow[view.i] = {}; result = null; store(); drawKeep(); },
   wearall: () => { const hs = Object.keys(db.roster).filter(bareNeck); for (const h of hs) db.roster[h].c = CHARM[h].t; db.rosterAt = Date.now(); store(); render(); toast(L(`${hs.length}体におすすめのアクセサリを付けました`, `Recommended accessories set for ${hs.length} heroes`)); },
   foehero: h => {
     const t = db.auto.foes[view.i], i = t.indexOf(h);
-    if (i >= 0) { t.splice(i, 1); delete db.auto.grow[view.i][h]; if (!t.length) view.grow = false; } else if (t.length >= 5) return toast(L('相手は5体までです', 'Five heroes at most')); else t.push(h);
+    if (i >= 0) { t.splice(i, 1); delete db.auto.grow[view.i][h]; if (!t.length) { view.grow = false; db.auto.arts[view.i] = ''; } } else if (t.length >= 5) return toast(L('相手は5体までです', 'Five heroes at most')); else t.push(h);
     result = null; store(); drawKeep();
   },
   toboard: i => { const t = result.plans[result.show].teams[+i], f = formFrom(t, +i); sel = null; change(d => Object.assign(d, f)); show('board'); toast(L('配置は目安です。ゲーム内で確認してください', 'Placement is a guide. Please check it in the game'), true); },
@@ -342,7 +342,7 @@ const autoAct = {
     navigator.storage?.persist?.().catch(() => {});
     listMode = fs[0].mode; show('list'); toast(db.saved.length > before ? L('保存しました', 'Saved') : L('もう保存してあります', 'Already saved'));
   },
-  counter: () => { const t = teamOf(db.draft.foe); if (!t.length) return toast(L('先に赤いマスへ相手を置いてください', 'Place enemies on the red tiles first')); Object.assign(db.auto, { mode: 'arena', n: 1, map: db.draft.map }); db.auto.foes[0] = t; db.auto.grow[0] = {}; store(); close(); show('auto'); if (owned()) autoSoon(true); else render(); },
+  counter: () => { const t = teamOf(db.draft.foe); if (!t.length) return toast(L('先に赤いマスへ相手を置いてください', 'Place enemies on the red tiles first')); Object.assign(db.auto, { mode: 'arena', n: 1, map: db.draft.map }); db.auto.foes[0] = t; db.auto.grow[0] = {}; db.auto.arts[0] = ''; store(); close(); show('auto'); if (owned()) autoSoon(true); else render(); },
   rostertext: rosterSheet,
   readroster: () => {
     if (/^\s*\{/.test($('#rtext').value)) return restoreText($('#rtext').value);   // ファイルの中身をそのまま貼ったとき
