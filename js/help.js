@@ -102,6 +102,7 @@ const HELP = {
     [glyph('box'), L('今の入力', 'What you have now'), L('反映する前に、読んだ内容に替えるか、今の入力を残してない英雄だけ足すかを選べます。写っていない英雄とアクセサリは変わりません。', 'Before anything changes, choose to use what was read or to keep yours and add only missing heroes. Heroes not in the images and accessories stay as they are.')],
     ['', '', L('画像はこの端末の中だけで読み、どこにも送りません。名前を直した英雄は、小さな顔だけをこの端末に覚えて、次から読めるようにします。', 'Images are read on this device only and never sent. When you correct a name, only a small face is remembered on this device so it can be read next time.')]]],
   roster: [L('育成登録', 'Add heroes'), () => [
+    [glyph('star'), L('ピックアップ中', 'Rate-up now'), L('新しい英雄は、ピックアップの間だけ一番上に出ます。終わると、いつもの場所に戻ります。入れた育成はそのままです。', 'New heroes stay at the top while their rate-up is running, then move back to their usual place. What you entered stays.')],
     [glyph('camera'), L('スクショでまとめて登録', 'From screenshots'), L('ゲームの英雄の一覧を撮った画像から、ランクと武器を一度に入れられます。', 'Fills in ranks and weapons from pictures of your hero list in the game.')],
     [glyph('tap'), L('ランクを選択', 'Tap a rank'), L('対戦でよく使われる英雄を、上から並べています。最初の24体を入れると、使える編成が広がります。', 'Heroes are listed by how often they are used in battle. Filling in the first 24 opens up most teams.')],
     [glyph('person'), L('英雄を検索', 'Search'), L('名前の一部を入れると、その英雄だけが出ます。日本語でも英語でも探せます。', 'Type part of a name to see only that hero. English and Japanese names both work.')],

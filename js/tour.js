@@ -39,7 +39,7 @@ function tourNow() {
     }
     return { id: 'heroes', at: $('.top [data-v=roster]'), t: L('持っている英雄を登録', 'Add your heroes'), x: L('手持ちに合う編成が出ます', 'Teams will fit them'), go: NEXT, shade: true };
   }
-  if (s === 'heroes' || s === 'rank') return { id: 'rank', at: $('.hrs .hr'), t: L('ランクを選ぶだけ', 'Just pick a rank'), x: L('スクショでまとめて登録もできます。後からでも大丈夫です', 'Or add them all from screenshots. You can do this later too'), go: NEXT, shade: true };
+  if (s === 'heroes' || s === 'rank') return { id: 'rank', at: $('#rlist .hr'), t: L('ランクを選ぶだけ', 'Just pick a rank'), x: L('スクショでまとめて登録もできます。後からでも大丈夫です', 'Or add them all from screenshots. You can do this later too'), go: NEXT, shade: true };
   const m = lack(), add = s === 'add' && L('閉じる', 'Close'), go = add ? '' : NEXT;
   if (m && !m.length) return { id: 'rank', at: $('.dock [data-a=gobuild]'), t: L('編成できます', 'Ready to build'), x: L('足すほど、良い編成が出ます', 'More heroes, better teams'), key: 'ok', go, add };
   return { id: 'rank', at: $('.dock'), t: m ? L(`あと${m.length}体で編成できます`, `${m.length} more to build a team`) : L('持っている英雄を選ぼう', 'Choose heroes you own'), x: m && m.length < 3 ? `${m.map(h => medal(h)).join('')}<span>${L('がいれば', 'if you own them')}</span>` : L('一番上の「スクショでまとめて登録」も使えます', 'Or use screenshots, at the top of the list'), pics: m && m.length < 3, key: m?.join() || 'any', go, add };
