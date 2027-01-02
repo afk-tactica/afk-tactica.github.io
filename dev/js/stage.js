@@ -26,7 +26,7 @@ function cleanClear(c) {
   for (const [h, r] of Object.entries(obj(c.grow))) { const x = cleanGrow(r), n = nowHero(h); if (x && (team.includes(n) || n === lent)) grow[n] = x; }
   /* 知り合いから届いた記録では、必殺のタイミングがメモの頭に入っている */
   const all = str(c.note, 400), pack = all.match(ULTNOTE)?.[1] || '', note = all.replace(ULTNOTE, '');
-  return { id: okId(c.id) ? c.id : uid(), at: +c.at || Date.now(), season: Number.isInteger(c.season) && c.season > 0 && c.season < 999 ? c.season : seasonNow(), kind: c.kind, phase: PHASES.includes(+c.phase) ? +c.phase : 0, no, team, help: lent, art: ARTIFACTS.includes(nowName('art', c.art)) ? nowName('art', c.art) : '', grow, url: urlOf(c.url)?.href || '', pos: cleanAt(c.pos, placed({ team, help: lent })), foes: cleanTiles(c.foes), wed: cleanTiles(c.wed), note: str(note, 200), ults: cleanUlts(c.ults || openUlts(pack, ultTeam({ team, help: lent })), ultTeam({ team, help: lent })), video: c.video && +c.video.s > 0 ? { s: +c.video.s, d: +c.video.d || 0 } : null, hub: okId(c.hub) ? c.hub : '', ...(okId(c.hub) && { ...(c.to && { to: c.to === 'all' || GCODE.test(c.to) ? c.to : 'all' }), ...(c.sum && { sum: str(c.sum, 8) }) }) };
+  return { id: okId(c.id) ? c.id : uid(), at: +c.at || Date.now(), season: Number.isInteger(c.season) && c.season > 0 && c.season < 999 ? c.season : seasonNow(), kind: c.kind, phase: PHASES.includes(+c.phase) ? +c.phase : 0, no, team, help: lent, art: ARTIFACTS.includes(nowName('art', c.art)) ? nowName('art', c.art) : '', grow, url: urlOf(c.url)?.href || '', pos: cleanAt(c.pos, placed({ team, help: lent })), foes: cleanTiles(c.foes), wed: cleanTiles(c.wed), note: str(note, 200), ults: cleanUlts(c.ults || openUlts(pack, ultTeam({ team, help: lent })), ultTeam({ team, help: lent })), video: c.video && +c.video.s > 0 ? { s: +c.video.s, d: +c.video.d || 0, ...(c.video.b > 0 && { a: +c.video.a || 0, b: +c.video.b }) } : null, ...(c.film && +c.film.s > 0 && { film: { s: +c.film.s, d: +c.film.d || 0, v: str(c.film.v, 12), ...(c.film.old && { old: 1 }) } }), hub: okId(c.hub) ? c.hub : '', ...(okId(c.hub) && { ...(c.to && { to: c.to === 'all' || GCODE.test(c.to) ? c.to : 'all' }), ...(c.sum && { sum: str(c.sum, 8) }) }) };
 }
 const cleanClears = l => { const ids = new Set(); return (Array.isArray(l) ? l : []).map(cleanClear).filter(c => c && !ids.has(c.id) && ids.add(c.id)); };
 
@@ -55,13 +55,13 @@ const lentMark = () => `<i class="lent">${L('借', 'Lent')}</i>`;
 const stageTeam = c => `<div class="six">${c.team.map(h => tagged(h)).join('')}${c.help ? `<span class="plus">${svg('plus', 16)}</span><span class="lend">${tagged(c.help)}${lentMark()}</span>` : ''}</div>`;
 const replay = c => { const u = urlOf(c.url); return u ? `<a class="btn" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer nofollow">${svg('play', 18)}<span>${L('リプレイ', 'Replay')}<small>${esc(u.hostname.replace(/^www\./, ''))}</small></span></a>` : ''; };
 const stageCard = (c, mine) => `<section class="team stage"><div class="row"><div class="grow"><small class="muted">${mine === undefined ? `${seasonName(c.season)}${L('・', ', ')}` : ''}${stageName(c)}</small><h2 class="num">${c.no}</h2></div>${c.art ? `<b class="art">${artTag(c.art, 26)}</b>` : ''}</div>
-  ${stageTeam(c)}${mine ? scopeChip(c) : mine === false && db.clears.some(x => x.hub === c.id) ? `<p class="small muted">${L('自分の記録', 'Your clear')}</p>` : ''}${placeBox(c, mine === undefined)}${ultBox(c, mine === undefined)}${mine !== undefined || c.id === view?.id ? filmBtn(c) : ''}${c.note ? `<p class="small">${esc(c.note)}</p>` : ''}
+  ${stageTeam(c)}${mine ? scopeChip(c) : mine === false && db.clears.some(x => x.hub === c.id) ? `<p class="small muted">${L('自分の記録', 'Your clear')}</p>` : ''}${placeBox(c, mine === undefined)}${ultBox(c, mine === undefined)}${mine !== undefined || c.id === view?.id ? filmBtn(c) : ''}${mine === false && sv.who === 'grp' && c.film ? `<button type="button" class="btn" data-a="stseen2" data-v="${c.id}">${svg('play', 20)}${L('動画を見る', 'Watch the video')}<small class="num">${mmss(c.film.d)} · ${mb(c.film.s)}</small></button>` : ''}${c.note ? `<p class="small">${esc(c.note)}</p>` : ''}
   <div class="tools">${replay(c)}${mine === undefined || !mine && sv.who === 'grp' ? '' : `<button type="button" class="btn" data-a="stlink" data-v="${mine ? '' : '~'}${c.id}">${svg('link', 18)}${L('送る', 'Send')}</button>`}${mine ? `<button type="button" class="btn icon" data-a="stedit" data-v="${c.id}" aria-label="${L('直す', 'Edit')}">${svg('text', 20)}</button>` : ''}</div></section>`;
 function stagePage() {
-  hubGet(); if (sv.who === 'grp') groupGet();
+  if (PUBLIC || VOTES) hubGet(); if (sv.who === 'grp') groupGet();
   const from = stageFrom(), mine = sv.who === 'me', lost = sv.who === 'grp' && !db.groups.length, seg = (a, k, t, on) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${on}">${t}</button>`;
   return `${headBar(L('ステージ', 'Stages'), 'stage')}<div class="stack">
-    ${HUB ? `<div class="seg slim">${seg('swho', 'me', L('自分', 'Mine'), mine)}${seg('swho', 'grp', L('知り合い', 'Friends'), sv.who === 'grp')}${seg('swho', 'all', L('みんな', 'Everyone'), sv.who === 'all')}</div>${mine ? '' : trialNote()}${sv.who === 'grp' ? groupBar() : ''}` : ''}
+    ${HUB ? `<div class="seg slim">${seg('swho', 'me', L('自分', 'Mine'), mine)}${seg('swho', 'grp', L('知り合い', 'Friends'), sv.who === 'grp')}${PUBLIC ? seg('swho', 'all', L('みんな', 'Everyone'), sv.who === 'all') : ''}</div>${mine ? '' : trialNote()}${sv.who === 'grp' ? groupBar() : ''}` : ''}
     ${lost ? groupEmpty() : `
     <div class="chips seasons">${seasonList(from).map(n => seg('sseason', n, seasonName(n), seasonOf() === n)).join('')}</div>
     <div class="phases"><div class="seg slim">${PHASES.map(p => seg('sphase', p, phaseName(p), sv.phase === p)).join('')}</div>
@@ -123,7 +123,7 @@ async function saveStage() {
   c.pos = cleanAt(c.pos, placed(c));
   const id = c.id || uid(), v = view, film = v.film;
   /* 動画を先に残す。入らなければ、記録も変えずに知らせる */
-  if (film) { v.busy = true; const ok = await filmPut(id, film); v.busy = false; if (!ok) return toast(L('動画を保存できませんでした。端末の空きが足りないようです', 'Could not save the video. The device may be out of space')); c.video = { s: film.file.size, d: film.d }; }
+  if (film) { v.busy = true; const ok = await filmPut(id, film); v.busy = false; if (!ok) return toast(L('動画を保存できませんでした。端末の空きが足りないようです', 'Could not save the video. The device may be out of space')); c.video = { s: film.file.size, d: film.d, ...(film.cut && { a: film.cut[0], b: film.cut[1] }) }; if (c.film) c.film.old = 1; }
   const x = cleanClear({ ...c, id, no: +no, at: c.id ? c.at : Date.now() }), i = db.clears.findIndex(y => y.id === x.id), was = db.clears;
   db.clears = i < 0 ? [x, ...was] : was.map(y => y === was[i] ? x : y);
   if (!store()) { db.clears = was; return; }

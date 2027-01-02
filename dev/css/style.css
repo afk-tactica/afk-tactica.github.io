@@ -474,7 +474,7 @@ a.src { text-decoration: none; }
 .lend { position: relative; } .six > .lend { flex: 1 1 0; max-width: 58px; } .lent { position: absolute; z-index: 1; top: -7px; left: -5px; padding: 1px 6px; border-radius: 99px; background: #7443dc; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.5; }
 .slots.six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .slots.six .medal { width: 46px; height: 53px; } .slots.six .face { font-size: 11px; } .slots.six .lend .medal.none { border: 2px dashed #a98bea; background: none; color: #7443dc; } .find .slots.six { padding-top: 6px; }
 .tools { display: flex; gap: 8px; } .tools:empty { display: none; } .tools .btn:not(.icon) { flex: 1; } .tools a { text-decoration: none; color: var(--ink); } .tools small { display: block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--muted); }
-.sending .btn { opacity: .6; pointer-events: none; }
+.sending .btn { opacity: .6; pointer-events: none; } .sending:has(#sendbar) .sheethead .btn { opacity: 1; pointer-events: auto; }
 @media (max-width: 360px) { .stage .kc { width: 41px; } .slots.six .medal { width: 40px; height: 46px; } .four .medal { width: 42px; height: 48px; } }
 /* フリー編成の数 */
 .seg.count button { display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 58px; padding: 5px 0; } .seg.count .cluster { width: 44px; height: 28px; } .seg.count b { font-size: 16px; line-height: 1.2; } .evts button { padding: 4px 2px; }
@@ -538,7 +538,7 @@ div.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); } div
 .kindhead { display: flex; align-items: center; gap: 4px; margin: 6px 0 -2px; font: 700 16px/1.4 var(--head); color: var(--ink); } .kindhead span { margin-left: 4px; } .up .need { margin: 1px 0 0; font-size: 12.5px; color: var(--muted); }
 .kindhead + .how { margin-top: -2px; }
 /* 必殺のタイミング */
-.ults { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .ults li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); } .ults li:first-child { border-top: 0; }
+.ults { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; } .ults li { display: grid; grid-template-columns: minmax(58px, auto) 1fr; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); } .ults li:first-child { border-top: 0; }
 .ults li > b { font-size: 17px; white-space: nowrap; } .ults li > span { display: flex; flex-wrap: wrap; gap: 4px 12px; } .ults em { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 14px; font-weight: 600; } .ults .fb, .ultedit .fb { display: none; } .ults em + em::before { content: "→"; color: var(--muted); } .ults .medal { width: 26px; height: 30px; }
 .ultedit .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; } .ultedit .medal { width: 24px; height: 28px; }
 .ultnow { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--green); border-radius: var(--cut); background: var(--card); } .ultnow .step .small { margin-left: 8px; }

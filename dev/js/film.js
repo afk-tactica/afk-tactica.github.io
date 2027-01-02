@@ -1,4 +1,5 @@
-/* プレイ動画。端末の写真にある録画をそのまま貼り、端末の中（IndexedDB）に残す。どこにもアップロードしない。
+/* プレイ動画。端末の写真にある録画をそのまま貼り、端末の中（IndexedDB）に残す。
+   外に出るのは、知り合いに「動画も見せる」を選んだときの、小さくした写しだけ（js/shrink.js と js/group.js）。
    大きいので、書き出すファイルと送るリンクには入れない。送るときは、動画だけを共有の画面に渡す。 */
 'use strict';
 const FILMMAX = 500e6;   // これより大きい録画は、切り取ってから貼ってもらう
@@ -98,6 +99,6 @@ const filmSheet = async id => {
   open(`${stageName(c)} ${c.no}`, () => `<video class="shot" src="${url}" controls playsinline autoplay></video><button type="button" class="btn" data-a="stfilmsend">${svg('share', 18)}${L('動画を送る', 'Send the video')}<small class="num">${mb(file.size)}</small></button>`, { url, film: file });
 };
 const filmAct = {
-  stfile: () => $('#stfile').click(), stnofilm: () => { keepStage(); view.film = null; view.c.video = null; drawKeep(); },
+  stfile: () => $('#stfile').click(), stnofilm: () => { keepStage(); view.film = null; view.c.video = null; if (view.c.film) view.c.film.old = 1; drawKeep(); },
   stfilmread: filmTeam, stfilm: filmSheet, stfilmsend: () => view.film && give(view.film),
 };

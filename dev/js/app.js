@@ -686,7 +686,7 @@ document.addEventListener('input', e => { if (e.target.id === 'q') { view.q = e.
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) restore(e.target.files[0]).finally(() => { e.target.value = ''; }); });
 
 $('#tabs').innerHTML = [['auto', 'hex', L('編成作成', 'Build')], ['list', 'mark', L('保存編成', 'Saved')], ['stage', 'peak', L('ステージ', 'Stages')], ['heroes', 'person', L('英雄情報', 'Heroes')]].map(([v, i, t]) => `<button type="button" data-a="tab" data-v="${v}">${svg(i, 24)}<span>${t}</span></button>`).join('');
-load(); loadFaces(); loadNotes(); loadCrowd();
+load(); loadFaces(); loadNotes(); loadCrowd(); setTimeout(endPublic, 1500);
 $('#newer').innerHTML = `${svg('fresh', 20)}<span>${L('新しい版があります。タップで更新', 'New version. Tap to update')}</span>`;
 takeLink();
 render();
