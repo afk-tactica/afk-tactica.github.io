@@ -89,8 +89,8 @@ function scSpot(img, x, y, f, a, b, c, d, round) {
 
 /* 勢力の印の平均の色。英雄が並ぶ画面で測った値 */
 const SCFAC = { 'セレスチアル': [243, 206, 145], 'カタストロフ': [159, 80, 177], 'ボイドビジター': [124, 115, 133], 'ブライト': [128, 139, 139], 'ヴェルディア': [155, 212, 180], 'グレイブボーン': [127, 132, 103], 'ババリア': [228, 193, 146] };
-/* 星の色。白は+25まで、金は精錬1〜3、虹は精錬4。4つ目は、星の中の色のばらつき */
-const SCSTAR = { white: [200, 224, 228, 37], gold: [245, 205, 126, 58], rainbow: [222, 202, 170, 120] };
+/* 星の色。白は+25まで、虹は精錬4。金は精錬2（実物で確認）。紫が精錬1、赤が精錬3なのは、枠の飾り（P1〜P3）と同じ順と見た推定。4つ目は、星の中の色のばらつき */
+const SCSTAR = { white: [200, 224, 228, 37], purple: [206, 182, 224, 50], gold: [245, 205, 126, 58], red: [227, 168, 166, 62], rainbow: [222, 202, 170, 120] };
 const scFar = (a, b) => Math.hypot(...b.map((v, i) => a[i] - v));
 const SCPEN = (() => {   // 星の形のマス（10×10、1マス2）。端のにじむ所は外す
   const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 4.2 : 9.5, a = -Math.PI / 2 + i * Math.PI / 5 + .12; return [r * Math.cos(a), r * Math.sin(a)]; }), out = [];
@@ -121,7 +121,7 @@ function scStarMap(img, x, y, f) {
   }
   return out;
 }
-/* 数えた星が怪しいか。金と虹の星は、いつも6つ並ぶ */
+/* 数えた星が怪しいか。白のほかの星は、いつも6つ並ぶ */
 const scDoubt = s => s.k === 'white' ? s.near < 3 || s.n < 6 && s.low < 4.5 : s.n < 6;
 const scLeast = l => l.reduce((a, b) => b.far < a.far ? b : a);
 const scStars = (img, x, y, f) => scLeast(scStarMap(img, x, y, f));
@@ -285,30 +285,52 @@ function scTabs(img) {
   for (const t of good) { const u = good.find(u => u.k !== t.k && u.a > t.a + t.n * 3 && Math.abs(u.x - t.x) < t.n * .3 && Math.abs(u.n - t.n) < t.n * .12); if (u) return { x: Math.min(t.x, u.x), y: t.a, to: u.a, s: (t.n + u.n) / 163 }; }
   return null;
 }
-async function scResult(img, book, facs, tick = async () => {}) {
-  const t = scTabs(img); if (!t) return null;
+/* 表の行の間の線。見つかった行の間かくから、大きさ（t.s）も合わせる */
+function scSeps(img, t) {
   const { data: d, width: w } = img; let s = t.s; const a = Math.round(t.y + 86 * s), b = Math.round(t.to - 24 * s), line = (y, u, v) => { let n = 0, m = 0; for (let x = Math.round(t.x + u * s); x < t.x + v * s && x < w; x++, n++) { const i = (y * w + x) * 4; m += d[i] + d[i + 1] + d[i + 2]; } return m / n / 3; };
   const p = []; for (let y = a; y < b; y++) p.push(Math.min(line(y, 474, 526), line(y, 844, 899)));
   const g = Math.round(6 * s), sep = []; for (let i = g; i < p.length - g; i++) if (p[i] - Math.max(p[i - g], p[i + g]) > 15 && p[i] >= Math.max(...p.slice(i - g, i + g + 1)) && !(sep.length && a + i - sep.at(-1) < 40 * s)) sep.push(a + i);
-  if (!sep.length) return null;
-  const gaps = sep.slice(1).map((y, i) => y - sep[i]).filter(v => Math.abs(v / 110.7 / s - 1) < .08); if (gaps.length) s = t.s = gaps.reduce((n, v) => n + v, 0) / gaps.length / 110.7;   // 行の間かくのほうが、札より正確
-  const mid = [...sep.map(y => y - 59 * s), sep.at(-1) + 52 * s].filter(y => y - 52 * s > t.y + 80 * s && y + 48 * s < t.to - 24 * s), out = [];
+  const gaps = sep.slice(1).map((y, i) => y - sep[i]).filter(v => Math.abs(v / 110.7 / s - 1) < .08); if (gaps.length) t.s = gaps.reduce((n, v) => n + v, 0) / gaps.length / 110.7;   // 行の間かくのほうが、札より正確
+  return sep;
+}
+/* foe なら、下の「敵」の表を読む。表の高さは上と同じ。大きさは、行の多い「味方」の表で先に合わせる */
+async function scResult(img, book, facs, tick = async () => {}, foe = false) {
+  const t = scTabs(img); if (!t) return null;
+  const { data: d, width: w } = img; let sep = scSeps(img, t);
+  if (foe) { Object.assign(t, { y: t.to, to: Math.min(img.height, 2 * t.to - t.y), up: t.y }); sep = scSeps(img, t); }
+  if (!sep.length && !foe) return null;
+  const s = t.s, mid = (sep.length ? [...sep.map(y => y - 59 * s), sep.at(-1) + 52 * s] : [t.y + 150 * s]).filter(y => y - 52 * s > t.y + 80 * s && y + 48 * s < t.to - 24 * s), out = [];   // 1体だけの表には線がない
   for (const y of mid) {
     /* 幻霊や楔の行は、地に色が付いている */
-    const c = [0, 0, 0]; for (let x = 480; x < 520; x += 4) { const i = (Math.round(y - 32 * s) * w + Math.round(t.x + x * s)) * 4; for (let k = 0; k < 3; k++) c[k] += d[i + k] / 10; } if (Math.max(...c) - Math.min(...c) > 22) continue;
+    const c = [0, 0, 0]; for (let x = 480; x < 520; x += 4) { const i = (Math.round(y - 32 * s) * w + Math.round(t.x + x * s)) * 4; for (let k = 0; k < 3; k++) c[k] += d[i + k] / 10; } if (Math.max(...c) - Math.min(...c) > 40) continue;   // 後ろの絵が透けて、30くらいまでは色が付く
     await tick(); const one = scCell(img, book, facs, t.x + SCROW.x * s, y + SCROW.y * s, SCROW.fw * s, true);
     if (y > t.to - 90 * s) one.rank = { ...one.rank, k: null, guess: null, sure: false };   // 6行目は枠の下が隠れて、ランクが分からない
-    if (one.list[0].s > .5) { one.card = true; out.push(one); }
+    if (one.list[0].s > .5 || foe && one.star.n && one.rank.k !== null) { one.card = true; out.push(one); }   // 敵は、知らない顔でも枠と星が見えれば「だれ？」で残す
   }
   return out.length ? { row: out, tabs: t } : null;
 }
+/* 敵の表の下にある「1 2 3」の札から、何戦目の結果かを読む。{ n: 全部の数, no: 緑の輪が付いた番号 }。1戦だけの画面にはない */
+function scRound(img, t) {
+  const { data: d, width: w, height: h } = img, s = t.s, cream = i => d[i] > 236 && d[i + 1] > 222 && d[i + 2] > 205, rows = [];
+  for (let y = Math.round(t.to - 10 * s); y < Math.min(h, t.to + 320 * s); y += 2) {
+    let a = -1, b = -1, n = 0; for (let x = Math.round(w * .12); x < w * .88; x++) if (cream((y * w + x) * 4)) { if (a < 0) a = x; b = x; n++; }
+    if (a >= 0 && Math.abs(a + b - w) < 16 * s && n > (b - a) * .55 && b - a > 150 * s) rows.push({ y, a, b });
+  }
+  if (rows.length < 20 * s) return null;
+  const a = Math.min(...rows.map(r => r.a)), b = Math.max(...rows.map(r => r.b)), y = (rows[0].y + rows.at(-1).y) / 2, n = Math.round((b - a - 15 * s) / 113 / s); if (n < 2 || n > 5) return null;
+  const green = Array.from({ length: n }, (_, k) => { const cx = w / 2 + (k - (n - 1) / 2) * 113 * s; let c = 0; for (let v = -60 * s; v <= 60 * s; v += 2) for (let u = -56 * s; u <= 56 * s; u += 2) { const q = Math.hypot(u, v); if (q < 34 * s || q > 54 * s) continue; const i = (Math.round(y + v) * w + Math.round(cx + u)) * 4; if (d[i + 1] > d[i] + 22 && d[i + 1] > d[i + 2] + 22) c++; } return c; }), best = green.indexOf(Math.max(...green));
+  return { n, no: green[best] > 60 * s * s && green[best] > 2 * Math.max(0, ...green.filter((_, k) => k !== best)) ? best + 1 : 0 };
+}
 /* 結果の画面の小さなカードは、顔が大きめで、星と枠が小さめ。それぞれの大きさに合わせて読む */
 function scSmall(img, x, y, fw) {
-  const u = fw / 83, cx = x + 41.5 * u, cy = y + 45.5 * u, star = scStars(img, cx - 72 * .505 * u, cy - 48 * u, .505 * u), f = .55 * u, rx = cx - (72 * .55 + 1) * u, ry = cy - 42 * u;
+  const u = fw / 83, cx = x + 41.5 * u, cy = y + 45.5 * u; let star = scStars(img, cx - 72 * .505 * u, cy - 48 * u, .505 * u);
+  if (star.k === 'rainbow') { if (star.n > 3) star = { ...star, n: 6 }; }   // 虹は両端がにじんで、数だけ少なく見えることがある
+  else if (star.far + star.n * 4 > 21 || (star.k === 'purple' || star.k === 'red') && star.n < 6) star = { ...star, n: 0 };   // にじんだ虹の星は、白や紫に見える。合い方が悪ければ、武器は決めない
+  const f = .55 * u, rx = cx - (72 * .55 + 1) * u, ry = cy - 42 * u;
   let rank = scRankNear(img, rx, ry, f, star.n);
   /* P3までは、下の飾りの色で決まる。上下のカードの飾りがはみ出して写るので、広くは見ない */
   if (rank.k !== null && rank.k < 4) {
-    const m = scHues(img, rx, ry, f, 60, 168, 82, 178), e = scHues(img, rx, ry, f, 26, 168, 56, 178), any = m.gold + m.red + m.bronze, k = m.purple > .4 ? 1 : any < .45 ? 0 : e.gold > .25 ? 2 : e.red > .08 ? 3 : null;
+    const m = scHues(img, rx, ry, f, 60, 168, 82, 178), e = scHues(img, rx, ry, f, 26, 168, 56, 178), any = m.gold + m.red + m.bronze, k = m.purple > .15 ? 1 : e.gold > .17 || m.gold > .75 ? 2 : e.red > .045 && m.red > .12 ? 3 : any < .45 || e.gold < .12 && e.red < .03 ? 0 : null;
     rank = { ...rank, k, guess: null, sure: k > 0 || k === 0 && any < .35 };
   }
   return [star, rank];
@@ -333,7 +355,7 @@ const scAround = (x, y, dx, dy, step) => { const out = []; for (let a = -dx; a <
 /* 1枚目のカードの左にある残響の札を見分ける。先頭のカードを読み落としていることもあるので、1枚分左も見る */
 const scArt = (img, first, looks) => { const { x, y, fw } = first; return scArtAt(img, looks, .215 * fw, [0, .943].map(back => scAround(x - (.63 + back) * fw, y + .605 * fw, .2 * fw, .065 * fw, .03 * fw))); };
 /* 結果の画面では、自分の名前の下にある */
-const scBannerArt = (img, t, looks) => scArtAt(img, looks, 22 * t.s, [scAround(t.x + 237 * t.s, t.y - 77 * t.s, 8 * t.s, 8 * t.s, 2 * t.s)]);
+const scBannerArt = (img, t, looks) => scArtAt(img, looks, 22 * t.s, [scAround(t.x + (t.up ? 1030 : 237) * t.s, (t.up || t.y) - 77 * t.s, 8 * t.s, 8 * t.s, 2 * t.s)]);   // 敵の分は右側
 /* 結果の画面の題から、ステージの番号と種類を読む。{ no, kind }。読めなければ空 */
 function scTitle(img, t) {
   const { data: d, width: w } = img, s = t.s, y0 = Math.round(t.y - 300 * s), H = Math.round(70 * s), out = { no: '', kind: '' }; if (y0 < 0) return out;
@@ -389,7 +411,7 @@ function scCard(c, cv) {
   const face = canvasOf(72, 83), b = c.at || c; face.getContext('2d').drawImage(cv, b.x, b.y, b.fw, b.fw * 165 / 144, 0, 0, 72, 83);
   const g = canvasOf(144, 165).getContext('2d', { willReadFrequently: true }); g.drawImage(cv, c.x, c.y, c.fw, c.fw * 165 / 144, 0, 0, 144, 165);
   const gold = c.star.k === 'gold', stars = c.star.n, k = c.rank.k ?? (stars ? null : c.rank.guess);
-  return { cut: c.cut, h: c.sure ? c.list[0].h : '', list: c.list.filter(x => x.h), sure: c.sure, fac: c.fac[0] || '', k, e: !stars ? null : c.star.k === 'rainbow' ? 29 : gold ? 26 : (stars - 1) * 5, gold, sig: c.rank.sig, odd: c.rank.k === null,
+  return { cut: c.cut, h: c.sure ? c.list[0].h : '', list: c.list.filter(x => x.h), sure: c.sure, fac: c.fac[0] || '', k, e: !stars ? null : c.star.k === 'rainbow' ? 29 : c.star.k === 'red' ? 28 : gold || c.star.k === 'purple' ? 26 : (stars - 1) * 5, gold, sig: c.rank.sig, odd: c.rank.k === null,
     ask: { hero: !c.sure, rank: !c.rank.sure || c.cut || stars > 0 && scDoubt(c.star) || !stars && k >= -2 }, img: pic.toDataURL('image/jpeg', .8), face: face.toDataURL('image/jpeg', .8), tab: scTable(g.getImageData(0, 0, 144, 165), 16, 14) };
 }
 /* 何枚かに写った同じ英雄を1体にまとめる。はっきり読めたほうを残す */
@@ -438,8 +460,8 @@ function scNew(c) {
 }
 const scSameGrow = (a, b) => !!a && a.k === b.k && (a.e ?? null) === (b.e ?? null);
 function scTile(c, i, v) {
-  const old = db.roster[c.h], now = c.h && c.k !== null && scNew(c), tag = !now ? '' : !old || old.k === NONE ? L('新規', 'New') : scSameGrow(old, now) ? '' : `${RANKNAME[old.k]}${old.e > 25 ? ` ${L('精錬', 'R')}${old.e - 25}` : old.e ? ` +${old.e}` : ''} →`;
-  return `<button type="button" class="got${scAsks(c) ? ' ask1' : ''}" data-a="scanopen" data-v="${i}" aria-expanded="${v.on === i}"><img src="${c.img}" alt=""><b>${c.h ? nameHTML(shortName(c.h)) : L('だれ？', 'Who?')}</b><span class="num">${tag ? `<small>${tag}</small> ` : ''}${scGrow(c) || L('ランク？', 'Rank?')}</span></button>${v.on === i ? scEdit(c, i) : ''}`;
+  const old = db.roster[c.h], now = !v.foe2 && c.h && c.k !== null && scNew(c), tag = !now ? '' : !old || old.k === NONE ? L('新規', 'New') : scSameGrow(old, now) ? '' : `${RANKNAME[old.k]}${old.e > 25 ? ` ${L('精錬', 'R')}${old.e - 25}` : old.e ? ` +${old.e}` : ''} →`;
+  return `<button type="button" class="got${(v.foe2 ? foeUnsure(c) : scAsks(c)) ? ' ask1' : ''}" data-a="scanopen" data-v="${i}" aria-expanded="${v.on === i}"><img src="${c.img}" alt=""><b>${c.h ? nameHTML(shortName(c.h)) : L('だれ？', 'Who?')}</b><span class="num">${tag ? `<small>${tag}</small> ` : ''}${scGrow(c) || L('ランク？', 'Rank?')}</span></button>${v.on === i ? scEdit(c, i) : ''}`;
 }
 function scEdit(c, i) {
   const near = [...new Set([c.h, ...c.list.map(x => x.h)])].filter(Boolean).slice(0, 6), name = c.h ? heroName(c.h) : L('この英雄', 'This hero');
@@ -480,13 +502,18 @@ async function startScan(files) {
   if (!got.length) { scanSheet(); return toast(L('英雄の一覧が見つかりませんでした。カードが並んだ画面を、切り抜かずに使ってください', 'No hero list found. Use uncropped screens showing the hero cards')); }
   const cards = scMerge(got); Object.assign(mine, { busy: false, cards, kinds: scKinds(cards), miss, on: -1 }); drawSheet(); sheet.scrollTop = 0;
 }
+/* 人が名前を選んだ顔を、次から読めるように覚える */
+function scLearn(cards) {
+  const learn = cards.filter(c => !c.out && c.named && c.h);
+  if (learn.length) try { localStorage.setItem(SKINS, JSON.stringify(cleanSkins([...readSkins(), ...learn.map(c => ({ h: c.h, u: c.face }))]))); scPics = null; } catch { /* 空きがなければ覚えない */ }
+}
 let scBack = null;   // 反映する前の育成。直後だけ戻せる
 Object.assign(autoAct, {
   scan: scanSheet, scanpick: () => $('#scanfile').click(),
   scanopen: i => { view.on = view.on === +i ? -1 : +i; drawKeep(); },
   scanhero: v => { const [i, h] = v.split('|'); scName(+i, h); },
   scandrop: i => { const c = view.cards[+i]; c.out = true; view.on = -1; drawKeep(); },
-  scanok: i => { const c = view.cards[+i]; if (!c.h) return toast(L('英雄を選んでください', 'Please choose the hero')); if (c.k === null) return toast(L('ランクを選んでください', 'Please choose the rank')); c.ask = { hero: false, rank: false }; view.on = -1; drawKeep(); },
+  scanok: i => { const c = view.cards[+i]; if (!c.h) return toast(L('英雄を選んでください', 'Please choose the hero')); if (c.k === null && !view.foe2) return toast(L('ランクを選んでください', 'Please choose the rank')); c.ask = { hero: false, rank: false }; view.on = -1; drawKeep(); },
   scankind: n => { const g = view.kinds[+n]; g.k = g[0].k; for (const c of g) { c.k = g.k; c.ask.rank = false; } drawKeep(); },
   scanput: how => {
     const list = view.cards.filter(c => !c.out && !scAsks(c) && (how === 'all' || !db.roster[c.h] || db.roster[c.h].k === NONE)), left = view.cards.filter(c => !c.out && scAsks(c)).length;
@@ -494,8 +521,7 @@ Object.assign(autoAct, {
     if (!list.length) return close();
     scBack = JSON.stringify([db.roster, db.rosterAt]);
     for (const c of list) { const r = scNew(c); setHero(c.h, r.k, r.e, r.c); }
-    const learn = view.cards.filter(c => !c.out && c.named && c.h);
-    if (learn.length) try { localStorage.setItem(SKINS, JSON.stringify(cleanSkins([...readSkins(), ...learn.map(c => ({ h: c.h, u: c.face }))]))); scPics = null; } catch { /* 空きがなければ覚えない */ }
+    scLearn(view.cards);
     result = null; if (!store()) { [db.roster, db.rosterAt] = JSON.parse(scBack); return; }
     navigator.storage?.persist?.().catch(() => {}); close(); toast(L(`${list.length}体の育成を入れました`, `${list.length} heroes added`), 'scanback');
   },
@@ -503,7 +529,7 @@ Object.assign(autoAct, {
 });
 /* 名前を決める。同じ英雄が別のカードにあれば、そちらを聞き直す */
 function scName(i, h) {
-  const c = view.cards[i]; for (const o of view.cards) if (o !== c && o.h === h) { o.h = ''; o.ask.hero = true; }
+  const c = view.cards[i]; for (const o of view.cards) if (o !== c && o.shot === c.shot && o.h === h) { o.h = ''; o.ask.hero = true; }
   c.h = h; c.named = c.list[0]?.h !== h || !c.sure; c.ask.hero = false; drawKeep();
 }
 document.addEventListener('change', e => {
