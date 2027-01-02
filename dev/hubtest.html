@@ -5,7 +5,7 @@
      端末の名前を変えると、別の端末として動く（入れた情報は本番や開発版と混ざらない）。使うときだけ dev/ に置く -->
 <h1 style="font-size:20px">窓口の試験</h1>
 <p><label>窓口の住所 <input id="u" size="50" autocomplete="off"></label></p><p><label>端末の名前 <input id="d" value="a" size="6"></label></p>
-<p><button id="t">受け口を順に確かめる</button> <button id="a">アプリをつなぐ</button></p><ol id="o"></ol><pre id="raw" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre>
+<p><button id="t">受け口を順に確かめる</button> <button id="a">アプリをつなぐ</button> <button id="g">アプリの画面で、動画を送って見て消す</button></p><ol id="o"></ol><pre id="raw" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre>
 <script>
 (()=>{
 const $=i=>document.getElementById(i),hex=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''),code=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
@@ -41,7 +41,21 @@ $('t').onclick=async()=>{const u=url(),seen=[],ok=(c,m)=>{$('o').insertAdjacentH
  }catch(e){ok(false,'止まった '+e.message)}
  if(id){await ask({dev:A,drop:id});r=await ask();ok(!r.clears.some(c=>c.id===id)&&(await ask({dev:B,see:[G]})).groups[G].length===0,'取り下げて、何も残らない');if(last)ok(await last(),'取り下げたあとは、動画も受け取れない')}
  const all=seen.join('\n');ok(!/@|gmail|owner|spreadsheet|docs\.google|stack/i.test(all),'返事に、メールや持ち主の手がかりがない');ok(!all.includes(A)&&!all.includes(B),'端末の番号を返さない');ok(true,'終わり')};
-$('a').onclick=async()=>{const u=url(),d=$('d').value.replace(/\W/g,'')||'a',get=p=>fetch(p,{cache:'no-store'}).then(r=>r.text());let h=await get('index.html');
+/* アプリの画面を順に押して、本物の窓口で、記録と動画を送る、見る、取り下げるまでを通す */
+const run=async()=>{const out=document.createElement('pre');out.style.cssText='position:fixed;left:0;top:0;z-index:99999;margin:0;padding:8px;background:#fff;color:#000;font:14px/1.5 sans-serif;max-width:60vw;white-space:pre-wrap';document.documentElement.append(out);
+ const say=t=>{out.textContent+=t+'\n'},q=s=>document.querySelector(s),nap=n=>new Promise(r=>setTimeout(r,n)),till=async(f,m,n=90000)=>{const t=Date.now();for(;;){const x=await f();if(x){say('○ '+m+' '+((Date.now()-t)/1000).toFixed(1)+'秒');return x}if(Date.now()-t>n)throw new Error(m+' が終わらない');await nap(150)}},hit=async(s,m)=>{(await till(()=>q(s),m,20000)).click();await nap(300)};
+ const kept=structuredClone({groups:db.groups,clears:db.clears});let r=null;
+ try{db.tour='done';const code=newCode();db.groups=[{code,name:'お試し'}];const f=new File([window.testClip],'a.mp4',{type:'video/mp4'});await filmPut('hubtest1',{file:f,thumb:''});
+  db.clears=[cleanClear({id:'hubtest1',season:seasonNow(),kind:'v',phase:1,no:99003,team:['Rolan','Kazim'],ults:[[86,'Rolan',0],[80,'Kazim',0]],man:['Kazim'],note:'お試し',video:{s:f.size,d:12,a:2,b:10}})];store();show('stage');
+  await hit('[data-a=stscope]','見せる相手を開く');await hit('[data-a=scto][data-v="'+code+'"]','グループを選ぶ');await till(()=>q('#scfilm')?.checked,'動画も見せる が出る');await hit('[data-a=scgo]','送るを押す');await till(()=>!view,'小さくして送る');r=db.clears[0];say('  送った動画 '+JSON.stringify(r.film));if(!r.film)throw new Error('動画が付いていない');
+  await hit('[data-v=grp][data-a=swho]','知り合いを開く');await till(()=>q('#shits .ultauto'),'届いた記録にオートの行が出る');say('  '+q('#shits .ultauto').textContent.replace(/\s+/g,' ')+' / 手動 '+q('#shits .ults').textContent.replace(/\s+/g,' '));
+  await hit('[data-a=stseen2]','動画を見るを押す');const v=await till(()=>{const v=q('#sheet video');return v&&v.readyState>=2&&v.duration>0&&v},'動画を受け取る');say('  '+v.duration.toFixed(1)+'秒 '+v.videoWidth+'x'+v.videoHeight);await hit('#sheet [data-a=close]','閉じる');
+  await hit('[data-v=me][data-a=swho]','自分に戻る');await hit('[data-a=stscope]','見せる相手を開く');await hit('[data-a=scto][data-v=""]','自分だけを選ぶ');await hit('[data-a=scgo]','自分だけに戻すを押す');await till(()=>!view&&!db.clears[0].hub,'取り下げる');
+  const a=await hubCall({dev:myId(),see:[code]}),b=await hubCall({dev:myId(),play:r.hub,code,from:0});say((!a.groups[code].length&&!b.ok?'○':'×')+' 記録も動画も受け取れない')
+ }catch(e){say('× '+e.message)}
+ finally{if(db.clears[0]?.hub)await hubCall({dev:myId(),drop:db.clears[0].hub}).catch(()=>{});await filmDrop('hubtest1');Object.assign(db,kept);store();say('終わり')}};
+$('g').onclick=async()=>{window.testClip=new Blob([await film(12,1e5)],{type:'video/mp4'});await link();setTimeout(()=>(0,eval)('('+run+')()'),2500)};
+const link=$('a').onclick=async()=>{const u=url(),d=$('d').value.replace(/\W/g,'')||'a',get=p=>fetch(p,{cache:'no-store'}).then(r=>r.text());let h=await get('index.html');
  h=h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'');
  for(const m of [...h.matchAll(/<script[^>]*src="(js\/[\w-]+\.js)[^"]*"[^>]*><\/script>/g)]){let s=await get(m[1]);s=s.replace("let HUB = 'trial'",()=>'let HUB = '+JSON.stringify(u)).replace("PRE = DEV ? 'afk-dev' : 'afk-board'",()=>"PRE = 'hubtest-"+d+"'");h=h.replace(m[0],()=>'<script>'+s.replace(/<\/script/g,'<\\/script')+'<\/script>')}
  document.open();document.write(h);document.close()};
