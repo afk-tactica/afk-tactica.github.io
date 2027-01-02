@@ -23,7 +23,8 @@ function utBars({ data: d, width: w }, y0, H) {
 }
 /* 体力のすぐ下の、エネルギーの黄色い線の長さ（0〜1） */
 function utFuel({ data: d, width: w, height: h }, x0, y, bw) {
-  let n = 0; for (let x = Math.round(x0); x < x0 + bw; x++) { let r = 0, g = 0, b = 0; for (let j = 0; j < 3; j++) { const i = (Math.min(h - 1, y + j) * w + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; } if (r > 570 && g > 450 && r - b > 120) n++; } return n / bw;
+  /* 線の高さは録画によって1、2画素ずれるので、縦に7画素見て、2画素以上が黄色なら、その列はたまっている */
+  let n = 0; for (let x = Math.round(x0); x < x0 + bw; x++) { let on = 0; for (let j = 0; j < 7 && y + j < h; j++) { const i = ((y + j) * w + x) * 4, r = d[i]; if (r > 180 && d[i + 1] > 142 && r - d[i + 2] > 36 && r - d[i + 1] < 60) on++; } if (on > 1) n++; } return n / bw;
 }
 /* カードの顔の所を 10×12 にまとめた明るさ */
 function utFace({ data: d, width: w }, x0, y0, bw) {
@@ -38,13 +39,17 @@ function utPlan(imgs) {
     const best = Object.values(rows).map(r => r.filter(b => b.n > 20)).sort((a, b) => b.length - a.length || b.reduce((s, x) => s + x.n, 0) - a.reduce((s, x) => s + x.n, 0))[0]; if (best && best.length > 2) seen.push({ m, y: best[0].y + y0 + 60, l: best });
   }
   if (seen.length < 2) return null;
-  const mid = a => [...a].sort((p, q) => p - q)[a.length >> 1], y = mid(seen.map(s => s.y)), on = seen.filter(s => Math.abs(s.y - y) < 5), g = [];
+  const mid = a => [...a].sort((p, q) => p - q)[a.length >> 1], y = mid(seen.map(s => s.y)), on = seen.filter(s => Math.abs(s.y - y) < 2), g = [];   // 画面が揺れたり寄ったりしているコマは使わない
   for (const s of on) for (const b of s.l) { const o = g.find(o => Math.abs(o.x - b.x) < 6); if (o) { o.n++; o.w = Math.max(o.w, b.n); } else g.push({ x: b.x, n: 1, w: b.n }); }
-  let xs = g.filter(o => o.n >= Math.max(on.length > 3 ? 2 : 1, on.length * .2)); const bw = mid(xs.map(o => o.w).sort((a, b) => a - b).slice(-3)); if (!(bw > 40)) return null;
-  /* ずっと飛び出していた1枚も、並びの間隔と左右の対称から埋める */
-  for (const o of [...xs]) { const x = UW - o.x - bw; if (!xs.some(p => Math.abs(p.x - x) < 14)) xs.push({ x, n: 0, w: bw }); }
-  xs = xs.map(o => o.x).sort((a, b) => a - b); const gaps = xs.slice(1).map((v, i) => v - xs[i]), gap = Math.min(...gaps); if (!(gap > bw)) return null;
-  const all = [xs[0]]; gaps.forEach((v, i) => { const k = Math.round(v / gap); for (let j = 1; j <= k; j++) all.push(xs[i] + v * j / k); }); if (all.length < 3 || all.length > 6) return null;
+  const top = Math.max(...g.map(o => o.n)); let xs = g.filter(o => o.n >= Math.max(on.length > 3 ? 2 : 1, top * .25)).sort((a, b) => b.n - a.n), all = null, bw = 0;
+  /* 左右対称で、間隔がそろう並びになるまで、見えた回数の少ないものから外す。ずっと飛び出していた1枚は、間隔と対称から埋める */
+  for (; xs.length > 2 && !all; xs.pop()) {
+    bw = mid(xs.map(o => o.w).sort((a, b) => a - b).slice(-3)); if (!(bw > 40)) return null; const l = xs.map(o => o.x);
+    for (const o of xs) { const x = UW - o.x - bw; if (!l.some(v => Math.abs(v - x) < 14)) l.push(x); }
+    l.sort((a, b) => a - b); const gaps = l.slice(1).map((v, i) => v - l[i]), gap = Math.min(...gaps); if (!(gap > bw) || gaps.some(v => Math.abs(v / gap - Math.round(v / gap)) > .07)) continue;
+    const a = [l[0]]; gaps.forEach((v, i) => { const k = Math.round(v / gap); for (let j = 1; j <= k; j++) a.push(l[i] + v * j / k); }); if (a.length > 2 && a.length < 7) all = a;
+  }
+  if (!all) return null;
   /* 数字は右寄せなので、一の位の場所は動かない */
   const X0 = UW - 190, W = 190, h = Math.min(UTOP, H), sum = new Map();
   for (const { m } of on) { const g = utDark(m, X0, 20, W, h - 20); for (let y = 0; y + 30 <= h - 20; y += 2) for (let x = 40; x + 22 <= W; x += 2) { const s = Math.max(...utLike(g, W, h - 20, x, y)); if (s > .5) sum.set(y * W + x, (sum.get(y * W + x) || 0) + s / on.length); } }
@@ -57,7 +62,7 @@ function utSee(img, p, t) {
   const l = utBars(img, p.y - 6, 13), top = p.y - p.bw * 1.3, W = 60, g = utDark(img, p.dx - 30, p.dy - 2, W, 34);
   let one = new Float32Array(10), ten = new Float32Array(10); for (const y of [0, 2, 4]) for (const x of [28, 30, 32]) utLike(g, W, 34, x, y).forEach((s, d) => { if (s > one[d]) one[d] = s; });
   for (let x = 6; x <= 20; x += 2) utLike(g, W, 34, x, 2).forEach((s, d) => { if (s > ten[d]) ten[d] = s; });
-  return { t, one, ten, fuel: p.xs.map(x => utFuel(img, x, p.y + Math.round(p.bw * .09), p.bw)), bar: p.xs.map(x => l.some(b => Math.abs(b.x - x) < 7)), face: p.xs.map(x => utFace(img, Math.min(x, UW - p.bw), top, p.bw)) };
+  return { t, one, ten, fuel: p.xs.map(x => utFuel(img, x, p.y + Math.round(p.bw * .05), p.bw)), bar: p.xs.map(x => l.some(b => Math.abs(b.x - x) < 7)), face: p.xs.map(x => utFace(img, Math.min(x, UW - p.bw), top, p.bw)) };
 }
 /* 控えを並べて、残り秒数と、飛び出した時を決める */
 function utTell(all, p) {
@@ -82,6 +87,8 @@ function utTell(all, p) {
     for (; b < list.length && list[b].t - f.t < .45; b++) { if (!list[b].low[k]) break; left = Math.max(left, list[b].fuel[k]); } if (b >= list.length || list[b].t - f.t < .45) continue;
     if (full > .84 && g.fuel[k] > .6 && left < .45 && f.fuel.filter((v, j) => j !== k && f.low[j] && g.fuel[j] - v > .25).length < 2) { out.push({ k, t: f.t, left: f.left, n: 9, end: f.t, quiet: true, ...(f.about && { about: true }) }); free = f.t + 1.5; }
   }
+  /* 1回の飛び出しは約1.7秒続くので、同じ英雄の、それより近い2つは同じ1回 */
+  out.sort((a, b) => a.t - b.t); for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) if (out[j].k === out[i].k && out[j].t - out[i].t < 1.6) { out[i].n += out[j].n; out[i].end = Math.max(out[i].end, out[j].end); out.splice(j--, 1); }
   /* 終わりの切り替わりで消えただけのものは数えない */
   const end = list.at(-1).t; return { ults: out.filter(o => o.n > 1 && !(o.cut && end - o.t < .2)).sort((a, b) => a.t - b.t || a.k - b.k), sure, from: list[0].t, to: end, top: list[0].left, low: list.at(-1).left, list };
 }
