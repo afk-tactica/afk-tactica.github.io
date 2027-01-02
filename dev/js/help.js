@@ -6,8 +6,8 @@ const glyph = n => `<span class="gl">${svg(n, 28)}</span>`;
 const pill = (t, r) => `<b class="pill" data-r="${r}">${t}</b>`;
 const HELP = {
   heroes: [L('英雄情報', 'Heroes'), () => [
-    [glyph('person'), L('一覧', 'List'), L('名前、勢力、役割、できることで探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or what they do. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
-    [glyph('jheart'), L('できること', 'What they do'), L('スキルの説明を読んで付けた印です。武器の+で付く効果も入れています。技を出している間だけの無敵や足止め無効は入れていません。沈黙には、必殺や技を封じるものも入ります。まとまりを開くと、iのボタンで1つずつの意味が出ます。', 'Marks taken from the skill text, including effects unlocked by weapon levels. Invincibility or control immunity that lasts only while casting is left out. Silence includes effects that block ultimates or skills. Open a group and press i to see what each one means.')],
+    [glyph('person'), L('一覧', 'List'), L('名前、勢力、職業、特徴で探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or traits. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
+    [glyph('jheart'), L('特徴', 'Traits'), L('スキルの説明を読んで付けた印です。武器の+で付く効果も入れています。技を出している間だけの無敵や足止め無効は入れていません。沈黙には、必殺や技を封じるものも入ります。まとまりを開くと、iのボタンで1つずつの意味が出ます。', 'Marks taken from the skill text, including effects unlocked by weapon levels. Invincibility or control immunity that lasts only while casting is left out. Silence includes effects that block ultimates or skills. Open a group and press i to see what each one means.')],
     [glyph('chart'), L('ティア', 'Tiers'), L('S+がいちばん上で、Cがいちばん下です。遊ぶ場面ごとに分かれています。', 'S+ is the top and C the bottom, with a separate list for each mode.')],
     ...(HUB && VOTES ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
   skills: [L('スキルの見方', 'Reading skills'), () => [

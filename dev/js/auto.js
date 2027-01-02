@@ -152,22 +152,24 @@ function drawFoe(v) {
     <input type="file" id="shotfile" accept="image/*" multiple hidden>
     ${egBox('foe')}<div id="hits">${foeHits(v)}</div>`}`;
 }
-/* 英雄の絞り込み。勢力、役割、できること。同じ種類の中は「どれか」、種類の間は「どれも」。できることは、まとまり（TAGSETS）ごとに1つの種類として数える。英雄を選ぶ画面はすべてこれを使う */
+/* 英雄の絞り込み。勢力、職業、特徴。同じ種類の中は「どれか」、種類の間は「どれも」。特徴は、まとまり（TAGSETS）ごとに1つの種類として数える。英雄を選ぶ画面はすべてこれを使う */
 const SIFTJOBS = { 'タンク': 'jshield', 'ファイター': 'sword', 'メイジ': 'jstar', 'アーチャー': 'jbow', 'レンジャー': 'jdagger', 'サポート': 'jheart' };
 const noSift = () => ({ fac: [], job: [], tag: [] }), sifted = f => f.fac.length + f.job.length + f.tag.length > 0;
 const fits = (h, f) => (!f.fac.length || f.fac.includes(heroFac(h))) && (!f.job.length || f.job.includes(piece(h === 'Twins' ? 'Elijah' : h).job)) && TAGSETS.every(([, , set]) => { const on = f.tag.filter(t => t in set); return !on.length || on.some(t => INFO[h]?.[2].includes(t)); });
-/* できることは、まとまりを押すと中の選択肢が下に開く。1つだけのまとまりは、押すとそのまま選ぶ */
+/* 1行分。左に見出し、右に同じ大きさのボタン。入りきらない分は横に送る */
+const siftRow = (n, x) => `<div class="siftrow"><b aria-hidden="true">${n}</b><div class="chips" role="group" aria-label="${n}">${x.join('')}</div></div>`;
+/* 特徴は、まとまりを押すと中の選択肢が下に開く。1つだけのまとまりは、押すとそのまま選ぶ */
 let tagOpen = '';
 function tagRows(f) {
-  const on = set => Object.keys(set).filter(t => f.tag.includes(t)).length, b = (t, n) => `<button type="button" data-a="sift" data-v="tag|${t}" aria-pressed="${f.tag.includes(t)}">${L(...n)}</button>`;
+  const on = set => Object.keys(set).filter(t => f.tag.includes(t)).length, b = (t, n) => `<button type="button" data-a="sift" data-v="tag|${t}" aria-pressed="${f.tag.includes(t)}"><span>${L(...n)}</span></button>`;
   const now = TAGSETS.find(x => x[0] === tagOpen);
-  return `<div class="chips" role="group" aria-label="${L('できること', 'What they do')}">${TAGSETS.map(([ja, en, set]) => { const e = Object.entries(set); return e.length === 1 ? b(...e[0]) : `<button type="button" class="setof${on(set) ? ' on' : ''}" data-a="tagset" data-v="${ja}" aria-expanded="${ja === tagOpen}">${L(ja, en)}${on(set) ? `<b class="num">${on(set)}</b>` : ''}</button>`; }).join('')}</div>${now ? `<div class="tagset" role="group" aria-label="${L(now[0], now[1])}">${Object.entries(now[2]).map(x => b(...x)).join('')}${setHasTerms(now[2]) ? `<button type="button" class="i" data-a="term" data-v="s:${now[0]}" aria-label="${L(`${now[0]}の説明`, `${now[1]} help`)}">${svg('info', 20)}</button>` : ''}</div>` : ''}`;
+  return `${siftRow(L('特徴', 'Traits'), TAGSETS.map(([ja, en, set]) => { const e = Object.entries(set); return e.length === 1 ? b(e[0][0], [ja, en]) : `<button type="button" class="setof${on(set) ? ' on' : ''}" data-a="tagset" data-v="${ja}" aria-expanded="${ja === tagOpen}"><span>${L(ja, en)}</span>${on(set) ? `<b class="num">${on(set)}</b>` : ''}</button>`; }))}${now ? `<div class="tagset" role="group" aria-label="${L(now[0], now[1])}">${Object.entries(now[2]).map(x => b(...x)).join('')}${setHasTerms(now[2]) ? `<button type="button" class="i" data-a="term" data-v="s:${now[0]}" aria-label="${L(`${now[0]}の説明`, `${now[1]} help`)}">${svg('info', 20)}</button>` : ''}</div>` : ''}`;
 }
-const tagDraw = box => { const t = box.querySelector('.tagrows'); if (!t) return; const x = t.firstElementChild.scrollLeft; t.innerHTML = tagRows((view || hv).f); t.firstElementChild.scrollLeft = x; };
+const tagDraw = box => { const t = box.querySelector('.tagrows'); if (!t) return; const x = t.querySelector('.chips').scrollLeft; t.innerHTML = tagRows((view || hv).f); t.querySelector('.chips').scrollLeft = x; };
 function tagSet(v) { tagOpen = tagOpen === v ? '' : v; const box = siftBox(); tagDraw(box); box.querySelector(`[data-v="${v}"]`).focus({ preventScroll: true }); }
 function sifter(id, f, more = {}) {
-  const b = (k, v, t) => `<button type="button" data-a="sift" data-v="${k}|${v}" aria-pressed="${f[k].includes(v)}">${t}</button>`, row = (c, n, x) => `<div class="${c}" role="group" aria-label="${n}">${x.join('')}</div>`;
-  return `<div class="sift" data-for="${id}">${row('chips', L('勢力', 'Faction'), [...Object.keys(HEROES), ...(more.spirits ? ['幻霊'] : [])].map(k => b('fac', k, (facMark(k, 15) || '<i style="background:#e08e00"></i>') + facName(k))))}${row('jobs', L('役割', 'Class'), Object.entries(SIFTJOBS).map(([k, i]) => b('job', k, `${svg(i, 20)}<span>${L(k, JOB_EN[k])}</span>`)))}${more.tags ? `<div class="tagrows">${tagRows(f)}</div>` : ''}</div>`;
+  const b = (k, v, t) => `<button type="button" data-a="sift" data-v="${k}|${v}" aria-pressed="${f[k].includes(v)}">${t}</button>`;
+  return `<div class="sift" data-for="${id}">${siftRow(L('勢力', 'Faction'), [...Object.keys(HEROES), ...(more.spirits ? ['幻霊'] : [])].map(k => b('fac', k, `${facMark(k, 20) || '<i style="background:#e08e00"></i>'}<span>${facName(k)}</span>`)))}${siftRow(L('職業', 'Class'), Object.entries(SIFTJOBS).map(([k, i]) => b('job', k, `${svg(i, 20)}<span>${L(k, JOB_EN[k])}</span>`)))}${more.tags ? `<div class="tagrows">${tagRows(f)}</div>` : ''}</div>`;
 }
 /* いま選んでいる条件と人数。always のときは、何も選んでいなくても人数を出す */
 function siftLine(f, n, q, always) {
