@@ -133,7 +133,7 @@ async function readUlts(v, file) {
     const book = await scFaces(), who = clear ? utWho(clear, p, book, ultTeam(v.c)) : p.xs.map(() => '');
     /* 分からなかったカードは、切り抜いて見せて、選んでもらう */
     const ask = []; who.forEach((h, i) => { if (h || !clear || !r.ults.some(u => u.k === i)) return; const a = canvasOf(132, 162), b = canvasOf(UW, UTOP + UBOT); b.getContext('2d').putImageData(clear, 0, 0); a.getContext('2d').drawImage(b, p.xs[i] - 4, p.y - p.bw * 1.38, p.bw + 8, (p.bw + 8) * 162 / 132, 0, 0, 132, 162); ask.push({ k: i, img: a.toDataURL('image/jpeg', .85) }); });
-    return { who, ask, ults: r.ults.map(u => ({ s: u.left, k: u.k, about: u.about ? 1 : 0 })) };
+    return { cut: [Math.max(0, r.from - .6), Math.min(d, r.to + 1)].map(x => Math.round(x * 10) / 10), who, ask, ults: r.ults.map(u => ({ s: u.left, k: u.k, about: u.about ? 1 : 0 })) };
   } catch (e) { if (view !== v) throw e; return null; } finally { el.pause(); el.removeAttribute('src'); el.load(); URL.revokeObjectURL(url); }
 }
 /* 読んだ必殺を、書きかけの記録に入れる。だれか分からない1枚は、選んでから入れる */
@@ -143,6 +143,8 @@ async function filmUlts() {
   try { r = await readUlts(v, file); } catch { return; } finally { v.scan = ''; }
   if (view !== v) return; if (!v.pick) keepStage(); const c = v.c, skip = v.skip;
   if (r) {
+    /* 知り合いに動画を見せるときは、戦いの部分だけを送る */
+    if (v.film) v.film.cut = r.cut; else if (c.video) Object.assign(c.video, { a: r.cut[0], b: r.cut[1] });
     if (!ultTeam(c).length) { const got = r.who.filter(Boolean); c.team = got.slice(0, 5); c.help = got[5] || ''; }
     Object.assign(v, { uraw: r.ults, uwho: r.who, uask: r.ask.filter(a => ultTeam(c).some(h => !r.who.includes(h))), uopen: true, usel: -1 }); ultFill(v);
   }
