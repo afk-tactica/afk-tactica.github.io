@@ -9,7 +9,7 @@ const HELP = {
     [glyph('person'), L('一覧', 'List'), L('名前、勢力、役割、できることで探せます。いくつでも選べて、ブライトとサポートなら、両方に当てはまる英雄が出ます。タップすると、基礎情報、スキル、頂上リーグの記録が出ます。', 'Search by name, faction, class or what they do. Pick as many as you like: Wilder plus Support shows heroes that are both. Tap a hero for the basics, skills and Supreme League record.')],
     [glyph('jheart'), L('できること', 'What they do'), L('スキルの説明を読んで付けた印です。武器の+で付く効果も入れています。技を出している間だけの無敵や足止め無効は入れていません。沈黙には、必殺や技を封じるものも入ります。まとまりを開くと、iのボタンで1つずつの意味が出ます。', 'Marks taken from the skill text, including effects unlocked by weapon levels. Invincibility or control immunity that lasts only while casting is left out. Silence includes effects that block ultimates or skills. Open a group and press i to see what each one means.')],
     [glyph('chart'), L('ティア', 'Tiers'), L('S+がいちばん上で、Cがいちばん下です。遊ぶ場面ごとに分かれています。', 'S+ is the top and C the bottom, with a separate list for each mode.')],
-    ...(HUB ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
+    ...(HUB && VOTES ? [[glyph('star'), L('みんな', 'Everyone'), L('送られた投票の平均です。「送る」を押すまで、付けたティアは送られません。', 'The average of all votes. Your ratings are sent only when you press Send.')]] : [])]],
   skills: [L('スキルの見方', 'Reading skills'), () => [
     ['<b class="gl">Lv</b>', L('右上の印', 'Top right mark'), L('スキルが開く段階です。Lvは英雄のレベル、L+、M+、S+はランクです。時計は、次に使えるまでの秒数です。', 'When the skill unlocks: hero level, or rank L+, M+, S+. The clock is the cooldown.')],
     ['<b class="gl">%</b>', L('攻撃力○%', '% ATK'), L('その英雄の攻撃力に対する割合です。どの数値も、スキルをいちばん上まで上げたときのものです。SPなどで伸びる細かい上乗せは省いています。', 'A share of that hero\'s ATK. Every number is at max skill level. Small bonuses that scale with other stats are left out.')],
@@ -27,6 +27,12 @@ const HELP = {
     [`<span class="lend">${medal('Rolan')}${lentMark()}</span>`, L('借りた英雄', 'Borrowed hero'), L('ほかの人から英雄を借りて6人で勝ったときは、6人目に入れます。', 'If you borrowed a hero and won with six, put them in the sixth spot.')],
     [glyph('play'), L('プレイ動画', 'Video'), L('勝った後の結果の画面で、画面の録画を始めて「リプレイ」を押します。英雄が動き出したら、画面の録画を止めます。長く写っても読めます。貼るだけで編成と配置が入ります。動画はこの端末の中に残り、外には送りません。バックアップにも入らないので、元の録画も残しておいてください。', 'On the result screen after a win, start a screen recording and tap Replay. Once the heroes move, stop the recording. A longer one works too. Attach it and the team and placement are filled in. It stays on this device and is not in the backup, so keep the original.')],
     [glyph('link'), L('送る', 'Send'), L('リンクを送ると、相手の画面に同じ編成が出ます。動画は、続けて別に送ります。', 'Send the link and the same team opens on their screen. The video is sent separately.')]]],
+  scope: [L('見せる相手', 'Who can see it'), () => [
+    [glyph('lock'), L('自分だけ', 'Only me'), L('この端末の中だけに残ります。初めはどの記録もこれです。', 'Stays on this device. Every clear starts here.')],
+    [glyph('group'), L('知り合いだけ', 'Friends only'), L('グループを作って招待のリンクを送ります。参加した人だけが、一覧で見られます。メモも入ります。', 'Make a group and send the invitation. Only people who join see it in their list. The note is included.')],
+    [glyph('globe'), L('みんなに公開', 'Everyone'), L('アプリを使う人みんなの一覧に出ます。メモは入りません。', 'Shown in the list for everyone using the app. The note is not included.')],
+    [glyph('undo'), L('変える、やめる', 'Change or stop'), L('いつでも相手を変えたり、自分だけに戻したりできます。機種変更の前にバックアップを取ると、新しい端末からも変えられます。', 'You can change it or make it private any time. Make a backup before changing phones so you can still do it there.')],
+    ['', '', L('記録を集めている人は、知り合いだけの記録も見られます。間違いやいたずらの記録は、集めている人が隠すことがあります。', 'The person who runs the collection can also see friends-only clears, and may hide mistakes or abuse.')]]],
   build: [L('編成作成', 'Build'), () => [
     [cluster(1), L('通常アリーナ', 'Arena'), L('1編成を組みます。マップの絵をタップすると変えられます。', 'One team. Tap the board picture to change the map.')],
     [cluster(3), L('殿堂アリーナ', 'Supreme Arena'), L('3編成を、今週のマップで組みます。2勝以上する見込みが高い順です。マップは月曜9時（日本時間）に替わります。', 'Three teams on this week\'s maps, ordered by the chance to win two or more. Maps change on Monday at 9:00 JST.')],

@@ -4,7 +4,7 @@ const hv = { q: '', f: noSift(), show: 'list', field: 'p', src: '' };
 const heroFac = h => piece(h === 'Twins' ? 'Elijah' : h).faction, JOB_EN = { 'タンク': 'Tank', 'ファイター': 'Warrior', 'レンジャー': 'Rogue', 'アーチャー': 'Marksman', 'メイジ': 'Mage', 'サポート': 'Support' }, heroJob = h => { const j = piece(h === 'Twins' ? 'Elijah' : h).job; return L(j, JOB_EN[j]); };
 const found = (h, q) => kana(heroName(h)).includes(q) || kana(h).includes(q);
 /* 出せる評価の出どころ。みんなの投票は集める場所ができてから、メモはファイルを読み込んだ人だけ */
-const sources = () => [HUB && ['all', L('みんな', 'Everyone')], Object.keys(notes.heroes).length && ['memo', L('メモ', 'Notes')], ['me', L('自分', 'Mine')]].filter(Boolean);
+const sources = () => [HUB && VOTES && ['all', L('みんな', 'Everyone')], Object.keys(notes.heroes).length && ['memo', L('メモ', 'Notes')], ['me', L('自分', 'Mine')]].filter(Boolean);
 const srcNow = () => { const s = sources().map(x => x[0]); return s.includes(hv.src) ? hv.src : s[0]; };
 const gradeOf = (src, h, k) => src === 'all' ? crowdOf(h, k)?.g : src === 'memo' ? notes.heroes[h]?.t[k] : db.votes[h]?.[k];
 const gmark = (g, x = '') => `<b class="g${x}" data-g="${g || ''}">${g || '–'}</b>`;
@@ -23,7 +23,7 @@ function tierRows() {
     ${none.length ? `<details class="box"${any ? '' : ' open'}><summary>${L('まだティアがない英雄', 'Not rated yet')}<span class="muted num">${none.length}</span></summary><div class="tray">${faces(none)}</div></details>` : ''}`;
 }
 function heroesPage() {
-  hubGet();
+  if (VOTES) hubGet();
   const s = sources(), src = srcNow(), pick = (a, k, t, on) => `<button type="button" data-a="${a}" data-v="${k}" aria-pressed="${on}">${t}</button>`;
   return `${headBar(L('英雄情報', 'Heroes'), 'heroes')}<div class="stack">
     <div class="seg slim">${pick('hshow', 'list', `${svg('person', 17)} ${L('一覧', 'List')}`, hv.show === 'list')}${pick('hshow', 'tier', `${svg('chart', 17)} ${L('ティア', 'Tiers')}`, hv.show === 'tier')}</div>
@@ -60,7 +60,7 @@ function heroMemo(h) {
     ${m.n ? `<div class="memo">${m.n.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}<small>${esc(notes.by)}<br>${L('この端末だけに出ています', 'Shown on this device only')}</small></div>` : `<p class="muted small">${esc(notes.by)}</p>`}${prydwen}`;
 }
 function heroVotes(h) {
-  return `<div class="votes">${Object.entries(FIELDS).map(([k, t]) => { const c = HUB && crowdOf(h, k); return `<div><p><b>${t}</b>${c ? `<span class="from${c.few ? ' few' : ''}">${L('みんな', 'All')}${gmark(c.g)}<small class="num">${L(`${c.n}人`, `${c.n}`)}</small></span>` : ''}</p>
+  return `<div class="votes">${Object.entries(FIELDS).map(([k, t]) => { const c = HUB && VOTES && crowdOf(h, k); return `<div><p><b>${t}</b>${c ? `<span class="from${c.few ? ' few' : ''}">${L('みんな', 'All')}${gmark(c.g)}<small class="num">${L(`${c.n}人`, `${c.n}`)}</small></span>` : ''}</p>
     <div class="grades" role="group" aria-label="${esc(`${t} ${L('に付けるティア', 'my rating')}`)}">${GRADES.map(g => `<button type="button" data-a="vote" data-v="${k}|${g}" data-g="${g}" aria-pressed="${db.votes[h]?.[k] === g}">${g}</button>`).join('')}</div></div>`; }).join('')}</div>`;
 }
 const heroSheet = h => open(heroName(h), v => {
@@ -71,7 +71,7 @@ const heroSheet = h => open(heroName(h), v => {
     <h3 class="cap">${L('スキル', 'Skills')}${info('skills')}</h3>${heroSkills(v.h)}
     ${rec.length ? `<h3 class="cap">${L('頂上リーグの記録', 'Supreme League record')}${info('hrec')}</h3><div class="recs">${rec.slice(0, 3).map(g => `<div><span class="medals">${g.core.map(x => tagged(x)).join('')}</span>${wl(g.w, g.l, L('この組み合わせの記録', 'Record of this core'))}</div>`).join('')}</div>` : ''}
     <h3>${L('Prydwenのティア', 'Prydwen tiers')}</h3>${heroMemo(v.h)}
-    <h3 class="cap">${HUB ? L('ティアを投票', 'Rate this hero') : L('自分のティアを付ける', 'My tiers')}${info('tier')}</h3>${heroVotes(v.h)}
+    <h3 class="cap">${HUB && VOTES ? L('ティアを投票', 'Rate this hero') : L('自分のティアを付ける', 'My tiers')}${info('tier')}</h3>${heroVotes(v.h)}
     ${unsent() ? `<button type="button" class="btn main" data-a="sendvotes">${svg('share', 18)}${L('投票を送る', 'Send my ratings')}</button>` : ''}`;
 }, { h }, 'full');
 const heroAct = {
